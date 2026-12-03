@@ -35,7 +35,7 @@ struct LyricsWindowView: View {
         }
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
-        .onReceive(model.player.$artwork) { tint = $0.flatMap(averageColor) ?? Color(red: 0.35, green: 0.24, blue: 0.45) }
+        .onChange(of: model.artwork, initial: true) { _, art in tint = art.flatMap(averageColor) ?? Color(red: 0.35, green: 0.24, blue: 0.45) }
     }
 
     // MARK: Left
@@ -43,7 +43,7 @@ struct LyricsWindowView: View {
     private var songColumn: some View {
         VStack(alignment: .leading, spacing: 18) {
             Group {
-                if let art = model.player.artwork {
+                if let art = model.artwork {
                     Image(nsImage: art).resizable().aspectRatio(1, contentMode: .fill)
                 } else {
                     ZStack { Color.white.opacity(0.08); Image(systemName: "music.note").font(.system(size: 54)).foregroundStyle(.white.opacity(0.5)) }
@@ -99,9 +99,11 @@ struct LyricsWindowView: View {
             HStack(spacing: 6) {
                 // Without lyrics only the search makes sense.
                 if model.lyrics != nil {
-                PillButton(title: "译文", active: showTranslation, accent: accent) {
-                    showTranslation.toggle()
-                    if showTranslation { model.translateIfNeeded() }
+                if model.language != "zh" {
+                    PillButton(title: "译文", active: showTranslation, accent: accent) {
+                        showTranslation.toggle()
+                        if showTranslation { model.translateIfNeeded() }
+                    }
                 }
                 if model.language == "ja" {
                     PillButton(title: "注音", active: showFurigana, accent: accent) { showFurigana.toggle() }

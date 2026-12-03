@@ -101,35 +101,65 @@ struct BehindWindowBlur: NSViewRepresentable {
     func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
 }
 
-/// A lively colour from an album cover for the highlight, or nil for a grey or near-black cover.
+/// The highlight colour taken from an album cover: the hue that covers the most of the picture
+/// (colourfulness only tips the balance; skin counts less), made bright enough to read. A small vivid patch on a
+/// mostly dark cover no longer wins. Nil for grey or near-black covers.
 enum ArtworkColor {
     static func accent(from image: NSImage) -> Color? {
+        analyse(image).map { Color(hue: $0.h, saturation: $0.s, brightness: $0.b) }
+    }
+
+    static func analyse(_ image: NSImage) -> (h: Double, s: Double, b: Double)? {
         guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
-        let n = 32
+        let n = 40
         var pixels = [UInt8](repeating: 0, count: n * n * 4)
         guard let ctx = CGContext(data: &pixels, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4,
                                   space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         ctx.interpolationQuality = .medium
         ctx.draw(cg, in: CGRect(x: 0, y: 0, width: n, height: n))
-        // Weight every pixel by how colourful and bright it is; vote by hue.
-        var bins = [(weight: Double, h: Double, s: Double, b: Double)](repeating: (0, 0, 0, 0), count: 18)
+
+        let binCount = 24
+        var weight = [Double](repeating: 0, count: binCount)
+        var count = [Double](repeating: 0, count: binCount)
+        var sumX = [Double](repeating: 0, count: binCount), sumY = [Double](repeating: 0, count: binCount)
+        var sumS = [Double](repeating: 0, count: binCount), sumB = [Double](repeating: 0, count: binCount)
+        var visible = 0.0
         for i in stride(from: 0, to: pixels.count, by: 4) {
             let c = NSColor(red: CGFloat(pixels[i]) / 255, green: CGFloat(pixels[i + 1]) / 255, blue: CGFloat(pixels[i + 2]) / 255, alpha: 1)
             var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0
             c.getHue(&h, saturation: &s, brightness: &b, alpha: nil)
-            guard s > 0.2, b > 0.25 else { continue }
-            let w = Double(s * s * b)
-            let k = min(17, Int(h * 18))
-            bins[k].weight += w
-            bins[k].h += Double(h) * w
-            bins[k].s += Double(s) * w
-            bins[k].b += Double(b) * w
+            guard b > 0.12 else { continue }   // black says nothing about colour
+            visible += 1
+            guard s > 0.08 else { continue }   // grey: counted in the area, votes for no hue
+            let k = min(binCount - 1, Int(Double(h) * Double(binCount)))
+            // Faces are on most covers; skin would make every portrait orange. Let it count less,
+            // so the scene or the backdrop decides.
+            let skin = (0.02...0.11).contains(Double(h)) && (0.15...0.65).contains(Double(s)) ? 0.3 : 1
+            let w = (0.3 + Double(s)) * skin   // mostly area; colourfulness tips the balance
+            weight[k] += w
+            count[k] += skin
+            let angle = Double(h) * 2 * .pi
+            sumX[k] += cos(angle) * w; sumY[k] += sin(angle) * w
+            sumS[k] += Double(s) * w; sumB[k] += Double(b) * w
         }
-        guard let best = bins.max(by: { $0.weight < $1.weight }), best.weight > 4 else { return nil }
-        let h = best.h / best.weight
-        // Readable on dark glass and on the lyrics page: bright, moderately saturated.
-        let s = min(max(best.s / best.weight, 0.35), 0.7)
-        let b = max(best.b / best.weight, 0.9)
-        return Color(hue: h, saturation: s, brightness: b)
+        guard visible > 0 else { return nil }
+        // A hue is a neighbourhood: let each bin borrow half its neighbours' votes.
+        var best: (bin: Int, score: Double)?
+        for k in 0..<binCount {
+            let l = (k + binCount - 1) % binCount, r = (k + 1) % binCount
+            let score = weight[k] + 0.5 * (weight[l] + weight[r])
+            let share = (count[k] + count[l] + count[r]) / visible
+            guard share >= 0.08 else { continue }
+            if score > (best?.score ?? 0) { best = (k, score) }
+        }
+        guard let k = best?.bin else { return nil }
+        let bins = [(k + binCount - 1) % binCount, k, (k + 1) % binCount]
+        let w = bins.map { weight[$0] }.reduce(0, +)
+        let x = bins.map { sumX[$0] }.reduce(0, +), y = bins.map { sumY[$0] }.reduce(0, +)
+        var hue = atan2(y, x) / (2 * .pi)
+        if hue < 0 { hue += 1 }
+        let sat = bins.map { sumS[$0] }.reduce(0, +) / w
+        // Readable on dark glass and on the lyrics page: bright, gently saturated.
+        return (hue, min(max(sat * 1.25, 0.3), 0.62), 0.92)
     }
 }

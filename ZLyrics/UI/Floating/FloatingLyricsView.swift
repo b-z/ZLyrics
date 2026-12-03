@@ -185,12 +185,14 @@ struct FloatingLyricsView: View {
             .disabled(model.lyrics == nil)
 
             HStack(spacing: 6) {
-                PillButton(title: translationTitle, active: showTranslation, accent: accent) {
-                    if showTranslation || model.translation(of: model.currentIndex ?? 0) != nil || !model.needsTranslation {
-                        showTranslation.toggle()
-                    } else {
-                        showTranslation = true
-                        model.translate(force: false)
+                if model.language != "zh" {
+                    PillButton(title: translationTitle, active: showTranslation, accent: accent) {
+                        if showTranslation || model.translation(of: model.currentIndex ?? 0) != nil || !model.needsTranslation {
+                            showTranslation.toggle()
+                        } else {
+                            showTranslation = true
+                            model.translate(force: false)
+                        }
                     }
                 }
                 if model.language == "zh" {

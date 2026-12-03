@@ -28,6 +28,7 @@ struct SettingsView: View {
                 Label(p.rawValue, systemImage: p.symbol).tag(p)
             }
             .navigationSplitViewColumnWidth(170)
+            .toolbar(removing: .sidebarToggle)
         } detail: {
             Form {
                 switch page {

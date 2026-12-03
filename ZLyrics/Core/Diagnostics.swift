@@ -57,6 +57,33 @@ enum Diagnostics {
         }
         if ProcessInfo.processInfo.environment["ZL_DIAG_KARAOKE"] == "1" { renderKaraokeSamples(to: url) }
         if ProcessInfo.processInfo.environment["ZL_DIAG_STYLES"] == "1" { StyleSheet.render(to: url) }
+        if let list = ProcessInfo.processInfo.environment["ZL_DIAG_ACCENT"] {
+            // "a.jpg;b.png": logs the cover colour picked from each image.
+            for path in list.split(separator: ";").map(String.init) {
+                let r = NSImage(contentsOfFile: path).flatMap(ArtworkColor.analyse)
+                NSLog("ZLyrics accent: \((path as NSString).lastPathComponent) → \(r.map { String(format: "h%.0f° s%.2f b%.2f", $0.h * 360, $0.s, $0.b) } ?? "none")")
+            }
+            let paths = list.split(separator: ";").map(String.init)
+            let sheet = HStack(spacing: 14) {
+                ForEach(paths, id: \.self) { path in
+                    let image = NSImage(contentsOfFile: path) ?? NSImage()
+                    VStack(spacing: 6) {
+                        Image(nsImage: image).resizable().aspectRatio(1, contentMode: .fill).frame(width: 150, height: 150).clipped()
+                        Text("歌词示例 Lyrics").font(.system(size: 18, weight: .bold))
+                            .foregroundStyle(ArtworkColor.accent(from: image) ?? Color.gray)
+                        Text(ArtworkColor.accent(from: image) == nil ? "（用手选的颜色）" : " ").font(.system(size: 10)).foregroundStyle(.white.opacity(0.6))
+                    }
+                }
+            }
+            .padding(16)
+            .background(Color(red: 0.12, green: 0.13, blue: 0.16))
+            let renderer = ImageRenderer(content: sheet)
+            renderer.scale = 2
+            if let img = renderer.nsImage, let tiff = img.tiffRepresentation,
+               let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+                try? png.write(to: url.appendingPathComponent("accents.png"))
+            }
+        }
         if let spec = ProcessInfo.processInfo.environment["ZL_DIAG_TITLE"] {
             // "title|artist|seconds;title|artist|seconds": logs what TitleLookup recovers.
             Task {

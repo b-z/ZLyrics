@@ -49,7 +49,7 @@ struct MenuBarPanel: View {
     private var nowPlaying: some View {
         HStack(spacing: 12) {
             Group {
-                if let art = model.player.artwork {
+                if let art = model.artwork {
                     Image(nsImage: art).resizable().aspectRatio(contentMode: .fill)
                 } else {
                     Image(systemName: "music.note").font(.system(size: 22)).foregroundStyle(.secondary)

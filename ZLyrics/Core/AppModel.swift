@@ -50,6 +50,12 @@ final class AppModel: ObservableObject {
     @Published private(set) var originalTitle: String?
     /// A colour from the current cover, for the highlight when it follows the cover.
     @Published private(set) var artworkAccent: Color?
+    /// A sharper cover from the iTunes catalogue, when the song is found there.
+    @Published private(set) var hiResArtwork: NSImage?
+    private var artworkTask: Task<Void, Never>?
+
+    /// The cover to show: the sharp one if found, else the player's.
+    var artwork: NSImage? { hiResArtwork ?? player.artwork }
     /// Every translation kept for this song, and the one shown.
     @Published private(set) var translations = TranslationHistory()
 
@@ -65,7 +71,10 @@ final class AppModel: ObservableObject {
             .sink { [weak self] track in self?.trackChanged(track) }
             .store(in: &cancellables)
         player.$artwork
-            .sink { [weak self] image in self?.artworkAccent = image.flatMap(ArtworkColor.accent) }
+            .sink { [weak self] image in
+                guard let self, self.hiResArtwork == nil else { return }
+                self.artworkAccent = image.flatMap(ArtworkColor.accent)
+            }
             .store(in: &cancellables)
         player.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &cancellables)
         Timer.publish(every: 0.05, on: .main, in: .common).autoconnect()
@@ -109,9 +118,12 @@ final class AppModel: ObservableObject {
         language = nil
         isCantonese = false
         originalTitle = nil
+        hiResArtwork = nil
+        artworkTask?.cancel()
         translations = TranslationHistory()
         translationState = .idle
         guard let track else { lyricsState = .idle; return }
+        fetchHiResArtwork(for: track)
         if LyricsStore.isMarkedNoLyrics(track) { lyricsState = .disabled; return }
         if let cached = LyricsStore.load(for: track) {
             use(cached, for: track, save: false)
@@ -157,6 +169,23 @@ final class AppModel: ObservableObject {
         revision += 1
         if save || restored { LyricsStore.save(new, for: track) }
         if Prefs.autoTranslate { translateIfNeeded() }
+    }
+
+    /// Looks the song up for a sharp cover (after the original title is known, if there is one).
+    private func fetchHiResArtwork(for track: NowPlayingTrack) {
+        artworkTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(800))
+            guard let self, !Task.isCancelled, self.track?.id == track.id else { return }
+            let romanised = searchInfo(title: track.title, artist: track.artist)
+            var title = romanised.title
+            if let original = await TitleLookup.originalTitle(title: romanised.title, artist: romanised.artist, duration: track.duration) {
+                title = original
+            }
+            guard let image = await ArtworkLookup.cover(title: title, artist: romanised.artist, duration: track.duration),
+                  !Task.isCancelled, self.track?.id == track.id else { return }
+            self.hiResArtwork = image
+            self.artworkAccent = ArtworkColor.accent(from: image)
+        }
     }
 
     /// The title and artist the automatic search used for the current track.
