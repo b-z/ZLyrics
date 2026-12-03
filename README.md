@@ -10,6 +10,7 @@ Mac 桌面歌词。正在播放什么歌，就在桌面上显示那句歌词；�
 - 粤语歌可在每个字上显示粤拼：点歌词上的「粤拼」标记一次，同一歌手的歌以后自动显示
 - 歌词不对时，「换一份」列出所有候选（可改歌名、歌手重新搜），或按空格跟唱对时
 - 译文优先用歌词来源自带的人工翻译；没有时用 AI（Groq / OpenRouter 上的开源模型），再不行用 macOS 本机翻译
+- 「管理译文」（⇧⌘T）：重新翻译（可指定渠道），每次结果都留成一个版本，随时换回旧版；逐句改译文
 
 ## 安装
 
@@ -39,13 +40,13 @@ scripts/build.sh Release
 
 ## 歌词存在哪
 
-`~/Music/ZLyrics/歌名 - 歌手.lrcx`。LyricsX 留在 `~/Music/LyricsX` 里的歌词和译文会直接读取，不用迁移。
+`~/Music/ZLyrics/歌名 - 歌手.lrcx`（里面是正在用的译文）；所有译文版本在 `~/Library/Application Support/ZLyrics/translations/歌名 - 歌手.json`。LyricsX 留在 `~/Music/LyricsX` 里的歌词和译文会直接读取，不用迁移。
 
 ## 开发
 
 - `scripts/build.sh [Debug|Release]`：生成 Xcode 工程（xcodegen）、编译 mediaremote-adapter、编译并签名
 - 工程文件由 `project.yml` 生成，不入库
-- 调试：`ZL_DIAG_DIR=<目录>` 每 3 秒把状态和窗口截图写到该目录；`ZL_DIAG_OPEN=1` 启动时打开所有窗口；`ZL_DIAG_PAGE=翻译` 设置窗口先打开某一页；`ZL_DIAG_PROVIDERS=1` 记录每个歌词来源的结果数；`ZL_DIAG_CANTONESE=1` 把当前中文歌临时当粤语显示；`ZL_DIAG_KARAOKE=1` 渲染卡拉 OK 样例；`ZL_DIAG_ESTIMATE=<lrcx>` 记录付费估价；`ZL_DIAG_TITLE="歌名|歌手|秒"` 测试原名查找
+- 调试：`ZL_DIAG_DIR=<目录>` 每 3 秒把状态和窗口截图写到该目录；`ZL_DIAG_OPEN=1` 启动时打开所有窗口；`ZL_DIAG_PAGE=翻译` 设置窗口先打开某一页；`ZL_DIAG_PROVIDERS=1` 记录每个歌词来源的结果数；`ZL_DIAG_CANTONESE=1` 把当前中文歌临时当粤语显示；`ZL_DIAG_KARAOKE=1` 渲染卡拉 OK 样例；`ZL_DIAG_ESTIMATE=<lrcx>` 记录付费估价；`ZL_DIAG_TITLE="歌名|歌手|秒"` 测试原名查找；`ZL_DIAG_VERSIONS=1` 重新翻译后切回最早的版本并改一行再改回（会真的调用翻译）
 
 ## 致谢与许可
 

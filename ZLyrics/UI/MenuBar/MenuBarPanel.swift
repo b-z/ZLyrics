@@ -167,6 +167,8 @@ struct MenuBarPanel: View {
         HStack {
             Button("打开歌词页") { WindowManager.shared.showLyrics() }
                 .keyboardShortcut("l")
+            Button("译文") { WindowManager.shared.showTranslations() }
+                .help("重新翻译、换回旧版本、逐句修改")
             Spacer()
             Button("设置") { WindowManager.shared.showSettings() }
             Button("退出") { NSApp.terminate(nil) }

@@ -8,11 +8,17 @@ struct TranslationFailure: Error {
     let message: String
 }
 
+/// Translations keyed by 0-based position in the input, and who made them (e.g. the model that
+/// answered, which may be any of a fallback list).
+struct TranslatedLines {
+    var lines: [Int: String]
+    var by: String
+}
+
 /// Something that turns numbered sung lines into Simplified Chinese.
-/// Input: the lines in order. Output: translations keyed by 0-based position in `lines`.
 protocol LyricsTranslator {
     var name: String { get }
-    func translate(title: String, artist: String, lines: [String], sourceLanguage: String?) async throws -> [Int: String]
+    func translate(title: String, artist: String, lines: [String], sourceLanguage: String?) async throws -> TranslatedLines
 }
 
 // MARK: - AI (open models over an OpenAI-compatible API)
@@ -84,10 +90,10 @@ struct AITranslator: LyricsTranslator {
     只输出「行号<TAB>原文<TAB>译文」，每行一条：行号和原文照抄输入，不要任何其他文字。
     """
 
-    func translate(title: String, artist: String, lines: [String], sourceLanguage: String?) async throws -> [Int: String] {
+    func translate(title: String, artist: String, lines: [String], sourceLanguage: String?) async throws -> TranslatedLines {
         var prompt = "歌名：\(title)\n歌手：\(artist)\n\n"
         for (i, line) in lines.enumerated() { prompt += "\(i + 1)\t\(line)\n" }
-        let output = try await complete(system: Prefs.aiPrompt, user: prompt)
+        let (output, model) = try await completeWithModel(system: Prefs.aiPrompt, user: prompt)
         let parsed = Self.align(output, to: lines)
         if parsed.isEmpty {
             let reply = output.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200)
@@ -98,11 +104,16 @@ struct AITranslator: LyricsTranslator {
         if Double(parsed.count) < Double(lines.count) * 0.6 {
             throw TranslationFailure(message: "译文和原文对不上（\(parsed.count)/\(lines.count) 行），换下一个模型。")
         }
-        return parsed
+        return TranslatedLines(lines: parsed, by: "\(provider.title) · \(model)")
     }
 
     /// One chat completion; returns the assistant's text.
     func complete(system: String, user: String) async throws -> String {
+        try await completeWithModel(system: system, user: user).text
+    }
+
+    /// One chat completion; returns the assistant's text and the model that wrote it.
+    func completeWithModel(system: String, user: String) async throws -> (text: String, model: String) {
         guard let key = provider.apiKey, !key.isEmpty else {
             throw TranslationFailure(message: "还没有填 \(provider.title) 的 API key。到「设置 › 翻译」里填。")
         }
@@ -165,7 +176,8 @@ struct AITranslator: LyricsTranslator {
             throw TranslationFailure(message: "\(provider.title) 没有给出译文（\(reason)）。")
         }
         // Some models still wrap a hidden chain of thought in <think>…</think>.
-        return text.replacingOccurrences(of: #"(?s)<think>.*?</think>"#, with: "", options: .regularExpression)
+        let clean = text.replacingOccurrences(of: #"(?s)<think>.*?</think>"#, with: "", options: .regularExpression)
+        return (clean, json?["model"] as? String ?? models.first ?? provider.defaultModel)
     }
 
     /// Maps the reply onto the lines (0-based). Rows are "12<TAB>原文<TAB>译文": the echoed original
@@ -254,7 +266,7 @@ enum KeyStore {
 struct AppleTranslator: LyricsTranslator {
     let name = "本机翻译"
 
-    func translate(title: String, artist: String, lines: [String], sourceLanguage: String?) async throws -> [Int: String] {
+    func translate(title: String, artist: String, lines: [String], sourceLanguage: String?) async throws -> TranslatedLines {
         guard #available(macOS 26.0, *) else {
             throw TranslationFailure(message: "本机翻译需要 macOS 26。")
         }
@@ -275,6 +287,6 @@ struct AppleTranslator: LyricsTranslator {
         for r in responses {
             if let id = r.clientIdentifier, let i = Int(id) { result[i] = r.targetText }
         }
-        return result
+        return TranslatedLines(lines: result, by: name)
     }
 }

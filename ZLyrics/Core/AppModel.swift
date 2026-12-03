@@ -18,6 +18,14 @@ enum TranslationState: Equatable {
     case failed(String)           // message
 }
 
+/// Which engine a translation request may use.
+enum TranslationRoute: Hashable {
+    case auto                 // free AI, then ask before paid, then on-device
+    case free(AIProvider)
+    case paid
+    case local
+}
+
 /// The single source of truth: what plays, its lyrics, translation and display state.
 @MainActor
 final class AppModel: ObservableObject {
@@ -40,6 +48,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var isCantonese = false
     /// The original-script title when the player only reported a romanised one (see TitleLookup).
     @Published private(set) var originalTitle: String?
+    /// Every translation kept for this song, and the one shown.
+    @Published private(set) var translations = TranslationHistory()
 
     private var cancellables = Set<AnyCancellable>()
     private var loadTask: Task<Void, Never>?
@@ -88,6 +98,7 @@ final class AppModel: ObservableObject {
         language = nil
         isCantonese = false
         originalTitle = nil
+        translations = TranslationHistory()
         translationState = .idle
         guard let track else { lyricsState = .idle; return }
         if LyricsStore.isMarkedNoLyrics(track) { lyricsState = .disabled; return }
@@ -131,8 +142,9 @@ final class AppModel: ObservableObject {
         isCantonese = Self.cantonese(lang, new, track)
         lyricsState = .loaded
         romajiCache = [:]
+        let restored = loadTranslations(for: track, lyrics: new)
         revision += 1
-        if save { LyricsStore.save(new, for: track) }
+        if save || restored { LyricsStore.save(new, for: track) }
         if Prefs.autoTranslate { translateIfNeeded() }
     }
 
@@ -221,22 +233,31 @@ final class AppModel: ObservableObject {
     /// Free AI first (Groq, then OpenRouter's free models). If they all fail: ask before the paid
     /// model (with a price estimate); the dialog also offers the on-device translator.
     /// Without a paid model the on-device translator is the last resort.
-    func translate(force: Bool) {
+    /// Another `route` uses that engine only. Each success is kept as a new version.
+    func translate(force: Bool, route: TranslationRoute = .auto) {
         guard let lyrics, let track, language != "zh" else { return }
         if case .running = translationState { return }
         if !force && lyrics.translationTag != nil { return }
-        let indices = lyrics.lines.indices.filter {
-            let t = lyrics.lines[$0].content.trimmingCharacters(in: .whitespaces)
-            return lyrics.lines[$0].enabled && !t.isEmpty && !LyricsLanguage.isCredit(t)
-        }
+        let indices = translatableIndices(lyrics)
         guard !indices.isEmpty else { return }
         let texts = indices.map { lyrics.lines[$0].content.trimmingCharacters(in: .whitespaces) }
         var free: [LyricsTranslator] = []
-        if Prefs.useAI {
-            for p in AIProvider.allCases where p.apiKey != nil && !Prefs.models(p).isEmpty { free.append(AITranslator.free(p)) }
+        var paidAvailable = false
+        var local: LyricsTranslator?
+        switch route {
+        case .auto:
+            if Prefs.useAI {
+                for p in AIProvider.allCases where p.apiKey != nil && !Prefs.models(p).isEmpty { free.append(AITranslator.free(p)) }
+            }
+            paidAvailable = Prefs.useAI && Prefs.allowPaid && AIProvider.openrouter.apiKey != nil
+            local = Prefs.useAppleTranslation ? AppleTranslator() : nil
+        case .free(let p):
+            free = [AITranslator.free(p)]
+        case .paid:
+            paidAvailable = true
+        case .local:
+            local = AppleTranslator()
         }
-        let paidAvailable = Prefs.useAI && Prefs.allowPaid && AIProvider.openrouter.apiKey != nil
-        let local: LyricsTranslator? = Prefs.useAppleTranslation ? AppleTranslator() : nil
         guard !free.isEmpty || paidAvailable || local != nil else {
             translationState = .failed("没有可用的翻译方式。到「设置 › 翻译」里填 API key 或打开本机翻译。")
             return
@@ -250,7 +271,9 @@ final class AppModel: ObservableObject {
                 do {
                     let result = try await engine.translate(title: track.title, artist: track.artist, lines: texts, sourceLanguage: lang)
                     guard !Task.isCancelled, self.lyrics === lyrics else { return true }
-                    self.apply(result, to: indices, of: lyrics, track: track)
+                    var byLine: [Int: String] = [:]
+                    for (k, text) in result.lines where indices.indices.contains(k) { byLine[indices[k]] = text }
+                    self.addVersion(source: result.by, byLine: byLine, lyrics: lyrics, track: track)
                     self.translationState = .idle
                     return true
                 } catch {
@@ -264,7 +287,8 @@ final class AppModel: ObservableObject {
             var useLocal = local != nil
             if paidAvailable, !Task.isCancelled {
                 self?.translationState = .running("等你确认")
-                let reason = errors.isEmpty ? "还没有设置免费渠道。" : errors.joined(separator: "\n")
+                let reason = route == .paid ? "你选了用付费模型重新翻译。"
+                    : errors.isEmpty ? "还没有设置免费渠道。" : errors.joined(separator: "\n")
                 switch await PaidConfirmation.ask(title: track.title, lines: texts, reason: reason, localAvailable: local != nil) {
                 case .paid:
                     if await attempt(AITranslator.paidModel) { return }
@@ -272,6 +296,10 @@ final class AppModel: ObservableObject {
                     break
                 case .skip:
                     useLocal = false
+                    if route == .paid {
+                        self?.translationState = .idle
+                        return
+                    }
                     errors.append("没有翻译（你选了这次不翻译）。")
                 }
             }
@@ -281,27 +309,184 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func apply(_ result: [Int: String], to indices: [Int], of lyrics: Lyrics, track: NowPlayingTrack) {
+    func cancelTranslation() {
+        translateTask?.cancel()
+        translationState = .idle
+    }
+
+    /// Lines worth translating: enabled, not empty, not a credit line.
+    func translatableIndices(_ lyrics: Lyrics) -> [Int] {
+        lyrics.lines.indices.filter {
+            let t = lyrics.lines[$0].content.trimmingCharacters(in: .whitespaces)
+            return lyrics.lines[$0].enabled && !t.isEmpty && !LyricsLanguage.isCredit(t)
+        }
+    }
+
+    /// Replaces the lyrics' translation with `byLine` (line index → text) and saves the .lrcx.
+    private func writeTranslation(_ byLine: [Int: String], to lyrics: Lyrics) {
         let tag = LyricsLine.Attachments.Tag.translation(languageCode: "zh-Hans")
         let old = lyrics.metadata.attachmentTags.filter { $0.isTranslation }
         for i in lyrics.lines.indices {
             for t in old { lyrics.lines[i].attachments[t] = nil }
         }
-        for (k, text) in result where indices.indices.contains(k) {
-            lyrics.lines[indices[k]].attachments[tag] = text
-        }
         lyrics.metadata.attachmentTags.subtract(old)
+        guard !byLine.isEmpty else { return }
+        for (i, text) in byLine where lyrics.lines.indices.contains(i) {
+            lyrics.lines[i].attachments[tag] = text
+        }
         lyrics.metadata.attachmentTags.insert(tag)
+    }
+
+    /// The lyrics' current translation as pairs, in song order.
+    private func pairs(of lyrics: Lyrics) -> [TranslationVersion.Pair] {
+        translatableIndices(lyrics).compactMap { i in
+            guard let t = Self.translationText(lyrics.lines[i]) else { return nil }
+            return .init(original: lyrics.lines[i].content.trimmingCharacters(in: .whitespaces), translation: t)
+        }
+    }
+
+    /// `version` laid onto the lyrics' lines (line index → text).
+    private func lines(of version: TranslationVersion, in lyrics: Lyrics) -> [Int: String] {
+        let indices = translatableIndices(lyrics)
+        let matched = version.match(indices.map { lyrics.lines[$0].content })
+        var byLine: [Int: String] = [:]
+        for (k, m) in zip(indices, matched) {
+            if let m, !version.pairs[m].translation.isEmpty { byLine[k] = version.pairs[m].translation }
+        }
+        return byLine
+    }
+
+    /// Reads the kept versions. The lyrics' own translation (from the source, or an older app)
+    /// becomes a version if it is not one yet; lyrics without one get the version in use.
+    /// Returns whether the lyrics were changed.
+    private func loadTranslations(for track: NowPlayingTrack, lyrics: Lyrics) -> Bool {
+        var history = TranslationStore.load(for: track)
+        defer { translations = history }
+        let existing = pairs(of: lyrics)
+        if !existing.isEmpty {
+            if let same = history.versions.first(where: { $0.pairs == existing }) {
+                if history.current != same.id {
+                    history.current = same.id
+                    TranslationStore.save(history, for: track)
+                }
+            } else {
+                let version = TranslationVersion(source: lyrics.sourceName == "本地" ? "已有译文" : "已有译文 · \(lyrics.sourceName)", pairs: existing)
+                history.versions.append(version)
+                history.current = version.id
+                TranslationStore.save(history, for: track)
+            }
+            return false
+        }
+        guard let current = history.currentVersion else { return false }
+        let byLine = lines(of: current, in: lyrics)
+        guard !byLine.isEmpty else { return false }
+        writeTranslation(byLine, to: lyrics)
+        return true
+    }
+
+    private func addVersion(source: String, byLine: [Int: String], lyrics: Lyrics, track: NowPlayingTrack) {
+        writeTranslation(byLine, to: lyrics)
+        var history = translations
+        let version = TranslationVersion(source: source, pairs: pairs(of: lyrics))
+        history.versions.append(version)
+        // Keep the newest; the one in use is the new one, so it stays.
+        while history.versions.count > TranslationStore.maxVersions { history.versions.removeFirst() }
+        history.current = version.id
+        commit(history, lyrics: lyrics, track: track)
+    }
+
+    private func commit(_ history: TranslationHistory, lyrics: Lyrics, track: NowPlayingTrack) {
+        translations = history
+        TranslationStore.save(history, for: track)
+        romajiCache = [:]
         revision += 1
         LyricsStore.save(lyrics, for: track)
+    }
+
+    /// Shows version `id` (nil: no translation).
+    func useTranslation(_ id: UUID?) {
+        guard let lyrics, let track else { return }
+        var history = translations
+        if let id, let version = history.versions.first(where: { $0.id == id }) {
+            writeTranslation(lines(of: version, in: lyrics), to: lyrics)
+            history.current = id
+        } else {
+            writeTranslation([:], to: lyrics)
+            history.current = nil
+        }
+        commit(history, lyrics: lyrics, track: track)
+    }
+
+    /// Deletes a version; if it was shown, the newest remaining one is shown instead.
+    func deleteTranslation(_ id: UUID) {
+        guard let lyrics, let track else { return }
+        var history = translations
+        history.versions.removeAll { $0.id == id }
+        if history.current == id {
+            history.current = history.versions.last?.id
+            writeTranslation(history.currentVersion.map { lines(of: $0, in: lyrics) } ?? [:], to: lyrics)
+        }
+        commit(history, lyrics: lyrics, track: track)
+    }
+
+    /// Rows for the translation window: each translatable line with `version`'s text for it.
+    func translationRows(_ id: UUID) -> [(line: Int, original: String, translation: String)] {
+        guard let lyrics, let version = translations.versions.first(where: { $0.id == id }) else { return [] }
+        let indices = translatableIndices(lyrics)
+        let matched = version.match(indices.map { lyrics.lines[$0].content })
+        return zip(indices, matched).map { i, m in
+            (i, lyrics.lines[i].content.trimmingCharacters(in: .whitespaces), m.map { version.pairs[$0].translation } ?? "")
+        }
+    }
+
+    /// Changes one line of a version (by hand). Repeats of the line change with it.
+    func editTranslation(_ id: UUID, line: Int, text: String) {
+        guard let lyrics, let track, lyrics.lines.indices.contains(line),
+              let v = translations.versions.firstIndex(where: { $0.id == id }) else { return }
+        var history = translations
+        let original = lyrics.lines[line].content.trimmingCharacters(in: .whitespaces)
+        let key = TranslationVersion.key(original)
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        var found = false
+        for p in history.versions[v].pairs.indices where TranslationVersion.key(history.versions[v].pairs[p].original) == key {
+            history.versions[v].pairs[p].translation = trimmed
+            found = true
+        }
+        if !found {
+            // Insert in song order: after the last pair of an earlier line.
+            let indices = translatableIndices(lyrics)
+            let matched = history.versions[v].match(indices.map { lyrics.lines[$0].content })
+            let before = zip(indices, matched).filter { $0.0 < line }.compactMap(\.1).max()
+            history.versions[v].pairs.insert(.init(original: original, translation: trimmed), at: (before ?? -1) + 1)
+        }
+        guard history != translations else { return }
+        history.versions[v].edited = true
+        if history.current == id {
+            writeTranslation(lines(of: history.versions[v], in: lyrics), to: lyrics)
+        }
+        commit(history, lyrics: lyrics, track: track)
+    }
+
+    /// Copies a version so it can be edited while the original stays.
+    @discardableResult
+    func duplicateTranslation(_ id: UUID) -> UUID? {
+        guard let lyrics, let track, let version = translations.versions.first(where: { $0.id == id }) else { return nil }
+        var history = translations
+        let copy = TranslationVersion(source: "\(version.source)（副本）", edited: version.edited, pairs: version.pairs)
+        history.versions.append(copy)
+        commit(history, lyrics: lyrics, track: track)
+        return copy.id
     }
 
     // MARK: Line helpers for views
 
     func translation(of index: Int) -> String? {
         guard let lyrics, lyrics.lines.indices.contains(index) else { return nil }
-        let line = lyrics.lines[index]
-        return line.attachments.translation(languageCodeCandidate: ["zh-Hans", "zh", nil]).flatMap { $0.isEmpty ? nil : $0 }
+        return Self.translationText(lyrics.lines[index])
+    }
+
+    private static func translationText(_ line: LyricsLine) -> String? {
+        line.attachments.translation(languageCodeCandidate: ["zh-Hans", "zh", nil]).flatMap { $0.isEmpty ? nil : $0 }
     }
 
     // MARK: Cantonese

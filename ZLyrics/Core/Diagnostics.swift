@@ -18,6 +18,7 @@ enum Diagnostics {
             WindowManager.shared.showLyrics()
             WindowManager.shared.showFixLyrics()
             WindowManager.shared.showSettings()
+            WindowManager.shared.showTranslations()
         }
         if ProcessInfo.processInfo.environment["ZL_DIAG_SEARCH"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { MainActor.assumeIsolated { AppModel.shared.searchCandidates() } }
@@ -28,6 +29,25 @@ enum Diagnostics {
         }
         if ProcessInfo.processInfo.environment["ZL_DIAG_TRANSLATE"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { MainActor.assumeIsolated { AppModel.shared.translate(force: true) } }
+        }
+        if ProcessInfo.processInfo.environment["ZL_DIAG_VERSIONS"] == "1" {
+            // After a retranslation: switch back to the oldest version, edit its first line, log.
+            Task { @MainActor in
+                let m = AppModel.shared
+                @MainActor func log(_ step: String) {
+                    let h = m.translations
+                    NSLog("ZLyrics versions \(step): \(h.versions.map { "\($0.source)\($0.id == h.current ? "*" : "")\($0.edited ? "(改)" : "")" }) line0=\(m.translation(of: m.lyrics.map { m.translatableIndices($0).first ?? 0 } ?? 0) ?? "-")")
+                }
+                try? await Task.sleep(for: .seconds(3)); log("start")
+                m.translate(force: true)
+                while true { try? await Task.sleep(for: .seconds(1)); if case .running = m.translationState { continue }; break }
+                log("translated \(m.translationState)")
+                guard let first = m.translations.versions.first, let lyrics = m.lyrics, let line = m.translatableIndices(lyrics).first else { return }
+                m.useTranslation(first.id); log("use oldest")
+                let before = m.translationRows(first.id).first?.translation ?? ""
+                m.editTranslation(first.id, line: line, text: "（测试改动）"); log("edited")
+                m.editTranslation(first.id, line: line, text: before); log("restored")
+            }
         }
         if ProcessInfo.processInfo.environment["ZL_DIAG_KARAOKE"] == "1" { renderKaraokeSamples(to: url) }
         if let spec = ProcessInfo.processInfo.environment["ZL_DIAG_TITLE"] {

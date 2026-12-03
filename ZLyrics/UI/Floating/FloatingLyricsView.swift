@@ -190,7 +190,8 @@ struct FloatingLyricsView: View {
                     }
                     Divider()
                     Button("打开歌词页") { WindowManager.shared.showLyrics() }
-                    Button("AI 重新翻译") { model.translate(force: true) }
+                    Button("重新翻译") { model.translate(force: true) }
+                    Button("管理译文…") { WindowManager.shared.showTranslations() }
                     Button("设置…") { WindowManager.shared.showSettings() }
                 } label: {
                     Image(systemName: "ellipsis").font(.system(size: 16, weight: .medium)).frame(width: 36, height: 36).contentShape(Rectangle())

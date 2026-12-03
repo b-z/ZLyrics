@@ -97,6 +97,10 @@ struct LyricsWindowView: View {
                     }
                     .help("这首是粤语歌：每个字上面显示粤拼。同一歌手的其他歌会自动打开。")
                 }
+                if model.language != "zh" {
+                    PillButton(title: "管理译文") { WindowManager.shared.showTranslations() }
+                        .help("重新翻译、换回旧版本译文、逐句修改")
+                }
                 PillButton(title: "换一份") { WindowManager.shared.showFixLyrics() }
             }
             .padding(.top, 16)

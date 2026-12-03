@@ -280,7 +280,7 @@ private struct AIProviderFields: View {
             do {
                 let r = try await AITranslator.free(provider)
                     .translate(title: "测试", artist: "", lines: ["The stars are dancing on the river tonight"], sourceLanguage: "en")
-                test = "✓ \(String(format: "%.1f", Date().timeIntervalSince(start))) 秒：\(r[0] ?? "")"
+                test = "✓ \(String(format: "%.1f", Date().timeIntervalSince(start))) 秒（\(r.by)）：\(r.lines[0] ?? "")"
             } catch {
                 test = "✗ " + ((error as? TranslationFailure)?.message ?? error.localizedDescription)
             }
