@@ -15,9 +15,30 @@ struct MenuBarLabel: View {
             let line = lyrics.lines[i].content
             Text(line.count > 42 ? String(line.prefix(41)) + "…" : line)
         } else {
-            Image(systemName: "text.quote")
+            Image(nsImage: Self.icon)
         }
     }
+
+    /// The app icon's mark for the menu bar: the note with lyric lines, its left part "sung"
+    /// (solid) and the rest faint, as a template image so it follows the menu bar's colour.
+    @MainActor static let icon: NSImage = {
+        let note = Image(systemName: "music.note.list").font(.system(size: 14, weight: .semibold))
+        let mark = ZStack {
+            note.opacity(0.45)
+            note.mask(alignment: .leading) { Rectangle().frame(width: 7.5) }
+        }
+        .foregroundStyle(.black)
+        .frame(width: 18, height: 16)
+        let renderer = ImageRenderer(content: mark)
+        renderer.scale = 2
+        let image = renderer.nsImage.map { img -> NSImage in
+            img.size = NSSize(width: 18, height: 16)
+            return img
+        } ?? NSImage(systemSymbolName: "music.note.list", accessibilityDescription: nil)!
+        image.isTemplate = true
+        image.accessibilityDescription = "ZLyrics"
+        return image
+    }()
 }
 
 /// Prototype 03: the menu bar panel.

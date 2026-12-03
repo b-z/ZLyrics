@@ -203,6 +203,7 @@ struct FloatingLyricsView: View {
                 PillButton(title: model.candidates.isEmpty ? "歌词搜索" : "歌词搜索 · \(model.candidates.count)") {
                     WindowManager.shared.showFixLyrics()
                 }
+                IconButton(symbol: "macwindow", label: "打开歌词页（大窗口）") { WindowManager.shared.showLyrics() }
                 IconButton(symbol: "lock", label: "锁定：鼠标穿透歌词，在菜单栏解锁") { locked = true; hovering = false }
                 Menu {
                     Picker("显示风格", selection: $styleRaw) {

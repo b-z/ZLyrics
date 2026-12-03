@@ -46,6 +46,8 @@ final class NowPlayingService: ObservableObject {
     @Published private(set) var clock = PlaybackClock()
     @Published private(set) var artwork: NSImage?
     @Published private(set) var available: Bool
+    /// Bumped on every seek we ask for, so views can follow the jump (the lyrics page scrolls).
+    @Published private(set) var seekCount = 0
 
     private let script: URL?
     private let framework: URL?
@@ -214,6 +216,7 @@ final class NowPlayingService: ObservableObject {
         pendingSeek = (target, Date())
         run(["seek", String(Int(target * 1_000_000))])
         clock = PlaybackClock(isPlaying: clock.isPlaying, time: target, date: Date())
+        seekCount += 1
     }
 
     func playPause() { run(["send", "2"]) }

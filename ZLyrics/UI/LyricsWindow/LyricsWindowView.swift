@@ -115,10 +115,7 @@ struct LyricsWindowView: View {
                     }
                     .help("这首是粤语歌：每个字上面显示粤拼。同一歌手的其他歌会自动打开。")
                 }
-                if model.language != "zh" {
-                    PillButton(title: "管理译文") { WindowManager.shared.showTranslations() }
-                        .help("重新翻译、换回旧版本译文、逐句修改")
-                }
+                if model.language != "zh" { translationButton }
                 }
                 PillButton(title: "歌词搜索") { WindowManager.shared.showFixLyrics() }
                 IconButton(symbol: onTop ? "pin.fill" : "pin", label: onTop ? "取消固定在最前" : "固定在最前", size: 14, filled: onTop) {
@@ -131,13 +128,46 @@ struct LyricsWindowView: View {
         }
     }
 
+    /// While translating: what is running. Without any translation: one click to translate.
+    /// Otherwise the way into all kept versions.
+    @ViewBuilder
+    private var translationButton: some View {
+        switch model.translationState {
+        case .running(let name):
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.mini).tint(.white)
+                Text("AI 正在翻译…").font(.system(size: 12, weight: .medium))
+            }
+            .foregroundStyle(.white.opacity(0.9))
+            .padding(.horizontal, 10)
+            .frame(height: 28)
+            .background(accent.opacity(0.22), in: RoundedRectangle(cornerRadius: 8))
+            .help("\(name)翻译中。点开「管理译文」可以取消。")
+            .onTapGesture { WindowManager.shared.showTranslations() }
+        case .failed(let message) where model.lyrics?.translationTag == nil:
+            PillButton(title: "翻译失败 · 重试") { model.translate(force: true) }
+                .help(message)
+        default:
+            if model.lyrics?.translationTag == nil {
+                PillButton(title: "AI 翻译", active: true, accent: accent) {
+                    showTranslation = true
+                    model.translate(force: true)
+                }
+                .help("把这首歌翻译成中文；之后可以在「管理译文」里换引擎或改字")
+            } else {
+                PillButton(title: "管理译文") { WindowManager.shared.showTranslations() }
+                    .help("重新翻译、换回旧版本译文、逐句修改")
+            }
+        }
+    }
+
     @ViewBuilder
     private var lyricsList: some View {
         if let lyrics = model.lyrics {
             ScrollViewReader { proxy in
                 ScrollView {
                     // Not lazy: the scroll position must be exact to centre the current line.
-                    VStack(alignment: .leading, spacing: 22) {
+                    VStack(alignment: .leading, spacing: 10) {
                         Color.clear.frame(height: 140)
                         ForEach(Array(lyrics.lines.enumerated()), id: \.offset) { index, line in
                             if line.enabled && !line.content.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -157,6 +187,16 @@ struct LyricsWindowView: View {
                     guard let index else { return }
                     if let t = userScrolledAt, Date().timeIntervalSince(t) < 3 { return }
                     withAnimation(LyricsMotion.change) { proxy.scrollTo(index, anchor: UnitPoint(x: 0, y: 0.35)) }
+                }
+                // A jump in the song (seek bar, double-clicked line) always brings the lines along,
+                // even right after the user scrolled the list by hand.
+                .onReceive(model.player.$seekCount.dropFirst()) { _ in
+                    userScrolledAt = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                        guard let lyrics = model.lyrics else { return }
+                        let index = lyrics.lineIndex(at: model.position()) ?? 0
+                        withAnimation(LyricsMotion.change) { proxy.scrollTo(index, anchor: UnitPoint(x: 0, y: 0.35)) }
+                    }
                 }
                 .onAppear {
                     if let i = model.currentIndex { proxy.scrollTo(i, anchor: UnitPoint(x: 0, y: 0.35)) }
@@ -185,91 +225,85 @@ struct LyricsWindowView: View {
     }
 
     private func row(lyrics: Lyrics, index: Int, line: LyricsLine) -> some View {
-        WindowLyricRow(lyrics: lyrics, index: index, line: line,
-                       isCurrent: model.currentIndex == index,
-                       distance: abs(index - (model.currentIndex ?? index)),
+        let isCurrent = model.currentIndex == index
+        let distance = abs(index - (model.currentIndex ?? index))
+        return WindowLyricRow(model: model, lyrics: lyrics, index: index, line: line,
+                       isCurrent: isCurrent,
+                       playing: isCurrent && model.player.clock.isPlaying,
+                       dim: max(0.3, 0.62 - Double(min(distance, 6)) * 0.06),
                        accent: accent,
                        ruby: model.ruby(furigana: showFurigana, jyutping: showJyutping),
                        romaji: showRomaji && model.language == "ja" ? model.romaji(of: index) : nil,
                        translation: showTranslation ? model.translation(of: index) : nil)
+            .equatable()
     }
 }
 
-/// One line on the lyrics page. Every line is laid out at the current line's size and the others
-/// are drawn smaller, so moving to the next line animates (scale, colour) instead of re-flowing.
-private struct WindowLyricRow: View {
-    @EnvironmentObject var model: AppModel
+/// One line on the lyrics page. Every row keeps the same layout whether current or not; the
+/// change is only a scale and an opacity (both cheap to animate), so moving to the next line never
+/// re-flows the list. Equatable and not observing the model: a tick of the player redraws only the
+/// current row (through its TimelineView), not the whole page.
+private struct WindowLyricRow: View, Equatable {
+    let model: AppModel
     let lyrics: Lyrics
     let index: Int
     let line: LyricsLine
     let isCurrent: Bool
-    let distance: Int
+    let playing: Bool
+    let dim: Double
     let accent: Color
     let ruby: RubyKind?
     let romaji: String?
     let translation: String?
 
-    private static let restScale: CGFloat = 0.72
+    static let restScale: CGFloat = 0.8
+
+    static func == (a: Self, b: Self) -> Bool {
+        a.lyrics === b.lyrics && a.index == b.index && a.isCurrent == b.isCurrent && a.playing == b.playing
+            && a.dim == b.dim && a.accent == b.accent && a.ruby == b.ruby && a.romaji == b.romaji
+            && a.translation == b.translation && a.line.content == b.line.content
+    }
 
     var body: some View {
-        ScaledRow(scale: isCurrent ? 1 : Self.restScale) {
-            content.scaleEffect(isCurrent ? 1 : Self.restScale, anchor: .topLeading)
-        }
-        .opacity(isCurrent ? 1 : max(0.3, 0.62 - Double(distance) * 0.06))
-        .blur(radius: isCurrent ? 0 : min(Double(distance) * 0.35, 1.5))
-        .animation(LyricsMotion.change, value: isCurrent)
-        .contentShape(Rectangle())
-        .onTapGesture(count: 2) { model.player.seek(to: line.position - model.offset) }
-        .help("双击跳到这一句")
+        content
+            .scaleEffect(isCurrent ? 1 : Self.restScale, anchor: .leading)
+            .opacity(isCurrent ? 1 : dim)
+            .animation(LyricsMotion.change, value: isCurrent)
+            .contentShape(Rectangle())
+            .onTapGesture(count: 2) { model.player.seek(to: line.position - model.offset) }
+            .help("双击跳到这一句")
     }
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 6) {
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isCurrent || !model.player.clock.isPlaying)) { context in
-                LyricLineText(line: line,
-                              sung: isCurrent ? lyrics.sungCharacters(line: index, at: model.position(at: context.date)) : nil,
-                              size: 34, weight: .bold,
-                              accent: accent,
-                              base: isCurrent ? .white : .white.opacity(0.85),
-                              ruby: ruby)
+            if isCurrent {
+                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !playing)) { context in
+                    lineText(sung: lyrics.sungCharacters(line: index, at: model.position(at: context.date)))
+                }
+            } else {
+                lineText(sung: nil)
             }
             if let romaji {
                 Text(romaji).font(.system(size: 15)).foregroundStyle(isCurrent ? accent.opacity(0.85) : .white.opacity(0.7))
             }
             if let translation {
-                Text(translation).font(.system(size: 20, weight: isCurrent ? .medium : .regular))
+                Text(translation).font(.system(size: 20, weight: .medium))
                     .foregroundStyle(.white.opacity(isCurrent ? 1 : 0.9))
             }
         }
+        // Narrower than the column, so the current (full-size) line has room to wrap the same way.
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+
+    private func lineText(sung: Double?) -> some View {
+        LyricLineText(line: line, sung: sung, size: 34, weight: .bold, accent: accent,
+                      base: isCurrent ? .white : .white.opacity(0.85), ruby: ruby)
+    }
 }
 
-/// One curve for the line change: rows resizing and the list scrolling move together, without
-/// overshoot (a bounce made the other lines wobble).
+/// One curve for the line change: rows rescaling and the list scrolling move together.
 private enum LyricsMotion {
     static let change = Animation.easeInOut(duration: 0.45)
-}
-
-/// Holds a row drawn at `scale`: lays the row out 1/scale wider (so it wraps where the smaller
-/// drawing reaches the edge) and takes only the scaled height. Animatable, so rows grow smoothly.
-private struct ScaledRow: Layout {
-    var scale: CGFloat
-    var animatableData: CGFloat {
-        get { scale }
-        set { scale = newValue }
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard let child = subviews.first else { return .zero }
-        let width = proposal.width ?? 600
-        let size = child.sizeThatFits(ProposedViewSize(width: width / scale, height: nil))
-        return CGSize(width: width, height: size.height * scale)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width / scale, height: nil))
-    }
 }
 
 /// Average colour of an image, darkened a bit, for the page background.
