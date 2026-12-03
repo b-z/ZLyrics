@@ -208,15 +208,22 @@ enum Reading {
         let tokenizer = CFStringTokenizerCreate(nil, cf, CFRangeMake(0, CFStringGetLength(cf)), kCFStringTokenizerUnitWord, Locale(identifier: "ja") as CFLocale)
         var words: [String] = []
         while CFStringTokenizerAdvanceToNextToken(tokenizer) != [] {
+            let r = CFStringTokenizerGetCurrentTokenRange(tokenizer)
+            let piece = (text as NSString).substring(with: NSRange(location: r.location, length: r.length))
+            // Only Japanese words are read out; "-" must stay "-", not "mainasu".
+            guard piece.unicodeScalars.contains(where: { (0x3040...0x30FF).contains($0.value) || (0x4E00...0x9FFF).contains($0.value) || (0x3400...0x4DBF).contains($0.value) }) else {
+                words.append(piece)
+                continue
+            }
             if let latin = CFStringTokenizerCopyCurrentTokenAttribute(tokenizer, kCFStringTokenizerAttributeLatinTranscription) as? String {
                 words.append(latin)
             } else {
-                let r = CFStringTokenizerGetCurrentTokenRange(tokenizer)
-                let piece = (text as NSString).substring(with: NSRange(location: r.location, length: r.length))
                 words.append(piece.applyingTransform(.toLatin, reverse: false) ?? piece)
             }
         }
         return words.joined(separator: " ")
+            .replacingOccurrences(of: #"([\(（「『\[]) "#, with: "$1", options: .regularExpression)
+            .replacingOccurrences(of: #" ([\)）」』\],.!?、。！？])"#, with: "$1", options: .regularExpression)
     }
 
     /// Segments of a line with their furigana (nil for kana, punctuation, Latin).
