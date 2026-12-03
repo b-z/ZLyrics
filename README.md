@@ -2,49 +2,56 @@
 
 [![License: MPL-2.0](https://img.shields.io/badge/License-MPL_2.0-brightgreen.svg)](LICENSE) [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/b-z)
 
-Mac 桌面歌词。正在播放什么歌，就在桌面上显示那句歌词；外语歌同时显示中文译文。
+免费、开源的 Mac 桌面歌词。不管用哪个播放器，正在唱的那一句都会浮在所有窗口上方；外语歌还能配上中文翻译。
 
 **[下载 ZLyrics.zip](https://github.com/b-z/ZLyrics/releases/latest/download/ZLyrics.zip)** · [网站](https://zlyrics.pages.dev) · [赞助作者](#赞助)
 
-![桌面歌词：日文注音、罗马音和中文译文](docs/images/desktop.jpg)
-
-| 歌词页 | 状态栏菜单 |
-|---|---|
-| ![歌词页](docs/images/lyrics-window.jpg) | ![状态栏菜单](docs/images/menu.jpg) |
-
-<sub>截图里的歌曲、歌词和封面都是为演示编的。</sub>
+![歌词和中文翻译浮在桌面的窗口上方](docs/images/desktop.jpg)
 
 ## 功能
 
-- 当前一句可选整句高亮或卡拉 OK（随演唱渐变填色，能停在一个字的中间）
-- 桌面歌词六种文字样式（毛玻璃底、字幕条、描边、柔光等），在白色窗口和照片上都看得清；设置里每种都有预览
-- 主题色可以跟随专辑封面
-- 「回到 Chrome」等：一键切回正在放歌的 app，浏览器会切到对应的标签页（第一次会问是否允许控制浏览器）
-- 平时只有字，鼠标移上去才出现控制条（上一首 / 播放 / 下一首、对时、歌词搜索、锁定）
-- 支持 Apple Music、Spotify、浏览器里的 YouTube Music 等任何「正在播放」的来源
-- YouTube Music 只给罗马字歌名时（Ito、Shunkashuutou…），用 iTunes 日区目录找回原名（糸、春夏秋冬…）再搜歌词
-- 四种显示风格：简洁、双语、学语言（日文注音 / 罗马音 + 译文）、滚动
-- 粤语歌可在每个字上显示粤拼：点歌词上的「粤拼」标记一次，同一歌手的歌以后自动显示
-- 歌词不对时，「歌词搜索」列出所有候选和匹配分（歌名、歌手、时长各占多少分），点一下在右边预览，双击或「使用这份歌词」换上（可改歌名、歌手重新搜）
-- 「歌词对时」（⇧⌘J）：按空格跟唱，或拖滑块整体提前 / 推后
-- 译文优先用歌词来源自带的人工翻译；没有时用 AI（Groq / OpenRouter 上的开源模型），再不行用 macOS 本机翻译
-- 「管理译文」（⇧⌘T）：重新翻译（可指定渠道），每次结果都留成一个版本，随时换回旧版；逐句改译文；AI 译文错行时，右键「从这句起，译文下移一行 / 上移一行」
-- 没有 API key 也能翻译：「用 ChatGPT 等自己翻译」复制一段 prompt，把回答贴回来就能用
-- 日语、韩语可显示罗马音（各自单独开关）；韩语按实际发音标注（십육 → simnyuk），日语助词读作 wa / e / o
-- 专辑封面：在 iTunes 目录里找和播放器封面一致的那一版，换成 1000 px 高清图
+### 不挑播放器
+
+Apple Music、Spotify、浏览器里的 YouTube Music 都能用。播放器放歌时会把歌名、歌手和进度交给 macOS（控制中心里的「正在播放」），ZLyrics 读这份信息，去网上找歌词，再按进度一句句显示。不用为每个播放器单独适配，也不录音、不读音频。
+
+### AI 歌词翻译
+
+在设置里填上 Groq 或 OpenRouter 的 API key（都能免费注册），外语歌词会自动翻成中文，和原文一起显示。歌词自带人工翻译时优先用人工翻译；每次翻译都存成一个版本，可以换回旧的或逐句修改。不想注册的话，可以复制一段提示词给 ChatGPT，再把回答贴回来。
+
+<img src="docs/images/float-en.png" width="565" alt="英文歌词下方显示中文翻译">
+
+### 注音、罗马音和粤拼
+
+日文歌可以在汉字上方标假名，日语和韩语歌可以显示罗马音，粤语歌可以在每个字上方标粤拼。每一项都能单独开关。
+
+<img src="docs/images/float-ja.png" width="308" alt="日文注音和罗马音"> <img src="docs/images/float-ko.png" width="310" alt="韩文罗马音"> <img src="docs/images/float-yue.png" width="315" alt="粤拼">
+
+### 歌词页和菜单栏
+
+想看整首歌时打开歌词页；菜单栏里可以切换显示方式、调整歌词快慢、换一份歌词。
+
+| 歌词页 | 菜单栏 |
+|---|---|
+| ![歌词页](docs/images/lyrics-window.jpg) | ![菜单栏](docs/images/menu.jpg) |
+
+### 其他
+
+- 歌词不对时，「歌词搜索」列出候选和匹配分，点一下预览，双击换上；「歌词对时」（⇧⌘J）按空格跟唱就能对齐
+- 桌面歌词有几种文字样式（毛玻璃底、字幕条、描边等），主题色可以跟随专辑封面；可以锁定，让鼠标穿透
+- 设置里可以导出歌词和全部译文，换电脑后导入（合并，不覆盖）
 
 ## 安装
 
-需要 macOS 15 以上（本机翻译需要 macOS 26）。
+需要 macOS 15 或更新版本。
 
 1. 下载 [ZLyrics.zip](https://github.com/b-z/ZLyrics/releases/latest/download/ZLyrics.zip)，解压，把 ZLyrics 拖进「应用程序」。
-2. 第一次打开时 macOS 会说「无法验证开发者」（这个 app 没有付费签名）：到「系统设置 › 隐私与安全性」，在下面点「仍要打开」。也可以在终端运行：
+2. 第一次打开时，macOS 会提示无法验证开发者，因为这个 app 没有做付费签名。到「系统设置 › 隐私与安全性」，点「仍要打开」。也可以在终端运行：
 
    ```bash
    xattr -dr com.apple.quarantine /Applications/ZLyrics.app
    ```
 
-3. 打开后菜单栏出现图标，并显示三步引导。
+3. 菜单栏会出现 ZLyrics 的图标，按引导完成设置。
 
 自己编译：
 
@@ -83,7 +90,7 @@ scripts/build.sh Release
 - `scripts/build.sh [Debug|Release]`：生成 Xcode 工程（xcodegen）、编译 mediaremote-adapter、编译并签名
 - 工程文件由 `project.yml` 生成，不入库
 - 网站在 `site/`（https://zlyrics.pages.dev ）：`npx wrangler@4 pages deploy site --project-name zlyrics --branch main`
-- 调试（只编进 Debug 版本，`scripts/build.sh` 不带参数即可）：`ZL_DIAG_DEMO=1` 播放一首编出来的演示歌（README 和网站截图用，不读写真实歌词库）；`ZL_DIAG_MENU=1` 把菜单栏面板放进普通窗口截图；`ZL_DIAG_DIR=<目录>` 每 3 秒把状态和窗口截图写到该目录；`ZL_DIAG_OPEN=1` 启动时打开所有窗口；`ZL_DIAG_PAGE=翻译` 设置窗口先打开某一页；`ZL_DIAG_PROVIDERS=1` 记录每个歌词来源的结果数；`ZL_DIAG_CANTONESE=1` 把当前中文歌临时当粤语显示；`ZL_DIAG_KARAOKE=1` 渲染卡拉 OK 样例；`ZL_DIAG_ESTIMATE=<lrcx>` 记录付费估价；`ZL_DIAG_STYLES=1` 渲染文字样式对比图；`ZL_DIAG_SEARCH="歌名|歌手"` 用指定歌名搜歌词；`ZL_DIAG_TITLE="歌名|歌手|秒"` 测试原名查找；`ZL_DIAG_VERSIONS=1` 重新翻译后切回最早的版本并改一行再改回（会真的调用翻译）
+- 调试（只编进 Debug 版本，`scripts/build.sh` 不带参数即可）：`ZL_DIAG_DEMO=en|ja|ko|zh|yue` 播放一首编出来的演示歌（README 和网站截图用，不读写真实歌词库）；`ZL_DIAG_MENU=1` 把菜单栏面板放进普通窗口截图；`ZL_DIAG_DIR=<目录>` 每 3 秒把状态和窗口截图写到该目录；`ZL_DIAG_OPEN=1` 启动时打开所有窗口；`ZL_DIAG_PAGE=翻译` 设置窗口先打开某一页；`ZL_DIAG_PROVIDERS=1` 记录每个歌词来源的结果数；`ZL_DIAG_CANTONESE=1` 把当前中文歌临时当粤语显示；`ZL_DIAG_KARAOKE=1` 渲染卡拉 OK 样例；`ZL_DIAG_ESTIMATE=<lrcx>` 记录付费估价；`ZL_DIAG_STYLES=1` 渲染文字样式对比图；`ZL_DIAG_SEARCH="歌名|歌手"` 用指定歌名搜歌词；`ZL_DIAG_TITLE="歌名|歌手|秒"` 测试原名查找；`ZL_DIAG_VERSIONS=1` 重新翻译后切回最早的版本并改一行再改回（会真的调用翻译）
 
 ## 测试
 
@@ -91,7 +98,7 @@ scripts/build.sh Release
 
 ## 赞助
 
-ZLyrics 是业余时间做的。如果它让你听歌更开心，可以通过 [GitHub Sponsors](https://github.com/sponsors/b-z) 或微信赞赏支持（app 设置里的「赞助作者」，状态栏菜单里也能直接打开）。
+ZLyrics 是我业余时间做的。如果它让你听歌更开心，欢迎通过 [GitHub Sponsors](https://github.com/sponsors/b-z) 或微信赞赏请我喝杯咖啡。
 
 <img src="Resources/wechat-reward.jpg" width="180" alt="微信赞赏码">
 
