@@ -216,6 +216,10 @@ final class AppModel: ObservableObject {
         if let artist { info.artist = artist.trimmingCharacters(in: .whitespaces) }
         searchingCandidates = true
         candidates = []
+        #if DEBUG
+        // The demo song is made up: offer its own lyrics, so the search window has something to show.
+        if Demo.enabled, let lyrics { candidates = [lyrics]; searchingCandidates = false; return }
+        #endif
         Task {
             let results = await LyricsSearch.search(info, duration: track.duration, titleOnly: true)
             guard self.track?.id == track.id else { return }

@@ -203,26 +203,29 @@ struct FixLyricsView: View {
                 }
                 .padding(10)
                 .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 8))
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 9) {
-                        ForEach(Array(c.lines.enumerated()), id: \.offset) { _, line in
-                            let text = line.content.trimmingCharacters(in: .whitespaces)
-                            if line.enabled && !text.isEmpty {
-                                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                    Text(formatTime(line.position)).font(.system(size: 10).monospacedDigit())
-                                        .foregroundStyle(.tertiary).frame(width: 34, alignment: .trailing)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(text).font(.system(size: 13))
-                                        if let tr = AppModel.translationText(line) {
-                                            Text(tr).font(.system(size: 12)).foregroundStyle(.secondary)
-                                        }
+                // Follows the song: the line being sung in this copy (its own offset applied) is
+                // highlighted and kept in view.
+                TimelineView(.periodic(from: .now, by: 0.25)) { context in
+                    let current = sungLine(in: c, at: context.date)
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            LazyVStack(alignment: .leading, spacing: 9) {
+                                ForEach(Array(c.lines.enumerated()), id: \.offset) { index, line in
+                                    let text = line.content.trimmingCharacters(in: .whitespaces)
+                                    if line.enabled && !text.isEmpty {
+                                        previewRow(line, text: text, current: index == current).id(index)
                                     }
                                 }
                             }
+                            .textSelection(.enabled)
+                            .padding(.vertical, 4)
+                        }
+                        .onAppear { if let current { proxy.scrollTo(current, anchor: UnitPoint(x: 0, y: 0.35)) } }
+                        .onChange(of: current) { _, i in
+                            guard let i else { return }
+                            withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo(i, anchor: UnitPoint(x: 0, y: 0.35)) }
                         }
                     }
-                    .textSelection(.enabled)
-                    .padding(.vertical, 4)
                 }
                 .id(ObjectIdentifier(c))
             } else {
@@ -235,6 +238,36 @@ struct FixLyricsView: View {
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14))
+    }
+    /// The line of `c` being sung now (the last non-empty one at or before the position), or nil
+    /// before the song has started.
+    private func sungLine(in c: Lyrics, at date: Date) -> Int? {
+        guard model.track != nil else { return nil }
+        let position = model.player.clock.position(at: date) + c.timeDelay
+        guard position > 0.5, var i = c.lineIndex(at: position) else { return nil }
+        while i >= 0 {
+            let line = c.lines[i]
+            if line.enabled && !line.content.trimmingCharacters(in: .whitespaces).isEmpty { return i }
+            i -= 1
+        }
+        return nil
+    }
+
+    private func previewRow(_ line: LyricsLine, text: String, current: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(formatTime(line.position)).font(.system(size: 10).monospacedDigit())
+                .foregroundStyle(current ? AnyShapeStyle(accent) : AnyShapeStyle(.tertiary)).frame(width: 34, alignment: .trailing)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(text).font(.system(size: 13, weight: current ? .semibold : .regular))
+                    .foregroundStyle(current ? AnyShapeStyle(accent) : AnyShapeStyle(.primary))
+                if let tr = AppModel.translationText(line) {
+                    Text(tr).font(.system(size: 12)).foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 3).padding(.horizontal, 6)
+        .background(current ? accent.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 6))
     }
 }
 
