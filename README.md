@@ -33,13 +33,7 @@
 需要 macOS 15 或更新版本。
 
 1. 下载 [ZLyrics.zip](https://github.com/b-z/ZLyrics/releases/latest/download/ZLyrics.zip)，解压，把 ZLyrics 拖进「应用程序」。
-2. 第一次打开时，macOS 会提示无法验证开发者，因为这个 app 没有做付费签名。到「系统设置 › 隐私与安全性」，点「仍要打开」。也可以在终端运行：
-
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/ZLyrics.app
-   ```
-
-3. 菜单栏会出现 ZLyrics 的图标，按引导完成设置。
+2. 打开 ZLyrics（已经过 Apple 公证，可以直接打开），菜单栏会出现它的图标，按引导完成设置。
 
 自己编译：
 
