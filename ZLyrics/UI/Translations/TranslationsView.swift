@@ -7,7 +7,7 @@ import SwiftUI
 struct TranslationsView: View {
     @EnvironmentObject var model: AppModel
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
-    @AppStorage(PrefKey.accentAuto) private var autoAccent = false
+    @AppStorage(PrefKey.accentAuto) private var autoAccent = true
     @State private var selection: UUID?
 
     private var accent: Color { model.accent(accentHex, auto: autoAccent) }

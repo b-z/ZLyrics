@@ -101,6 +101,8 @@ enum Prefs {
             PrefKey.locked: false,
             PrefKey.fontSize: 34.0,
             PrefKey.accent: "#F2B66D",
+            PrefKey.accentAuto: true,
+            PrefKey.textStyle: DesktopTextStyle.accentEdge.rawValue,
             PrefKey.autoTranslate: true,
             PrefKey.useAI: true,
             PrefKey.allowPaid: true,

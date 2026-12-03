@@ -40,7 +40,7 @@ struct SettingsView: View {
             .formStyle(.grouped)
             .navigationTitle(page.rawValue)
         }
-        .frame(width: 720, height: 500)
+        .frame(width: 760, height: 680)
     }
 }
 
@@ -52,8 +52,8 @@ private struct AppearanceSettings: View {
     @AppStorage(PrefKey.showDockIcon) private var showDockIcon = true
     @AppStorage(PrefKey.showJyutping) private var showJyutping = true
     @AppStorage(PrefKey.highlight) private var highlightRaw = HighlightMode.karaoke.rawValue
-    @AppStorage(PrefKey.textStyle) private var textStyleRaw = DesktopTextStyle.glass.rawValue
-    @AppStorage(PrefKey.accentAuto) private var autoAccent = false
+    @AppStorage(PrefKey.textStyle) private var textStyleRaw = DesktopTextStyle.accentEdge.rawValue
+    @AppStorage(PrefKey.accentAuto) private var autoAccent = true
 
     var body: some View {
         Section {
@@ -73,10 +73,15 @@ private struct AppearanceSettings: View {
         Section {
             Picker("文字样式", selection: $textStyleRaw) {
                 ForEach(DesktopTextStyle.allCases) { style in
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(style.title)
-                        Text(style.note).font(.caption).foregroundStyle(.secondary)
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(style.title)
+                            Text(style.note).font(.caption).foregroundStyle(.secondary)
+                        }
+                        .frame(width: 190, alignment: .leading)
+                        TextStylePreview(style: style, accent: model.accent(accentHex, auto: autoAccent))
                     }
+                    .padding(.vertical, 3)
                     .tag(style.rawValue)
                 }
             }
@@ -334,3 +339,42 @@ private struct HidingSettings: View {
         }
     }
 }
+
+/// A sung line in `style` over white paper on the left and a dark photo-like strip on the right,
+/// so the preview shows how it reads on both.
+private struct TextStylePreview: View {
+    let style: DesktopTextStyle
+    let accent: Color
+    private static let line = LyricsLine(content: "夢が大きすぎて", position: 0)
+
+    var body: some View {
+        ZStack {
+            backdrop
+            // Half sung, so both the highlight and the plain white show.
+            LyricLineText(line: Self.line, sung: 3.5, size: 20, accent: accent, mode: .karaoke)
+                .desktopTextStyle(style, accent: accent, glassBackdrop: AnyView(backdrop))
+                .scaleEffect(style.hasPlate ? 0.78 : 1)
+        }
+        .frame(width: 250, height: 58)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(0.12)))
+    }
+
+    private var backdrop: some View {
+        HStack(spacing: 0) {
+            ZStack(alignment: .topLeading) {
+                Color.white
+                VStack(alignment: .leading, spacing: 5) {
+                    ForEach(0..<6, id: \.self) { k in
+                        RoundedRectangle(cornerRadius: 1).fill(Color.black.opacity(0.2)).frame(width: [90, 110, 100, 115, 80, 105][k], height: 4)
+                    }
+                }
+                .padding(6)
+            }
+            LinearGradient(colors: [Color(red: 0.55, green: 0.75, blue: 0.95), Color(red: 0.25, green: 0.35, blue: 0.5), Color(red: 0.55, green: 0.3, blue: 0.2)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+        }
+        .frame(width: 250, height: 58)
+    }
+}
+

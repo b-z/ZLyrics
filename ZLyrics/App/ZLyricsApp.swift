@@ -90,7 +90,7 @@ final class WindowManager {
     }
 
     func showSettings() {
-        show("settings", title: "ZLyrics 设置", size: NSSize(width: 720, height: 500), resizable: false) {
+        show("settings", title: "ZLyrics 设置", size: NSSize(width: 760, height: 680), resizable: false) {
             SettingsView()
         }
     }

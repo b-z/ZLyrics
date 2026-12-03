@@ -17,15 +17,15 @@ struct FloatingLyricsView: View {
     @AppStorage(PrefKey.locked) private var locked = false
     @AppStorage(PrefKey.fontSize) private var fontSize = 34.0
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
-    @AppStorage(PrefKey.textStyle) private var textStyleRaw = DesktopTextStyle.glass.rawValue
-    @AppStorage(PrefKey.accentAuto) private var autoAccent = false
+    @AppStorage(PrefKey.textStyle) private var textStyleRaw = DesktopTextStyle.accentEdge.rawValue
+    @AppStorage(PrefKey.accentAuto) private var autoAccent = true
 
     @State private var hovering = false
     @State private var hideTask: Task<Void, Never>?
 
     private var style: LyricsStyle { LyricsStyle(rawValue: styleRaw) ?? .bilingual }
     private var accent: Color { model.accent(accentHex, auto: autoAccent) }
-    private var textStyle: DesktopTextStyle { DesktopTextStyle(rawValue: textStyleRaw) ?? .glass }
+    private var textStyle: DesktopTextStyle { DesktopTextStyle(rawValue: textStyleRaw) ?? .accentEdge }
     private var expanded: Bool { hovering && !locked }
 
     var body: some View {

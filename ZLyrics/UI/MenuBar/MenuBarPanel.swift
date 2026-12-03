@@ -28,7 +28,7 @@ struct MenuBarPanel: View {
     @AppStorage(PrefKey.showFurigana) private var showFurigana = true
     @AppStorage(PrefKey.locked) private var locked = false
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
-    @AppStorage(PrefKey.accentAuto) private var autoAccent = false
+    @AppStorage(PrefKey.accentAuto) private var autoAccent = true
 
     private var accent: Color { model.accent(accentHex, auto: autoAccent) }
 

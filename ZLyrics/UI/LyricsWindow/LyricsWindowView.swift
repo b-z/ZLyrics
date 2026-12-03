@@ -11,7 +11,7 @@ struct LyricsWindowView: View {
     @AppStorage(PrefKey.showRomaji) private var showRomaji = false
     @AppStorage(PrefKey.showJyutping) private var showJyutping = true
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
-    @AppStorage(PrefKey.accentAuto) private var autoAccent = false
+    @AppStorage(PrefKey.accentAuto) private var autoAccent = true
     @AppStorage(PrefKey.lyricsOnTop) private var onTop = false
 
     private var accent: Color { model.accent(accentHex, auto: autoAccent) }
@@ -154,7 +154,7 @@ struct LyricsWindowView: View {
                 .onChange(of: model.currentIndex) { _, index in
                     guard let index else { return }
                     if let t = userScrolledAt, Date().timeIntervalSince(t) < 3 { return }
-                    withAnimation(.spring(duration: 0.6, bounce: 0.1)) { proxy.scrollTo(index, anchor: UnitPoint(x: 0, y: 0.35)) }
+                    withAnimation(LyricsMotion.change) { proxy.scrollTo(index, anchor: UnitPoint(x: 0, y: 0.35)) }
                 }
                 .onAppear {
                     if let i = model.currentIndex { proxy.scrollTo(i, anchor: UnitPoint(x: 0, y: 0.35)) }
@@ -215,7 +215,7 @@ private struct WindowLyricRow: View {
         }
         .opacity(isCurrent ? 1 : max(0.3, 0.62 - Double(distance) * 0.06))
         .blur(radius: isCurrent ? 0 : min(Double(distance) * 0.35, 1.5))
-        .animation(.spring(duration: 0.55, bounce: 0.12), value: isCurrent)
+        .animation(LyricsMotion.change, value: isCurrent)
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { model.player.seek(to: line.position - model.offset) }
         .help("双击跳到这一句")
@@ -236,11 +236,17 @@ private struct WindowLyricRow: View {
             }
             if let translation {
                 Text(translation).font(.system(size: 20, weight: isCurrent ? .medium : .regular))
-                    .foregroundStyle(isCurrent ? accent : .white.opacity(0.9))
+                    .foregroundStyle(.white.opacity(isCurrent ? 1 : 0.9))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+}
+
+/// One curve for the line change: rows resizing and the list scrolling move together, without
+/// overshoot (a bounce made the other lines wobble).
+private enum LyricsMotion {
+    static let change = Animation.easeInOut(duration: 0.45)
 }
 
 /// Holds a row drawn at `scale`: lays the row out 1/scale wider (so it wraps where the smaller

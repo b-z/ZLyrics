@@ -7,7 +7,7 @@ import LyricsService
 struct FixLyricsView: View {
     @EnvironmentObject var model: AppModel
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
-    @AppStorage(PrefKey.accentAuto) private var autoAccent = false
+    @AppStorage(PrefKey.accentAuto) private var autoAccent = true
     @State private var syncTaps: [TimeInterval] = []
     @State private var originalOffset: TimeInterval?
     @State private var searchTitle = ""
