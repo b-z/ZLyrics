@@ -238,7 +238,7 @@ private struct AIProviderFields: View {
     private var note: String {
         switch provider {
         case .groq: return "默认 Qwen 3.8 27B（预览版）。免费档每天约 1000 次，一首歌一次。"
-        case .openrouter: return "默认 Gemma 4 31B 免费版，有每日次数限制；去掉 :free 改用付费版，一首歌约 0.1 日元。"
+        case .openrouter: return "默认 Gemma 4 31B 付费版，一首歌约 0.1 日元。模型名后加 :free 可用免费版，但常被限流。"
         }
     }
 

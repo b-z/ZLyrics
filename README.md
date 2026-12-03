@@ -26,7 +26,7 @@ scripts/build.sh Release
 | 服务 | 默认模型 | 费用 |
 |---|---|---|
 | Groq | `qwen/qwen3.8-27b` | 免费档每天约 1000 次请求，一首歌一次 |
-| OpenRouter | `google/gemma-4-31b-it:free` | 免费，有每日次数限制；去掉 `:free` 用付费版，一首歌约 0.1 日元 |
+| OpenRouter | `google/gemma-4-31b-it` | 付费，一首歌约 0.1 日元；加 `:free` 可用免费版，但共享额度常被占满 |
 
 模型名可以改；模型下线时换一个即可。key 存在 `~/Library/Application Support/ZLyrics/keys.json`（只有本人可读）。
 

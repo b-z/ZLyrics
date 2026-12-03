@@ -188,7 +188,7 @@ final class AppModel: ObservableObject {
 
     /// Runs the AI model, then the on-device translator if AI is off or fails.
     func translate(force: Bool) {
-        guard let lyrics, let track else { return }
+        guard let lyrics, let track, language != "zh" else { return }
         if case .running = translationState { return }
         if !force && lyrics.translationTag != nil { return }
         let indices = lyrics.lines.indices.filter {

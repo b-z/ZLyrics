@@ -37,7 +37,7 @@ enum AIProvider: String, CaseIterable, Identifiable {
     var defaultModel: String {
         switch self {
         case .groq: return "qwen/qwen3.8-27b"
-        case .openrouter: return "google/gemma-4-31b-it:free"
+        case .openrouter: return "google/gemma-4-31b-it"
         }
     }
     /// Where to create an API key.
@@ -118,7 +118,14 @@ struct AITranslator: LyricsTranslator {
         case 200: break
         case 401, 403: throw TranslationFailure(message: "\(provider.title) 的 API key 无效或没有权限。")
         case 404: throw TranslationFailure(message: "\(provider.title) 上找不到模型 \(Prefs.aiModel(provider))，可能已下线。到「设置 › 翻译」换一个。")
-        case 429: throw TranslationFailure(message: "\(provider.title) 的免费额度用完或太频繁，稍后再试。")
+        case 429:
+            // OpenRouter puts the upstream reason (e.g. a free model's shared pool) in metadata.raw.
+            let raw = ((json?["error"] as? [String: Any])?["metadata"] as? [String: Any])?["raw"] as? String
+            let shared = raw?.contains("upstream") == true || raw?.contains("rate-limited upstream") == true
+            throw TranslationFailure(message: shared
+                ? "\(Prefs.aiModel(provider)) 的免费共享额度暂时被占满（不是你的账号问题）。稍后再试，或把模型名末尾的 :free 去掉用付费版。"
+                : "\(provider.title) 的额度用完或请求太频繁，稍后再试。\(raw.map { "（\($0.prefix(120))）" } ?? "")")
+        case 402: throw TranslationFailure(message: "\(provider.title) 账户余额或这个 key 的消费上限不够了。")
         default: throw TranslationFailure(message: "\(provider.title) 返回 \(status)：\(apiMessage.prefix(200))")
         }
         guard let choice = (json?["choices"] as? [[String: Any]])?.first,
