@@ -1,6 +1,7 @@
 // ZLyrics · MPL-2.0
 
 import SwiftUI
+import AppKit
 import LyricsService
 
 /// What to write above the characters.
@@ -21,6 +22,7 @@ struct LyricLineText: View {
     var accent: Color
     var base: Color = .white
     var ruby: RubyKind? = nil
+    @AppStorage(PrefKey.highlight) private var highlightRaw = HighlightMode.karaoke.rawValue
 
     private var segments: [(text: String, ruby: String?)] {
         switch ruby {
@@ -97,22 +99,79 @@ struct LyricLineText: View {
         return result
     }
 
-    /// `text` begins at character `start` of the line.
-    private func colored(_ text: String, from start: Int) -> Text {
-        guard let sung else { return Text(text).foregroundColor(base) }
-        let local = sung - Double(start)
-        let count = text.count
-        if local <= 0 { return Text(text).foregroundColor(base) }
-        if local >= Double(count) { return Text(text).foregroundColor(accent) }
-        let whole = Int(local)
-        let chars = Array(text)
-        let done = String(chars[..<whole])
-        let partial = String(chars[whole])
-        let rest = String(chars[(whole + 1)...])
-        let mix = local - Double(whole)
-        return Text(done).foregroundColor(accent)
-            + Text(partial).foregroundColor(mix > 0.5 ? accent : base)
-            + Text(rest).foregroundColor(base)
+    /// `text` begins at character `start` of the line. Base colour underneath, the accent colour
+    /// on top clipped to the sung width, so the fill can stop partway through a character.
+    @ViewBuilder
+    private func colored(_ text: String, from start: Int) -> some View {
+        let plain = Text(text).foregroundColor(base)
+        if let sung {
+            if HighlightMode(rawValue: highlightRaw) == .line {
+                Text(text).foregroundColor(accent)
+            } else {
+                let local = sung - Double(start)
+                if local <= 0 {
+                    plain
+                } else if local >= Double(text.count) {
+                    Text(text).foregroundColor(accent)
+                } else {
+                    plain.overlay(alignment: .leading) {
+                        Text(text).foregroundColor(accent)
+                            .fixedSize()
+                            .mask(alignment: .leading) {
+                                Rectangle().frame(width: TextWidths.prefix(text, characters: local, size: size, weight: weight))
+                            }
+                    }
+                }
+            }
+        } else {
+            plain
+        }
+    }
+}
+
+/// Measures how wide the first n characters of a string are in the system font, so the karaoke
+/// fill can end at a fractional character. Cached per string, size and weight.
+@MainActor
+enum TextWidths {
+    private static var cache: [String: [CGFloat]] = [:]
+
+    /// Width of the first `characters` characters (fractional: part of the next one).
+    static func prefix(_ text: String, characters: Double, size: CGFloat, weight: Font.Weight) -> CGFloat {
+        let edges = cumulative(text, size: size, weight: weight)
+        let whole = max(0, min(edges.count - 1, Int(characters)))
+        guard whole < edges.count - 1 else { return edges.last ?? 0 }
+        let fraction = CGFloat(characters - Double(whole))
+        return edges[whole] + (edges[whole + 1] - edges[whole]) * fraction
+    }
+
+    /// Edge positions: 0, width of 1 character, of 2 characters, …, of the whole string.
+    private static func cumulative(_ text: String, size: CGFloat, weight: Font.Weight) -> [CGFloat] {
+        let key = "\(size)|\(weight)|\(text)"
+        if let hit = cache[key] { return hit }
+        let font = NSFont.systemFont(ofSize: size, weight: nsWeight(weight))
+        let attributed = NSAttributedString(string: text, attributes: [.font: font])
+        let line = CTLineCreateWithAttributedString(attributed)
+        let ns = text as NSString
+        var edges: [CGFloat] = [0]
+        var utf16 = 0
+        for ch in text {
+            utf16 += String(ch).utf16.count
+            edges.append(CTLineGetOffsetForStringIndex(line, min(utf16, ns.length), nil))
+        }
+        if cache.count > 500 { cache.removeAll() }
+        cache[key] = edges
+        return edges
+    }
+
+    private static func nsWeight(_ w: Font.Weight) -> NSFont.Weight {
+        switch w {
+        case .bold: return .bold
+        case .semibold: return .semibold
+        case .medium: return .medium
+        case .heavy: return .heavy
+        case .light: return .light
+        default: return .regular
+        }
     }
 }
 

@@ -16,6 +16,21 @@ enum DisplayMode: String, CaseIterable, Identifiable {
 }
 
 /// The four desktop styles from the prototype.
+/// How the line being sung is coloured.
+enum HighlightMode: String, CaseIterable, Identifiable {
+    /// The sung part fills in smoothly, even partway through a character.
+    case karaoke
+    /// The whole current line in the accent colour.
+    case line
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .karaoke: return "卡拉 OK（随演唱渐变填色）"
+        case .line: return "整句高亮"
+        }
+    }
+}
+
 enum LyricsStyle: String, CaseIterable, Identifiable {
     case simple, bilingual, learn, scroll
     var id: String { rawValue }
@@ -44,6 +59,8 @@ enum PrefKey {
     static let showTranslation = "showTranslation"
     static let showFurigana = "showFurigana"
     static let showJyutping = "showJyutping"
+    /// HighlightMode raw value.
+    static let highlight = "highlight"
     /// [track id: Bool] and [artist: Bool]: songs and singers marked (or unmarked) as Cantonese.
     static let cantoneseSongs = "cantoneseSongs"
     static let cantoneseArtists = "cantoneseArtists"
@@ -53,7 +70,9 @@ enum PrefKey {
     static let accent = "accent"
     static let autoTranslate = "autoTranslate"
     static let useAI = "useAI"
-    static let aiProvider = "aiProvider"
+    static let paidModel = "paidModel"
+    /// Offer the paid model (with a confirmation and price) when every free one fails.
+    static let allowPaid = "allowPaid"
     static let aiPrompt = "aiPrompt"
     static func aiModel(_ p: AIProvider) -> String { "aiModel." + p.rawValue }
     static let useAppleTranslation = "useAppleTranslation"
@@ -74,13 +93,14 @@ enum Prefs {
             PrefKey.showTranslation: true,
             PrefKey.showFurigana: true,
             PrefKey.showJyutping: true,
+            PrefKey.highlight: HighlightMode.karaoke.rawValue,
             PrefKey.showRomaji: false,
             PrefKey.locked: false,
             PrefKey.fontSize: 34.0,
             PrefKey.accent: "#F2B66D",
             PrefKey.autoTranslate: true,
             PrefKey.useAI: true,
-            PrefKey.aiProvider: AIProvider.groq.rawValue,
+            PrefKey.allowPaid: true,
             PrefKey.useAppleTranslation: true,
             PrefKey.hideWhenPaused: false,
             PrefKey.hideInFullScreen: true,
@@ -95,7 +115,14 @@ enum Prefs {
     static var locked: Bool { defaults.bool(forKey: PrefKey.locked) }
     static var autoTranslate: Bool { defaults.bool(forKey: PrefKey.autoTranslate) }
     static var useAI: Bool { defaults.bool(forKey: PrefKey.useAI) }
-    static var aiProvider: AIProvider { AIProvider(rawValue: defaults.string(forKey: PrefKey.aiProvider) ?? "") ?? .groq }
+    static var allowPaid: Bool { defaults.bool(forKey: PrefKey.allowPaid) }
+    static var paidModel: String {
+        let m = (defaults.string(forKey: PrefKey.paidModel) ?? "").trimmingCharacters(in: .whitespaces)
+        return m.isEmpty ? AIProvider.defaultPaidModel : m
+    }
+    static func models(_ p: AIProvider) -> [String] {
+        aiModel(p).split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
     /// The model the user typed for a provider; empty = the provider's default.
     static func aiModel(_ p: AIProvider) -> String {
         let m = (defaults.string(forKey: PrefKey.aiModel(p)) ?? "").trimmingCharacters(in: .whitespaces)

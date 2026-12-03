@@ -50,6 +50,7 @@ private struct AppearanceSettings: View {
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
     @AppStorage(PrefKey.showDockIcon) private var showDockIcon = true
     @AppStorage(PrefKey.showJyutping) private var showJyutping = true
+    @AppStorage(PrefKey.highlight) private var highlightRaw = HighlightMode.karaoke.rawValue
 
     var body: some View {
         Section {
@@ -57,6 +58,14 @@ private struct AppearanceSettings: View {
                 .onChange(of: showDockIcon) { _, _ in WindowManager.applyDockIcon() }
         } footer: {
             Text("菜单栏图标总是在。点 Dock 图标打开歌词页。").font(.caption).foregroundStyle(.secondary)
+        }
+        Section {
+            Picker("当前一句", selection: $highlightRaw) {
+                ForEach(HighlightMode.allCases) { Text($0.title).tag($0.rawValue) }
+            }
+            .pickerStyle(.radioGroup)
+        } header: {
+            Text("高亮")
         }
         Section {
             Toggle("粤语歌显示粤拼", isOn: $showJyutping)
@@ -142,12 +151,11 @@ private struct TranslationSettings: View {
     @AppStorage(PrefKey.autoTranslate) private var autoTranslate = true
     @AppStorage(PrefKey.useAI) private var useAI = true
     @AppStorage(PrefKey.useAppleTranslation) private var useApple = true
-    @AppStorage(PrefKey.aiProvider) private var providerRaw = AIProvider.groq.rawValue
+    @AppStorage(PrefKey.allowPaid) private var allowPaid = true
+    @AppStorage(PrefKey.paidModel) private var paidModel = ""
     @AppStorage(PrefKey.aiPrompt) private var aiPrompt = ""
     @State private var downloadLanguage = "en"
     @State private var downloadConfig: TranslationSession.Configuration?
-
-    private var provider: AIProvider { AIProvider(rawValue: providerRaw) ?? .groq }
 
     var body: some View {
         Section {
@@ -161,7 +169,7 @@ private struct TranslationSettings: View {
             Toggle(isOn: $useAI) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("② AI 翻译（开源模型）")
-                    Text("像歌词的译文，几秒钟。用你自己的 Groq 或 OpenRouter API key。").font(.caption).foregroundStyle(.secondary)
+                    Text("像歌词的译文，几秒钟。先用 Groq、OpenRouter 的免费模型，付费前先问你。").font(.caption).foregroundStyle(.secondary)
                 }
             }
             Toggle(isOn: $useApple) {
@@ -173,13 +181,22 @@ private struct TranslationSettings: View {
         } header: {
             Text("先用哪里的译文")
         }
-        Section {
-            Picker("服务", selection: $providerRaw) {
-                ForEach(AIProvider.allCases) { Text($0.title).tag($0.rawValue) }
+        ForEach(AIProvider.allCases) { p in
+            Section {
+                AIProviderFields(provider: p)
+            } header: {
+                Text("免费渠道 · \(p.title)")
             }
-            AIProviderFields(provider: provider).id(provider)
+        }
+        Section {
+            Toggle("免费的都不行时，问我要不要用付费模型", isOn: $allowPaid)
+            TextField("付费模型（OpenRouter）", text: $paidModel, prompt: Text(AIProvider.defaultPaidModel))
+                .disabled(!allowPaid)
         } header: {
-            Text("AI 翻译")
+            Text("付费渠道")
+        } footer: {
+            Text("每次付费前都会弹窗，写明预计费用；不点「付费翻译」就不花钱。用 OpenRouter 的 key 和余额。")
+                .font(.caption).foregroundStyle(.secondary)
         }
         Section {
             TextEditor(text: Binding(get: { aiPrompt.isEmpty ? AITranslator.systemPrompt : aiPrompt },
@@ -244,8 +261,8 @@ private struct AIProviderFields: View {
 
     private var note: String {
         switch provider {
-        case .groq: return "默认 Qwen 3.8 27B（预览版）。免费档每天约 1000 次，一首歌一次。"
-        case .openrouter: return "默认依次试三个免费模型（Nemotron 3 Ultra → ERNIE 5.5 → Gemma 4），一个限流就换下一个；余额为 0 也能用，每天约 50 次。充值后可改成付费模型，如 google/gemma-4-31b-it（一首约 0.05 日元）。多个模型用逗号隔开。"
+        case .groq: return "默认 Qwen 3.8 27B（预览版）。免费档每天约 1000 次，一首歌一次。不填 key 就跳过。"
+        case .openrouter: return "默认依次试三个免费模型（Nemotron 3 Ultra → ERNIE 5.5 → Gemma 4），一个限流就换下一个。累计充值不到 10 美元每天 50 次，满 10 美元每天 1000 次。多个模型用逗号隔开。"
         }
     }
 
@@ -261,7 +278,7 @@ private struct AIProviderFields: View {
         Task {
             let start = Date()
             do {
-                let r = try await AITranslator(provider: provider)
+                let r = try await AITranslator.free(provider)
                     .translate(title: "测试", artist: "", lines: ["The stars are dancing on the river tonight"], sourceLanguage: "en")
                 test = "✓ \(String(format: "%.1f", Date().timeIntervalSince(start))) 秒：\(r[0] ?? "")"
             } catch {

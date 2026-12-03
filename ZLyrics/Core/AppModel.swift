@@ -198,7 +198,9 @@ final class AppModel: ObservableObject {
         translate(force: false)
     }
 
-    /// Runs the AI model, then the on-device translator if AI is off or fails.
+    /// Free AI first (Groq, then OpenRouter's free models). If they all fail: ask before the paid
+    /// model (with a price estimate); the dialog also offers the on-device translator.
+    /// Without a paid model the on-device translator is the last resort.
     func translate(force: Bool) {
         guard let lyrics, let track, language != "zh" else { return }
         if case .running = translationState { return }
@@ -209,31 +211,53 @@ final class AppModel: ObservableObject {
         }
         guard !indices.isEmpty else { return }
         let texts = indices.map { lyrics.lines[$0].content.trimmingCharacters(in: .whitespaces) }
-        var engines: [LyricsTranslator] = []
-        if Prefs.useAI, Prefs.aiProvider.apiKey != nil { engines.append(AITranslator(provider: Prefs.aiProvider)) }
-        if Prefs.useAppleTranslation { engines.append(AppleTranslator()) }
-        guard !engines.isEmpty else {
-            translationState = .failed("没有可用的翻译方式。到「设置 › 翻译」里打开一种。")
+        var free: [LyricsTranslator] = []
+        if Prefs.useAI {
+            for p in AIProvider.allCases where p.apiKey != nil && !Prefs.models(p).isEmpty { free.append(AITranslator.free(p)) }
+        }
+        let paidAvailable = Prefs.useAI && Prefs.allowPaid && AIProvider.openrouter.apiKey != nil
+        let local: LyricsTranslator? = Prefs.useAppleTranslation ? AppleTranslator() : nil
+        guard !free.isEmpty || paidAvailable || local != nil else {
+            translationState = .failed("没有可用的翻译方式。到「设置 › 翻译」里填 API key 或打开本机翻译。")
             return
         }
         let lang = language
         translateTask = Task { [weak self] in
-            var lastError = ""
-            for engine in engines {
-                guard let self, !Task.isCancelled else { return }
+            var errors: [String] = []
+            @MainActor func attempt(_ engine: LyricsTranslator) async -> Bool {
+                guard let self, !Task.isCancelled else { return true }
                 self.translationState = .running(engine.name)
                 do {
                     let result = try await engine.translate(title: track.title, artist: track.artist, lines: texts, sourceLanguage: lang)
-                    guard !Task.isCancelled, self.lyrics === lyrics else { return }
+                    guard !Task.isCancelled, self.lyrics === lyrics else { return true }
                     self.apply(result, to: indices, of: lyrics, track: track)
                     self.translationState = .idle
-                    return
+                    return true
                 } catch {
-                    lastError = "\(engine.name)：" + ((error as? TranslationFailure)?.message ?? error.localizedDescription)
+                    errors.append("\(engine.name)：" + ((error as? TranslationFailure)?.message ?? error.localizedDescription))
+                    return false
                 }
             }
+            for engine in free {
+                if await attempt(engine) { return }
+            }
+            var useLocal = local != nil
+            if paidAvailable, !Task.isCancelled {
+                self?.translationState = .running("等你确认")
+                let reason = errors.isEmpty ? "还没有设置免费渠道。" : errors.joined(separator: "\n")
+                switch await PaidConfirmation.ask(title: track.title, lines: texts, reason: reason, localAvailable: local != nil) {
+                case .paid:
+                    if await attempt(AITranslator.paidModel) { return }
+                case .local:
+                    break
+                case .skip:
+                    useLocal = false
+                    errors.append("没有翻译（你选了这次不翻译）。")
+                }
+            }
+            if useLocal, let local, await attempt(local) { return }
             guard let self, !Task.isCancelled else { return }
-            self.translationState = .failed(lastError)
+            self.translationState = .failed(errors.joined(separator: "\n"))
         }
     }
 

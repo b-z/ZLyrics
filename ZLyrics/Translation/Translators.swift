@@ -34,12 +34,15 @@ enum AIProvider: String, CaseIterable, Identifiable {
         case .openrouter: return URL(string: "https://openrouter.ai/api/v1/chat/completions")!
         }
     }
+    /// Free models, tried in order (comma-separated in Settings). Groq's free tier costs nothing.
     var defaultModel: String {
         switch self {
         case .groq: return "qwen/qwen3.8-27b"
         case .openrouter: return "nvidia/nemotron-3-ultra-550b-a55b:free, baidu/ernie-5.5-flash-preview:free, google/gemma-4-31b-it:free"
         }
     }
+    /// The paid model used (after asking) when every free one fails.
+    static let defaultPaidModel = "google/gemma-4-31b-it"
     /// Where to create an API key.
     var keyPage: URL {
         switch self {
@@ -53,7 +56,20 @@ enum AIProvider: String, CaseIterable, Identifiable {
 /// Translates through Groq or OpenRouter with the user's own API key.
 struct AITranslator: LyricsTranslator {
     let provider: AIProvider
-    var name: String { "AI（\(provider.title)）" }
+    /// Tried in order; OpenRouter falls back by itself, Groq uses the first.
+    let models: [String]
+    var paid = false
+    var name: String { paid ? "付费模型 \(models.first ?? "")" : "\(provider.title) 免费模型" }
+
+    /// The user's free models for a provider.
+    static func free(_ provider: AIProvider) -> AITranslator {
+        AITranslator(provider: provider, models: Prefs.models(provider))
+    }
+
+    /// The paid OpenRouter model.
+    static var paidModel: AITranslator {
+        AITranslator(provider: .openrouter, models: [Prefs.paidModel], paid: true)
+    }
 
     static let systemPrompt = """
     你是资深歌词译者。用户会给出一首歌的歌名、歌手，以及「行号<TAB>原文」格式的歌词，请译成简体中文。
@@ -85,9 +101,6 @@ struct AITranslator: LyricsTranslator {
         guard let key = provider.apiKey, !key.isEmpty else {
             throw TranslationFailure(message: "还没有填 \(provider.title) 的 API key。到「设置 › 翻译」里填。")
         }
-        // Several models, comma-separated, are fallbacks: OpenRouter tries the next one when a
-        // model is rate-limited or down (handy with the free models); Groq takes the first.
-        let models = Prefs.aiModel(provider).split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         var body: [String: Any] = [
             "model": models.first ?? provider.defaultModel,
             "messages": [["role": "system", "content": system], ["role": "user", "content": user]],
@@ -97,7 +110,7 @@ struct AITranslator: LyricsTranslator {
         // Translation needs no chain of thought: it only costs time and tokens.
         switch provider {
         case .groq:
-            if Prefs.aiModel(provider).contains("qwen") { body["reasoning_effort"] = "none" }
+            if models.first?.contains("qwen") == true { body["reasoning_effort"] = "none" }
         case .openrouter:
             body["reasoning"] = ["enabled": false]
             if models.count > 1 { body["models"] = models }
@@ -125,15 +138,17 @@ struct AITranslator: LyricsTranslator {
         switch status {
         case 200: break
         case 401, 403: throw TranslationFailure(message: "\(provider.title) 的 API key 无效或没有权限。")
-        case 404: throw TranslationFailure(message: "\(provider.title) 上找不到模型 \(Prefs.aiModel(provider))，可能已下线。到「设置 › 翻译」换一个。")
+        case 404: throw TranslationFailure(message: "\(provider.title) 上找不到模型 \((models.joined(separator: ", ")))，可能已下线。到「设置 › 翻译」换一个。")
         case 429:
             // OpenRouter puts the upstream reason (e.g. a free model's shared pool) in metadata.raw.
             let raw = ((json?["error"] as? [String: Any])?["metadata"] as? [String: Any])?["raw"] as? String
             let shared = raw?.contains("upstream") == true || raw?.contains("rate-limited upstream") == true
             throw TranslationFailure(message: shared
-                ? "\(Prefs.aiModel(provider)) 的免费共享额度暂时被占满（不是你的账号问题）。稍后再试，或把模型名末尾的 :free 去掉用付费版。"
+                ? "免费模型暂时都被限流（共享额度占满，不是你的账号问题）。"
                 : "\(provider.title) 的额度用完或请求太频繁，稍后再试。\(raw.map { "（\($0.prefix(120))）" } ?? "")")
-        case 402: throw TranslationFailure(message: "\(provider.title) 账户余额或这个 key 的消费上限不够了。")
+        case 402: throw TranslationFailure(message: paid
+            ? "\(provider.title) 余额或这个 key 的消费上限不够了。"
+            : "\(provider.title) 余额是负数，连免费模型也用不了；充值后恢复。")
         default: throw TranslationFailure(message: "\(provider.title) 返回 \(status)：\(apiMessage.prefix(200))")
         }
         guard let choice = (json?["choices"] as? [[String: Any]])?.first,

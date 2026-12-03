@@ -84,6 +84,7 @@ struct LyricsWindowView: View {
                 .accessibilityLabel("播放/暂停")
                 IconButton(symbol: "forward.fill", label: "下一首", size: 18) { model.player.next() }
             }
+            .frame(width: 260) // centred under the artwork and progress bar
             Spacer()
         }
         .padding(.top, 56)

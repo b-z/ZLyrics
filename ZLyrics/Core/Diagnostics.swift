@@ -1,6 +1,7 @@
 // ZLyrics · MPL-2.0
 
 import AppKit
+import SwiftUI
 import Combine
 import LyricsService
 
@@ -28,8 +29,36 @@ enum Diagnostics {
         if ProcessInfo.processInfo.environment["ZL_DIAG_TRANSLATE"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { MainActor.assumeIsolated { AppModel.shared.translate(force: true) } }
         }
+        if ProcessInfo.processInfo.environment["ZL_DIAG_KARAOKE"] == "1" { renderKaraokeSamples(to: url) }
+        if let file = ProcessInfo.processInfo.environment["ZL_DIAG_ESTIMATE"] {
+            // Logs the paid-model estimate for a .lrcx file's lines.
+            Task { @MainActor in
+                let text = (try? String(contentsOfFile: file, encoding: .utf8)) ?? ""
+                let lines = Lyrics(text)?.lines.map(\.content).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty } ?? []
+                let usd = await PaidConfirmation.estimateDollars(model: Prefs.paidModel, title: "test", lines: lines)
+                NSLog("ZLyrics estimate: \(lines.count) lines, $\(usd ?? -1)")
+            }
+        }
         Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { _ in
             MainActor.assumeIsolated { dump(to: url) }
+        }
+    }
+
+    /// Renders a sample line at a few fractional progress values (karaoke fill check).
+    private static func renderKaraokeSamples(to dir: URL) {
+        let line = LyricsLine(content: "Take me to your heart 带我走进你心里", position: 0)
+        let view = VStack(alignment: .leading, spacing: 12) {
+            ForEach([2.3, 5.5, 8.8, 23.4, 25.7], id: \.self) { sung in
+                LyricLineText(line: line, sung: sung, size: 34, accent: Color(hex: "#F2B66D"))
+            }
+        }
+        .padding(20)
+        .background(Color(red: 0.12, green: 0.13, blue: 0.16))
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 2
+        if let image = renderer.nsImage, let tiff = image.tiffRepresentation,
+           let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+            try? png.write(to: dir.appendingPathComponent("karaoke.png"))
         }
     }
 
