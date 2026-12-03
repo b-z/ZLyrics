@@ -98,8 +98,8 @@ enum Diagnostics {
             LyricLineText(line: ja, sung: 16.5, size: 34, weight: .bold, accent: accent, ruby: .furigana, mode: .karaoke).frame(width: 520, alignment: .leading)
             // Desktop text style on white and on a busy light background.
             HStack(spacing: 0) {
-                LyricLineText(line: line, sung: 8.8, size: 34, accent: accent, mode: .karaoke).shadowed().padding(16).background(.white)
-                LyricLineText(line: line, sung: 8.8, size: 34, accent: accent, mode: .karaoke).shadowed().padding(16).background(Color(white: 0.85))
+                LyricLineText(line: line, sung: 8.8, size: 34, accent: accent, mode: .karaoke).desktopTextStyle(.outline, accent: accent).padding(16).background(.white)
+                LyricLineText(line: line, sung: 8.8, size: 34, accent: accent, mode: .karaoke).desktopTextStyle(.outline, accent: accent).padding(16).background(Color(white: 0.85))
             }
         }
         .padding(20)
@@ -141,6 +141,9 @@ enum Diagnostics {
             "candidates": m.candidates.count,
             "offset": m.offset,
             "adapter": m.player.available,
+            "artworkAccent": m.artworkAccent.flatMap { NSColor($0).usingColorSpace(.sRGB) }.map {
+                String(format: "#%02X%02X%02X", Int($0.redComponent * 255), Int($0.greenComponent * 255), Int($0.blueComponent * 255))
+            } ?? "none",
         ]
         if let l = m.lyrics, let i = m.currentIndex {
             state["source"] = l.sourceName
@@ -167,14 +170,9 @@ private enum StyleSheet {
     static let cell = CGSize(width: 500, height: 132)
     static let line = LyricsLine(content: "夢が大きすぎて 眠れない夜", position: 0)
 
-    static let options: [(name: String, note: String)] = [
-        ("A 现在：粗描边", "最清楚，但边缘发黑、显脏"),
-        ("B 柔光投影", "无描边，大范围柔和暗光；白底上偏弱"),
-        ("C 细描边 + 柔光", "半透明细边勾轮廓，柔光托底；A 与 B 的折中"),
-        ("D 毛玻璃底", "跟随文字的模糊底板，像系统通知"),
-        ("E 字幕条", "半透明黑色圆角条，最稳，像视频字幕"),
-        ("F 主题色描边", "白字 + 主题色深色细边，偏装饰"),
-    ]
+    static let options: [(name: String, note: String)] = DesktopTextStyle.allCases.enumerated().map {
+        ("\(["A", "B", "C", "D", "E", "F"][$0.offset]) \($0.element.title)", $0.element.note)
+    }
 
     static let backgrounds = ["白色文档", "浅灰界面", "深色编辑器", "明亮天空", "海岸照片"]
 
@@ -219,45 +217,12 @@ private enum StyleSheet {
         .overlay(Rectangle().stroke(Color.black.opacity(0.08)))
     }
 
-    @ViewBuilder
     private static func lyrics(option: Int, background: Int) -> some View {
         let main = LyricLineText(line: line, sung: 6.4, size: 30, accent: accent, mode: .karaoke)
         let sub = Text("梦想太过宏大，夜里睡不着").font(.system(size: 16, weight: .medium)).foregroundStyle(.white.opacity(0.95))
-        let text = VStack(spacing: 6) { main; sub }
-        switch option {
-        case 0:
-            text.shadowed()
-        case 1:
-            text.compositingGroup()
-                .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
-                .shadow(color: .black.opacity(0.55), radius: 12)
-                .shadow(color: .black.opacity(0.3), radius: 24)
-        case 2:
-            text.compositingGroup()
-                .shadow(color: .black.opacity(0.55), radius: 0.5)
-                .shadow(color: .black.opacity(0.35), radius: 1)
-                .shadow(color: .black.opacity(0.4), radius: 9, y: 1)
-        case 3:
-            let plate = text.padding(.horizontal, 18).padding(.vertical, 10).hidden()
-                .background(RoundedRectangle(cornerRadius: 16))
-            ZStack {
-                backdrop(background).frame(width: cell.width, height: cell.height).blur(radius: 14).mask(plate)
-                text.padding(.horizontal, 18).padding(.vertical, 10).hidden()
-                    .background(Color(red: 0.08, green: 0.09, blue: 0.12).opacity(0.32), in: RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.2), lineWidth: 0.8))
-                text.compositingGroup().shadow(color: .black.opacity(0.3), radius: 2, y: 1)
-            }
-        case 4:
-            text
-                .padding(.horizontal, 16).padding(.vertical, 8)
-                .background(.black.opacity(0.58), in: RoundedRectangle(cornerRadius: 10))
-        default:
-            let edge = Color(red: 0.05, green: 0.22, blue: 0.24)
-            text.compositingGroup()
-                .shadow(color: edge, radius: 0.6)
-                .shadow(color: edge.opacity(0.9), radius: 1.2)
-                .shadow(color: accent.opacity(0.45), radius: 10)
-        }
+        return VStack(spacing: 6) { main; sub }
+            .desktopTextStyle(DesktopTextStyle.allCases[option], accent: accent,
+                              glassBackdrop: AnyView(backdrop(background).frame(width: cell.width, height: cell.height)))
     }
 
     @ViewBuilder

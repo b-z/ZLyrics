@@ -17,13 +17,15 @@ struct FloatingLyricsView: View {
     @AppStorage(PrefKey.locked) private var locked = false
     @AppStorage(PrefKey.fontSize) private var fontSize = 34.0
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
-    @AppStorage(PrefKey.lyricsBackdrop) private var backdrop = false
+    @AppStorage(PrefKey.textStyle) private var textStyleRaw = DesktopTextStyle.glass.rawValue
+    @AppStorage(PrefKey.accentAuto) private var autoAccent = false
 
     @State private var hovering = false
     @State private var hideTask: Task<Void, Never>?
 
     private var style: LyricsStyle { LyricsStyle(rawValue: styleRaw) ?? .bilingual }
-    private var accent: Color { Color(hex: accentHex) }
+    private var accent: Color { model.accent(accentHex, auto: autoAccent) }
+    private var textStyle: DesktopTextStyle { DesktopTextStyle(rawValue: textStyleRaw) ?? .glass }
     private var expanded: Bool { hovering && !locked }
 
     var body: some View {
@@ -35,15 +37,10 @@ struct FloatingLyricsView: View {
                 .allowsHitTesting(expanded)
             TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !model.player.clock.isPlaying)) { context in
                 lyricsBlock(position: model.position(at: context.date))
+                    .desktopTextStyle(textStyle, accent: accent, plate: !expanded)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 6)
-            .background {
-                if backdrop {
-                    RoundedRectangle(cornerRadius: 14)
-                        .fill(.black.opacity(expanded ? 0 : 0.38))
-                }
-            }
+            .padding(.horizontal, textStyle.hasPlate ? 0 : 14)
+            .padding(.vertical, textStyle.hasPlate ? 0 : 6)
             .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { drag.lyricsMoved($0) }
             VStack(spacing: 0) {
                 if style == .bilingual { nextLine.padding(.top, 4) }
@@ -103,7 +100,7 @@ struct FloatingLyricsView: View {
                 VStack(spacing: 6) {
                     main(lyrics.lines[index], sung: sung, ruby: model.ruby(furigana: showFurigana, jyutping: showJyutping))
                     if showRomaji, model.language == "ja", let r = model.romaji(of: index) {
-                        Text(r).font(.system(size: fontSize * 0.42)).foregroundStyle(.white.opacity(0.75)).shadowed()
+                        Text(r).font(.system(size: fontSize * 0.42)).foregroundStyle(.white.opacity(0.75))
                     }
                     if let translation { sub(translation) }
                 }
@@ -119,7 +116,7 @@ struct FloatingLyricsView: View {
             Text(statusText(track))
                 .font(.system(size: max(15, fontSize * 0.5), weight: .medium))
                 .foregroundStyle(.white.opacity(0.75))
-                .shadowed()
+                
         }
     }
 
@@ -142,21 +139,21 @@ struct FloatingLyricsView: View {
 
     private func main(_ line: LyricsLine, sung: Double, ruby: RubyKind?) -> some View {
         LyricLineText(line: line, sung: sung, size: fontSize, accent: accent, ruby: ruby)
-            .shadowed()
+            
     }
 
     private func sub(_ text: String) -> some View {
         Text(text)
             .font(.system(size: fontSize * 0.52, weight: .medium))
             .foregroundStyle(.white.opacity(0.95))
-            .shadowed()
+            
     }
 
     private func side(_ text: String) -> some View {
         Text(text)
             .font(.system(size: fontSize * 0.6, weight: .medium))
             .foregroundStyle(.white.opacity(0.7))
-            .shadowed()
+            
     }
 
     // MARK: Hover chrome
@@ -211,6 +208,9 @@ struct FloatingLyricsView: View {
                     }
                     Divider()
                     Button("打开歌词页") { WindowManager.shared.showLyrics() }
+                    if let track = model.track, SourceLauncher.canOpen(track) {
+                        Button("回到 \(track.appName)") { SourceLauncher.open(track) }
+                    }
                     Button("重新翻译") { model.translate(force: true) }
                     Button("管理译文…") { WindowManager.shared.showTranslations() }
                     Button("设置…") { WindowManager.shared.showSettings() }
@@ -232,18 +232,5 @@ struct FloatingLyricsView: View {
         case .failed: return "译文 ⚠︎"
         case .idle: return "译文"
         }
-    }
-}
-
-extension View {
-    /// A thin dark edge plus a soft shadow, so white text reads on white windows too.
-    /// Composited first: otherwise every layer (the karaoke fill over the base text) casts its
-    /// own shadow and they stack.
-    func shadowed() -> some View {
-        compositingGroup()
-            .shadow(color: .black, radius: 0.6)
-            .shadow(color: .black.opacity(0.9), radius: 0.9)
-            .shadow(color: .black.opacity(0.75), radius: 1.6)
-            .shadow(color: .black.opacity(0.35), radius: 6, y: 1)
     }
 }

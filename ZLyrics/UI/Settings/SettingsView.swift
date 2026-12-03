@@ -45,13 +45,15 @@ struct SettingsView: View {
 }
 
 private struct AppearanceSettings: View {
+    @EnvironmentObject var model: AppModel
     @AppStorage(PrefKey.style) private var styleRaw = LyricsStyle.bilingual.rawValue
     @AppStorage(PrefKey.fontSize) private var fontSize = 34.0
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
     @AppStorage(PrefKey.showDockIcon) private var showDockIcon = true
     @AppStorage(PrefKey.showJyutping) private var showJyutping = true
     @AppStorage(PrefKey.highlight) private var highlightRaw = HighlightMode.karaoke.rawValue
-    @AppStorage(PrefKey.lyricsBackdrop) private var backdrop = false
+    @AppStorage(PrefKey.textStyle) private var textStyleRaw = DesktopTextStyle.glass.rawValue
+    @AppStorage(PrefKey.accentAuto) private var autoAccent = false
 
     var body: some View {
         Section {
@@ -69,9 +71,20 @@ private struct AppearanceSettings: View {
             Text("高亮")
         }
         Section {
-            Toggle("桌面歌词背后加半透明深色底", isOn: $backdrop)
+            Picker("文字样式", selection: $textStyleRaw) {
+                ForEach(DesktopTextStyle.allCases) { style in
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(style.title)
+                        Text(style.note).font(.caption).foregroundStyle(.secondary)
+                    }
+                    .tag(style.rawValue)
+                }
+            }
+            .pickerStyle(.radioGroup)
+        } header: {
+            Text("桌面歌词")
         } footer: {
-            Text("文字已有深色描边；常在白色窗口上看歌词时再打开。").font(.caption).foregroundStyle(.secondary)
+            Text("让歌词在白色窗口、照片等背景上都看得清。").font(.caption).foregroundStyle(.secondary)
         }
         Section {
             Toggle("粤语歌显示粤拼", isOn: $showJyutping)
@@ -113,7 +126,18 @@ private struct AppearanceSettings: View {
                         .accessibilityLabel(option.name)
                     }
                 }
+                .disabled(autoAccent)
+                .opacity(autoAccent ? 0.4 : 1)
             }
+            Toggle(isOn: $autoAccent) {
+                HStack(spacing: 8) {
+                    Text("跟随专辑封面")
+                    if autoAccent, let c = model.artworkAccent {
+                        Circle().fill(c).frame(width: 14, height: 14).help("现在这首歌取到的颜色")
+                    }
+                }
+            }
+            .help("从当前歌曲的封面取一个鲜明的颜色；封面是黑白的就用上面选的颜色")
             Button("把桌面歌词放回屏幕下方中间") { WindowManager.shared.resetPanelPosition() }
         }
     }

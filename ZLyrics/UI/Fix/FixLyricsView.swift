@@ -7,13 +7,14 @@ import LyricsService
 struct FixLyricsView: View {
     @EnvironmentObject var model: AppModel
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
+    @AppStorage(PrefKey.accentAuto) private var autoAccent = false
     @State private var syncTaps: [TimeInterval] = []
     @State private var originalOffset: TimeInterval?
     @State private var searchTitle = ""
     @State private var searchArtist = ""
     @FocusState private var typing: Bool
 
-    private var accent: Color { Color(hex: accentHex) }
+    private var accent: Color { model.accent(accentHex, auto: autoAccent) }
 
     var body: some View {
         HStack(alignment: .top, spacing: 20) {

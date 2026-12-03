@@ -7,9 +7,10 @@ import SwiftUI
 struct TranslationsView: View {
     @EnvironmentObject var model: AppModel
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
+    @AppStorage(PrefKey.accentAuto) private var autoAccent = false
     @State private var selection: UUID?
 
-    private var accent: Color { Color(hex: accentHex) }
+    private var accent: Color { model.accent(accentHex, auto: autoAccent) }
     private var versions: [TranslationVersion] { model.translations.versions.reversed() }
     private var selected: TranslationVersion? {
         model.translations.versions.first { $0.id == selection } ?? model.translations.currentVersion ?? model.translations.versions.last

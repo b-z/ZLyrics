@@ -11,7 +11,10 @@ struct LyricsWindowView: View {
     @AppStorage(PrefKey.showRomaji) private var showRomaji = false
     @AppStorage(PrefKey.showJyutping) private var showJyutping = true
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
+    @AppStorage(PrefKey.accentAuto) private var autoAccent = false
     @AppStorage(PrefKey.lyricsOnTop) private var onTop = false
+
+    private var accent: Color { model.accent(accentHex, auto: autoAccent) }
 
     @State private var userScrolledAt: Date?
     @State private var tint = Color(red: 0.35, green: 0.24, blue: 0.45)
@@ -53,6 +56,16 @@ struct LyricsWindowView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(model.track == nil ? "没有在播放" : model.displayTitle).font(.system(size: 22, weight: .bold)).lineLimit(2)
                 Text(model.track?.artist ?? "").font(.system(size: 15)).foregroundStyle(.white.opacity(0.72)).lineLimit(1)
+                if let track = model.track, SourceLauncher.canOpen(track) {
+                    Button { SourceLauncher.open(track) } label: {
+                        Label("回到 \(track.appName)", systemImage: "arrow.up.forward.app")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.75))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 4)
+                    .help("切到正在放这首歌的 app；浏览器会切到对应的标签页")
+                }
             }
 
             SeekBar()
@@ -84,16 +97,18 @@ struct LyricsWindowView: View {
         ZStack(alignment: .topTrailing) {
             lyricsList
             HStack(spacing: 6) {
-                PillButton(title: "译文", active: showTranslation) {
+                // Without lyrics only the search makes sense.
+                if model.lyrics != nil {
+                PillButton(title: "译文", active: showTranslation, accent: accent) {
                     showTranslation.toggle()
                     if showTranslation { model.translateIfNeeded() }
                 }
                 if model.language == "ja" {
-                    PillButton(title: "注音", active: showFurigana) { showFurigana.toggle() }
-                    PillButton(title: "罗马音", active: showRomaji) { showRomaji.toggle() }
+                    PillButton(title: "注音", active: showFurigana, accent: accent) { showFurigana.toggle() }
+                    PillButton(title: "罗马音", active: showRomaji, accent: accent) { showRomaji.toggle() }
                 }
                 if model.language == "zh" {
-                    PillButton(title: "粤拼", active: model.isCantonese && showJyutping) {
+                    PillButton(title: "粤拼", active: model.isCantonese && showJyutping, accent: accent) {
                         if model.isCantonese && showJyutping { model.setCantonese(false) } else { showJyutping = true; model.setCantonese(true) }
                     }
                     .help("这首是粤语歌：每个字上面显示粤拼。同一歌手的其他歌会自动打开。")
@@ -101,6 +116,7 @@ struct LyricsWindowView: View {
                 if model.language != "zh" {
                     PillButton(title: "管理译文") { WindowManager.shared.showTranslations() }
                         .help("重新翻译、换回旧版本译文、逐句修改")
+                }
                 }
                 PillButton(title: "歌词搜索") { WindowManager.shared.showFixLyrics() }
                 IconButton(symbol: onTop ? "pin.fill" : "pin", label: onTop ? "取消固定在最前" : "固定在最前", size: 14, filled: onTop) {
@@ -119,7 +135,7 @@ struct LyricsWindowView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     // Not lazy: the scroll position must be exact to centre the current line.
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 22) {
                         Color.clear.frame(height: 140)
                         ForEach(Array(lyrics.lines.enumerated()), id: \.offset) { index, line in
                             if line.enabled && !line.content.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -170,7 +186,7 @@ struct LyricsWindowView: View {
         WindowLyricRow(lyrics: lyrics, index: index, line: line,
                        isCurrent: model.currentIndex == index,
                        distance: abs(index - (model.currentIndex ?? index)),
-                       accent: Color(hex: accentHex),
+                       accent: accent,
                        ruby: model.ruby(furigana: showFurigana, jyutping: showJyutping),
                        romaji: showRomaji && model.language == "ja" ? model.romaji(of: index) : nil,
                        translation: showTranslation ? model.translation(of: index) : nil)
@@ -194,6 +210,18 @@ private struct WindowLyricRow: View {
     private static let restScale: CGFloat = 0.72
 
     var body: some View {
+        ScaledRow(scale: isCurrent ? 1 : Self.restScale) {
+            content.scaleEffect(isCurrent ? 1 : Self.restScale, anchor: .topLeading)
+        }
+        .opacity(isCurrent ? 1 : max(0.3, 0.62 - Double(distance) * 0.06))
+        .blur(radius: isCurrent ? 0 : min(Double(distance) * 0.35, 1.5))
+        .animation(.spring(duration: 0.55, bounce: 0.12), value: isCurrent)
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) { model.player.seek(to: line.position - model.offset) }
+        .help("双击跳到这一句")
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 6) {
             TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isCurrent || !model.player.clock.isPlaying)) { context in
                 LyricLineText(line: line,
@@ -212,13 +240,27 @@ private struct WindowLyricRow: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .scaleEffect(isCurrent ? 1 : Self.restScale, anchor: .leading)
-        .opacity(isCurrent ? 1 : max(0.3, 0.62 - Double(distance) * 0.06))
-        .blur(radius: isCurrent ? 0 : min(Double(distance) * 0.35, 1.5))
-        .animation(.spring(duration: 0.55, bounce: 0.12), value: isCurrent)
-        .contentShape(Rectangle())
-        .onTapGesture(count: 2) { model.player.seek(to: line.position - model.offset) }
-        .help("双击跳到这一句")
+    }
+}
+
+/// Holds a row drawn at `scale`: lays the row out 1/scale wider (so it wraps where the smaller
+/// drawing reaches the edge) and takes only the scaled height. Animatable, so rows grow smoothly.
+private struct ScaledRow: Layout {
+    var scale: CGFloat
+    var animatableData: CGFloat {
+        get { scale }
+        set { scale = newValue }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let child = subviews.first else { return .zero }
+        let width = proposal.width ?? 600
+        let size = child.sizeThatFits(ProposedViewSize(width: width / scale, height: nil))
+        return CGSize(width: width, height: size.height * scale)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width / scale, height: nil))
     }
 }
 

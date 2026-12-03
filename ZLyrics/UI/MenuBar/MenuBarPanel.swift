@@ -28,8 +28,9 @@ struct MenuBarPanel: View {
     @AppStorage(PrefKey.showFurigana) private var showFurigana = true
     @AppStorage(PrefKey.locked) private var locked = false
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
+    @AppStorage(PrefKey.accentAuto) private var autoAccent = false
 
-    private var accent: Color { Color(hex: accentHex) }
+    private var accent: Color { model.accent(accentHex, auto: autoAccent) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -169,6 +170,10 @@ struct MenuBarPanel: View {
                 .keyboardShortcut("l")
             Button("译文") { WindowManager.shared.showTranslations() }
                 .help("重新翻译、换回旧版本、逐句修改")
+            if let track = model.track, SourceLauncher.canOpen(track) {
+                Button("回到 \(track.appName)") { SourceLauncher.open(track) }
+                    .help("切到正在放这首歌的 app 或标签页")
+            }
             Spacer()
             Button("设置") { WindowManager.shared.showSettings() }
             Button("退出") { NSApp.terminate(nil) }

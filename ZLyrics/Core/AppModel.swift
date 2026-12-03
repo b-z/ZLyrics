@@ -48,6 +48,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var isCantonese = false
     /// The original-script title when the player only reported a romanised one (see TitleLookup).
     @Published private(set) var originalTitle: String?
+    /// A colour from the current cover, for the highlight when it follows the cover.
+    @Published private(set) var artworkAccent: Color?
     /// Every translation kept for this song, and the one shown.
     @Published private(set) var translations = TranslationHistory()
 
@@ -62,10 +64,19 @@ final class AppModel: ObservableObject {
             .removeDuplicates { $0?.id == $1?.id }
             .sink { [weak self] track in self?.trackChanged(track) }
             .store(in: &cancellables)
+        player.$artwork
+            .sink { [weak self] image in self?.artworkAccent = image.flatMap(ArtworkColor.accent) }
+            .store(in: &cancellables)
         player.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &cancellables)
         Timer.publish(every: 0.05, on: .main, in: .common).autoconnect()
             .sink { [weak self] _ in self?.tick() }
             .store(in: &cancellables)
+    }
+
+    /// The highlight colour: the cover's when `auto` and it has one, else the chosen one.
+    func accent(_ hex: String, auto: Bool) -> Color {
+        if auto, let artworkAccent { return artworkAccent }
+        return Color(hex: hex)
     }
 
     // MARK: Timing

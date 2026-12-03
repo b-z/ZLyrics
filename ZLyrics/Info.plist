@@ -65,6 +65,8 @@
 			</dict>
 		</dict>
 	</dict>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>切到正在播放这首歌的浏览器标签页（点「回到播放来源」时）。</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>MPL-2.0 · 部分代码来自 LyricsX（ddddxxx）</string>
 </dict>
