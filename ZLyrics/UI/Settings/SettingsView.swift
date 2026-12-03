@@ -1,0 +1,275 @@
+// ZLyrics · MPL-2.0
+
+import SwiftUI
+import Translation
+import LyricsService
+
+/// Prototype 07: four pages.
+struct SettingsView: View {
+    enum Page: String, CaseIterable, Identifiable {
+        case appearance = "外观", sources = "歌词来源", translation = "翻译", hiding = "何时隐藏"
+        var id: String { rawValue }
+        var symbol: String {
+            switch self {
+            case .appearance: return "textformat.size"
+            case .sources: return "magnifyingglass"
+            case .translation: return "character.bubble"
+            case .hiding: return "eye.slash"
+            }
+        }
+    }
+
+    // ZL_DIAG_PAGE=翻译 opens another page first (diagnostic snapshots).
+    @State private var page: Page = Page(rawValue: ProcessInfo.processInfo.environment["ZL_DIAG_PAGE"] ?? "") ?? .appearance
+
+    var body: some View {
+        NavigationSplitView {
+            List(Page.allCases, selection: $page) { p in
+                Label(p.rawValue, systemImage: p.symbol).tag(p)
+            }
+            .navigationSplitViewColumnWidth(170)
+        } detail: {
+            Form {
+                switch page {
+                case .appearance: AppearanceSettings()
+                case .sources: SourceSettings()
+                case .translation: TranslationSettings()
+                case .hiding: HidingSettings()
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle(page.rawValue)
+        }
+        .frame(width: 720, height: 500)
+    }
+}
+
+private struct AppearanceSettings: View {
+    @AppStorage(PrefKey.style) private var styleRaw = LyricsStyle.bilingual.rawValue
+    @AppStorage(PrefKey.fontSize) private var fontSize = 34.0
+    @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
+
+    var body: some View {
+        Section("显示风格") {
+            Picker("风格", selection: $styleRaw) {
+                ForEach(LyricsStyle.allCases) { s in
+                    VStack(alignment: .leading) {
+                        Text(s.title)
+                        Text(s.detail).font(.caption).foregroundStyle(.secondary)
+                    }
+                    .tag(s.rawValue)
+                }
+            }
+            .pickerStyle(.radioGroup)
+        }
+        Section("文字") {
+            LabeledContent("大小") {
+                HStack {
+                    Slider(value: $fontSize, in: 20...64, step: 1)
+                    Text("\(Int(fontSize))").monospacedDigit().frame(width: 28)
+                }
+            }
+            LabeledContent("强调色") {
+                HStack(spacing: 10) {
+                    ForEach(accentOptions, id: \.hex) { option in
+                        Button {
+                            accentHex = option.hex
+                        } label: {
+                            Circle().fill(Color(hex: option.hex))
+                                .frame(width: 22, height: 22)
+                                .overlay(Circle().stroke(Color.primary, lineWidth: accentHex == option.hex ? 2 : 0).padding(-3))
+                        }
+                        .buttonStyle(.plain)
+                        .help(option.name)
+                        .accessibilityLabel(option.name)
+                    }
+                }
+            }
+            Button("把桌面歌词放回屏幕下方中间") { WindowManager.shared.resetPanelPosition() }
+        }
+    }
+}
+
+private struct SourceSettings: View {
+    @AppStorage(PrefKey.disabledServices) private var disabled = "163,Gecimi,Syair"
+
+    var body: some View {
+        Section {
+            ForEach(LyricsProviders.Service.allCases, id: \.rawValue) { s in
+                Toggle(name(s), isOn: Binding(
+                    get: { !set.contains(s.rawValue) },
+                    set: { on in
+                        var x = set
+                        if on { x.remove(s.rawValue) } else { x.insert(s.rawValue) }
+                        disabled = x.sorted().joined(separator: ",")
+                    }))
+            }
+        } footer: {
+            Text("每首歌会同时搜索打开的来源，自动挑匹配度最高的一份。歌词保存在 ~/Music/ZLyrics；LyricsX 存在 ~/Music/LyricsX 里的歌词也会直接读取。")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private var set: Set<String> { Set(disabled.split(separator: ",").map(String.init)) }
+
+    private func name(_ s: LyricsProviders.Service) -> String {
+        switch s {
+        case .lrclib: return "LRCLIB（开放歌词库，适合外语歌）"
+        case .netease: return "网易云音乐（目前接口要求验证，基本搜不到）"
+        case .qq: return "QQ 音乐"
+        case .kugou: return "酷狗（常有逐字）"
+        case .gecimi: return "歌词迷"
+        case .syair: return "Syair"
+        }
+    }
+}
+
+private struct TranslationSettings: View {
+    @AppStorage(PrefKey.autoTranslate) private var autoTranslate = true
+    @AppStorage(PrefKey.useAI) private var useAI = true
+    @AppStorage(PrefKey.useAppleTranslation) private var useApple = true
+    @AppStorage(PrefKey.aiProvider) private var providerRaw = AIProvider.groq.rawValue
+    @AppStorage(PrefKey.aiPrompt) private var aiPrompt = ""
+    @State private var downloadLanguage = "en"
+    @State private var downloadConfig: TranslationSession.Configuration?
+
+    private var provider: AIProvider { AIProvider(rawValue: providerRaw) ?? .groq }
+
+    var body: some View {
+        Section {
+            Toggle("外语歌自动显示译文", isOn: $autoTranslate)
+            LabeledContent("翻译成", value: "简体中文")
+        }
+        Section {
+            LabeledContent("① 歌词来源自带的") {
+                Text("人工翻译，最准，总是优先").foregroundStyle(.secondary)
+            }
+            Toggle(isOn: $useAI) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("② AI 翻译（开源模型）")
+                    Text("像歌词的译文，几秒钟。用你自己的 Groq 或 OpenRouter API key。").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Toggle(isOn: $useApple) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("③ 本机翻译（macOS）")
+                    Text("离线、免费、立刻出结果，偏直译。上面都没有时兜底。").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        } header: {
+            Text("先用哪里的译文")
+        }
+        Section {
+            Picker("服务", selection: $providerRaw) {
+                ForEach(AIProvider.allCases) { Text($0.title).tag($0.rawValue) }
+            }
+            AIProviderFields(provider: provider).id(provider)
+        } header: {
+            Text("AI 翻译")
+        }
+        Section {
+            TextEditor(text: Binding(get: { aiPrompt.isEmpty ? AITranslator.systemPrompt : aiPrompt },
+                                     set: { aiPrompt = $0 == AITranslator.systemPrompt ? "" : $0 }))
+                .font(.system(size: 12))
+                .frame(height: 120)
+            Button("恢复默认") { aiPrompt = "" }.disabled(aiPrompt.isEmpty)
+        } header: {
+            Text("AI 翻译提示词")
+        } footer: {
+            Text("歌词以「行号<TAB>原文」发送，回复也须是「行号<TAB>译文」。").font(.caption).foregroundStyle(.secondary)
+        }
+        Section {
+            HStack {
+                Picker("下载本机翻译语言包", selection: $downloadLanguage) {
+                    Text("英语").tag("en"); Text("日语").tag("ja"); Text("法语").tag("fr")
+                    Text("西班牙语").tag("es"); Text("韩语").tag("ko"); Text("德语").tag("de")
+                }
+                Button("下载") {
+                    downloadConfig = .init(source: Locale.Language(identifier: downloadLanguage), target: Locale.Language(identifier: "zh-Hans"))
+                }
+            }
+        } footer: {
+            Text("译文和歌词存在一起，下次播放直接显示，不再翻译。").font(.caption).foregroundStyle(.secondary)
+        }
+        .translationTask(downloadConfig) { session in
+            try? await session.prepareTranslation()
+        }
+    }
+}
+
+/// Model and API key for one provider, plus a one-line test.
+private struct AIProviderFields: View {
+    let provider: AIProvider
+    @State private var model = ""
+    @State private var key = ""
+    @State private var test: String?
+    @State private var testing = false
+
+    var body: some View {
+        TextField("模型", text: $model, prompt: Text(provider.defaultModel))
+            .onSubmit(saveModel)
+        SecureField("API key", text: $key)
+            .onSubmit(saveKey)
+        HStack {
+            Link("去 \(provider.title) 创建 key", destination: provider.keyPage)
+            Spacer()
+            Button(testing ? "测试中…" : "保存并测试") {
+                saveModel(); saveKey(); runTest()
+            }
+            .disabled(testing || key.trimmingCharacters(in: .whitespaces).isEmpty)
+        }
+        if let test {
+            Text(test).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+        }
+        Text(note).font(.caption).foregroundStyle(.secondary)
+            .onAppear {
+                model = UserDefaults.standard.string(forKey: PrefKey.aiModel(provider)) ?? ""
+                key = provider.apiKey ?? ""
+            }
+    }
+
+    private var note: String {
+        switch provider {
+        case .groq: return "默认 Qwen 3.8 27B（预览版）。免费档每天约 1000 次，一首歌一次。"
+        case .openrouter: return "默认 Gemma 4 31B 免费版，有每日次数限制；去掉 :free 改用付费版，一首歌约 0.1 日元。"
+        }
+    }
+
+    private func saveModel() {
+        UserDefaults.standard.set(model.trimmingCharacters(in: .whitespaces), forKey: PrefKey.aiModel(provider))
+    }
+
+    private func saveKey() { KeyStore.write(key, account: provider.rawValue) }
+
+    private func runTest() {
+        testing = true
+        test = nil
+        Task {
+            let start = Date()
+            do {
+                let r = try await AITranslator(provider: provider)
+                    .translate(title: "测试", artist: "", lines: ["The stars are dancing on the river tonight"], sourceLanguage: "en")
+                test = "✓ \(String(format: "%.1f", Date().timeIntervalSince(start))) 秒：\(r[0] ?? "")"
+            } catch {
+                test = "✗ " + ((error as? TranslationFailure)?.message ?? error.localizedDescription)
+            }
+            testing = false
+        }
+    }
+}
+
+private struct HidingSettings: View {
+    @AppStorage(PrefKey.hideInFullScreen) private var hideInFullScreen = true
+    @AppStorage(PrefKey.hideWhenPaused) private var hideWhenPaused = false
+    @AppStorage(PrefKey.locked) private var locked = false
+
+    var body: some View {
+        Section {
+            Toggle("其他 app 全屏时隐藏（看视频、放幻灯片）", isOn: $hideInFullScreen)
+            Toggle("暂停时隐藏", isOn: $hideWhenPaused)
+            Toggle("锁定：鼠标穿透歌词", isOn: $locked)
+        } footer: {
+            Text("锁定后，鼠标移到歌词上不再出现控件；在菜单栏面板里解锁。").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+}

@@ -1,0 +1,209 @@
+// ZLyrics · MPL-2.0
+
+import Foundation
+import NaturalLanguage
+import Translation
+
+struct TranslationFailure: Error {
+    let message: String
+}
+
+/// Something that turns numbered sung lines into Simplified Chinese.
+/// Input: the lines in order. Output: translations keyed by 0-based position in `lines`.
+protocol LyricsTranslator {
+    var name: String { get }
+    func translate(title: String, artist: String, lines: [String], sourceLanguage: String?) async throws -> [Int: String]
+}
+
+// MARK: - AI (open models over an OpenAI-compatible API)
+
+/// Hosted open-weight models. Both speak the OpenAI chat-completions protocol.
+enum AIProvider: String, CaseIterable, Identifiable {
+    case groq, openrouter
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .groq: return "Groq"
+        case .openrouter: return "OpenRouter"
+        }
+    }
+    var endpoint: URL {
+        switch self {
+        case .groq: return URL(string: "https://api.groq.com/openai/v1/chat/completions")!
+        case .openrouter: return URL(string: "https://openrouter.ai/api/v1/chat/completions")!
+        }
+    }
+    var defaultModel: String {
+        switch self {
+        case .groq: return "qwen/qwen3.8-27b"
+        case .openrouter: return "google/gemma-4-31b-it:free"
+        }
+    }
+    /// Where to create an API key.
+    var keyPage: URL {
+        switch self {
+        case .groq: return URL(string: "https://console.groq.com/keys")!
+        case .openrouter: return URL(string: "https://openrouter.ai/settings/keys")!
+        }
+    }
+    var apiKey: String? { KeyStore.read(account: rawValue) }
+}
+
+/// Translates through Groq or OpenRouter with the user's own API key.
+struct AITranslator: LyricsTranslator {
+    let provider: AIProvider
+    var name: String { "AI（\(provider.title)）" }
+
+    static let systemPrompt = """
+    你是歌词翻译。用户会给出一首歌的歌名、歌手，以及「行号<TAB>原文」格式的歌词。把每一行翻译成简体中文，规则：
+    - 逐行对应：一行原文对应一行译文，不合并、不拆分、不调换顺序。
+    - 简短自然，有中文歌词的感觉，不逐词硬译，也不添加原文没有的意思，不加括号注释。
+    - 重复的行用同一个译文。
+    - 纯拟声词（la la、oh、na na 等）、本身已是中文的行：不输出这一行。
+    只输出「行号<TAB>译文」，每行一条，不要任何其他文字。
+    """
+
+    func translate(title: String, artist: String, lines: [String], sourceLanguage: String?) async throws -> [Int: String] {
+        var prompt = "歌名：\(title)\n歌手：\(artist)\n\n"
+        for (i, line) in lines.enumerated() { prompt += "\(i + 1)\t\(line)\n" }
+        let output = try await complete(system: Prefs.aiPrompt, user: prompt)
+        let parsed = Self.parse(output, count: lines.count)
+        if parsed.isEmpty {
+            let reply = output.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200)
+            throw TranslationFailure(message: reply.isEmpty ? "没有返回译文。" : "没有按格式返回译文：\(reply)")
+        }
+        return parsed.reduce(into: [:]) { $0[$1.key - 1] = $1.value }
+    }
+
+    /// One chat completion; returns the assistant's text.
+    func complete(system: String, user: String) async throws -> String {
+        guard let key = provider.apiKey, !key.isEmpty else {
+            throw TranslationFailure(message: "还没有填 \(provider.title) 的 API key。到「设置 › 翻译」里填。")
+        }
+        var body: [String: Any] = [
+            "model": Prefs.aiModel(provider),
+            "messages": [["role": "system", "content": system], ["role": "user", "content": user]],
+            "temperature": 0.3,
+            "max_tokens": 8000,
+        ]
+        // Translation needs no chain of thought: it only costs time and tokens.
+        switch provider {
+        case .groq:
+            if Prefs.aiModel(provider).contains("qwen") { body["reasoning_effort"] = "none" }
+        case .openrouter:
+            body["reasoning"] = ["enabled": false]
+        }
+        var request = URLRequest(url: provider.endpoint, timeoutInterval: 90)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        if provider == .openrouter {
+            request.setValue("ZLyrics", forHTTPHeaderField: "X-Title")
+            request.setValue("https://github.com/b-z/ZLyrics", forHTTPHeaderField: "HTTP-Referer")
+        }
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+        let data: Data, response: URLResponse
+        do {
+            (data, response) = try await URLSession.shared.data(for: request)
+        } catch {
+            throw TranslationFailure(message: "连不上 \(provider.title)：\(error.localizedDescription)")
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        let apiMessage = ((json?["error"] as? [String: Any])?["message"] as? String)
+            ?? String(data: data.prefix(300), encoding: .utf8) ?? ""
+        switch status {
+        case 200: break
+        case 401, 403: throw TranslationFailure(message: "\(provider.title) 的 API key 无效或没有权限。")
+        case 404: throw TranslationFailure(message: "\(provider.title) 上找不到模型 \(Prefs.aiModel(provider))，可能已下线。到「设置 › 翻译」换一个。")
+        case 429: throw TranslationFailure(message: "\(provider.title) 的免费额度用完或太频繁，稍后再试。")
+        default: throw TranslationFailure(message: "\(provider.title) 返回 \(status)：\(apiMessage.prefix(200))")
+        }
+        guard let choice = (json?["choices"] as? [[String: Any]])?.first,
+              let message = choice["message"] as? [String: Any] else {
+            throw TranslationFailure(message: "\(provider.title) 的回复看不懂：\(apiMessage.prefix(200))")
+        }
+        let text = message["content"] as? String ?? ""
+        if text.isEmpty, let reason = choice["finish_reason"] as? String {
+            throw TranslationFailure(message: "\(provider.title) 没有给出译文（\(reason)）。")
+        }
+        // Some models still wrap a hidden chain of thought in <think>…</think>.
+        return text.replacingOccurrences(of: #"(?s)<think>.*?</think>"#, with: "", options: .regularExpression)
+    }
+
+    /// "12<TAB>译文" (also "12. 译文", "12：译文") → [12: "译文"]
+    static func parse(_ output: String, count: Int) -> [Int: String] {
+        var result: [Int: String] = [:]
+        let regex = try! NSRegularExpression(pattern: #"^\s*(\d+)\s*(?:\t|[.:：、|｜)]\s*|\s+)(.*\S)\s*$"#)
+        for line in output.components(separatedBy: .newlines) {
+            let ns = line as NSString
+            guard let m = regex.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)),
+                  let n = Int(ns.substring(with: m.range(at: 1))), (1...count).contains(n) else { continue }
+            result[n] = ns.substring(with: m.range(at: 2))
+        }
+        return result
+    }
+}
+
+// MARK: - Key store
+
+/// API keys live in ~/Library/Application Support/ZLyrics/keys.json, readable only by the user.
+/// (Not the Keychain: an ad-hoc signed app would be asked for Keychain access after every update.)
+enum KeyStore {
+    private static var url: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("ZLyrics/keys.json")
+    }
+
+    private static func all() -> [String: String] {
+        guard let data = try? Data(contentsOf: url) else { return [:] }
+        return (try? JSONDecoder().decode([String: String].self, from: data)) ?? [:]
+    }
+
+    static func read(account: String) -> String? {
+        all()[account].flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    static func write(_ value: String, account: String) {
+        var keys = all()
+        keys[account] = value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : value.trimmingCharacters(in: .whitespacesAndNewlines)
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        guard let data = try? JSONEncoder().encode(keys) else { return }
+        FileManager.default.createFile(atPath: url.path, contents: data, attributes: [.posixPermissions: 0o600])
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+    }
+}
+
+// MARK: - Apple (on-device)
+
+/// macOS Translation framework: offline, free, immediate, more literal.
+/// Needs the language pack to be downloaded (Settings › Translation offers it).
+struct AppleTranslator: LyricsTranslator {
+    let name = "本机翻译"
+
+    func translate(title: String, artist: String, lines: [String], sourceLanguage: String?) async throws -> [Int: String] {
+        guard #available(macOS 26.0, *) else {
+            throw TranslationFailure(message: "本机翻译需要 macOS 26。")
+        }
+        let code = sourceLanguage ?? NLLanguageRecognizer.dominantLanguage(for: lines.joined(separator: "\n"))?.rawValue
+        guard let code else { throw TranslationFailure(message: "认不出歌词的语言。") }
+        let source = Locale.Language(identifier: code)
+        let target = Locale.Language(identifier: "zh-Hans")
+        let status = await LanguageAvailability().status(from: source, to: target)
+        switch status {
+        case .installed: break
+        case .supported: throw TranslationFailure(message: "本机翻译还没有下载这门语言。到「设置 › 翻译」里下载后再试。")
+        default: throw TranslationFailure(message: "本机翻译不支持这门语言（\(code)）。")
+        }
+        let session = TranslationSession(installedSource: source, target: target)
+        let requests = lines.enumerated().map { TranslationSession.Request(sourceText: $0.element, clientIdentifier: String($0.offset)) }
+        let responses = try await session.translations(from: requests)
+        var result: [Int: String] = [:]
+        for r in responses {
+            if let id = r.clientIdentifier, let i = Int(id) { result[i] = r.targetText }
+        }
+        return result
+    }
+}

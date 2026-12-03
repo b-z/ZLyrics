@@ -1,0 +1,121 @@
+// ZLyrics · MPL-2.0
+
+import SwiftUI
+
+/// Where the lyrics show.
+enum DisplayMode: String, CaseIterable, Identifiable {
+    case desktop, menuBar, hidden
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .desktop: return "桌面"
+        case .menuBar: return "菜单栏"
+        case .hidden: return "隐藏"
+        }
+    }
+}
+
+/// The four desktop styles from the prototype.
+enum LyricsStyle: String, CaseIterable, Identifiable {
+    case simple, bilingual, learn, scroll
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .simple: return "简洁 · 一行"
+        case .bilingual: return "双语"
+        case .learn: return "学唱 · 逐字 + 注音"
+        case .scroll: return "滚动 · 三行"
+        }
+    }
+    var detail: String {
+        switch self {
+        case .simple: return "只有当前一句。"
+        case .bilingual: return "原文 + 中文译文。中文歌自动只显示一行。"
+        case .learn: return "逐字高亮、假名注音、罗马音、译文。"
+        case .scroll: return "上一句、当前句、下一句。"
+        }
+    }
+}
+
+/// UserDefaults keys; views read them with @AppStorage, the model with `Prefs`.
+enum PrefKey {
+    static let displayMode = "displayMode"
+    static let style = "style"
+    static let showTranslation = "showTranslation"
+    static let showFurigana = "showFurigana"
+    static let showRomaji = "showRomaji"
+    static let locked = "locked"
+    static let fontSize = "fontSize"
+    static let accent = "accent"
+    static let autoTranslate = "autoTranslate"
+    static let useAI = "useAI"
+    static let aiProvider = "aiProvider"
+    static let aiPrompt = "aiPrompt"
+    static func aiModel(_ p: AIProvider) -> String { "aiModel." + p.rawValue }
+    static let useAppleTranslation = "useAppleTranslation"
+    static let hideWhenPaused = "hideWhenPaused"
+    static let hideInFullScreen = "hideInFullScreen"
+    static let onboarded = "onboarded"
+    static let disabledServices = "disabledServices"
+}
+
+enum Prefs {
+    static let defaults = UserDefaults.standard
+
+    static func register() {
+        defaults.register(defaults: [
+            PrefKey.displayMode: DisplayMode.desktop.rawValue,
+            PrefKey.style: LyricsStyle.bilingual.rawValue,
+            PrefKey.showTranslation: true,
+            PrefKey.showFurigana: true,
+            PrefKey.showRomaji: false,
+            PrefKey.locked: false,
+            PrefKey.fontSize: 34.0,
+            PrefKey.accent: "#F2B66D",
+            PrefKey.autoTranslate: true,
+            PrefKey.useAI: true,
+            PrefKey.aiProvider: AIProvider.groq.rawValue,
+            PrefKey.useAppleTranslation: true,
+            PrefKey.hideWhenPaused: false,
+            PrefKey.hideInFullScreen: true,
+            PrefKey.onboarded: false,
+            PrefKey.disabledServices: "163,Gecimi,Syair",
+        ])
+    }
+
+    static var displayMode: DisplayMode { DisplayMode(rawValue: defaults.string(forKey: PrefKey.displayMode) ?? "") ?? .desktop }
+    static var locked: Bool { defaults.bool(forKey: PrefKey.locked) }
+    static var autoTranslate: Bool { defaults.bool(forKey: PrefKey.autoTranslate) }
+    static var useAI: Bool { defaults.bool(forKey: PrefKey.useAI) }
+    static var aiProvider: AIProvider { AIProvider(rawValue: defaults.string(forKey: PrefKey.aiProvider) ?? "") ?? .groq }
+    /// The model the user typed for a provider; empty = the provider's default.
+    static func aiModel(_ p: AIProvider) -> String {
+        let m = (defaults.string(forKey: PrefKey.aiModel(p)) ?? "").trimmingCharacters(in: .whitespaces)
+        return m.isEmpty ? p.defaultModel : m
+    }
+    /// The user's own system prompt; empty = built-in.
+    static var aiPrompt: String {
+        let s = (defaults.string(forKey: PrefKey.aiPrompt) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return s.isEmpty ? AITranslator.systemPrompt : s
+    }
+    static var useAppleTranslation: Bool { defaults.bool(forKey: PrefKey.useAppleTranslation) }
+    static var hideWhenPaused: Bool { defaults.bool(forKey: PrefKey.hideWhenPaused) }
+    static var hideInFullScreen: Bool { defaults.bool(forKey: PrefKey.hideInFullScreen) }
+    static var disabledServices: Set<String> {
+        Set((defaults.string(forKey: PrefKey.disabledServices) ?? "").split(separator: ",").map(String.init))
+    }
+}
+
+extension Color {
+    init(hex: String) {
+        var s = hex.trimmingCharacters(in: .whitespaces)
+        if s.hasPrefix("#") { s.removeFirst() }
+        let v = UInt64(s, radix: 16) ?? 0xF2B66D
+        self.init(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
+    }
+}
+
+/// Accent choices offered in settings (from the prototype).
+let accentOptions: [(name: String, hex: String)] = [
+    ("琥珀", "#F2B66D"), ("青绿", "#8FD3C8"), ("淡紫", "#B9A6FF"), ("白", "#FFFFFF"),
+]

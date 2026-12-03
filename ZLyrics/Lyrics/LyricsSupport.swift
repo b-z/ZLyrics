@@ -1,0 +1,236 @@
+// ZLyrics · MPL-2.0
+
+import Foundation
+import Combine
+import NaturalLanguage
+import LyricsService
+
+// MARK: - Language
+
+enum LyricsLanguage {
+    /// Language code of the sung lines: "ja", "ko", "zh", or what NaturalLanguage guesses.
+    static func detect(_ lyrics: Lyrics) -> String? {
+        let sung = sungLines(lyrics).map(\.content)
+        guard !sung.isEmpty else { return nil }
+        var kana = 0, hangul = 0, han = 0
+        for line in sung {
+            var hasKana = false, hasHangul = false, hasHan = false
+            for s in line.unicodeScalars {
+                switch s.value {
+                case 0x3040...0x30FF, 0x31F0...0x31FF: hasKana = true
+                case 0xAC00...0xD7AF, 0x1100...0x11FF: hasHangul = true
+                case 0x4E00...0x9FFF: hasHan = true
+                default: break
+                }
+            }
+            if hasKana { kana += 1 }
+            if hasHangul { hangul += 1 }
+            if hasHan { han += 1 }
+        }
+        if kana > 0 && kana * 5 >= sung.count { return "ja" }
+        if hangul > 0 && hangul * 5 >= sung.count { return "ko" }
+        if han * 10 >= sung.count * 6 { return "zh" }
+        let r = NLLanguageRecognizer()
+        r.processString(sung.joined(separator: "\n"))
+        return r.dominantLanguage?.rawValue
+    }
+
+    static func isChinese(_ lyrics: Lyrics) -> Bool { detect(lyrics) == "zh" }
+
+    /// Lines that are sung: enabled, non-empty, not credits such as "作词：…".
+    static func sungLines(_ lyrics: Lyrics) -> [LyricsLine] {
+        lyrics.lines.filter { line in
+            let t = line.content.trimmingCharacters(in: .whitespaces)
+            return line.enabled && !t.isEmpty && !isCredit(t)
+        }
+    }
+
+    static func isCredit(_ text: String) -> Bool {
+        text.range(of: #"^(作词|作曲|编曲|词|曲|作詞|編曲|制作人|監督|Lyrics|Composer|Arranger|Producer)\s*[：:]"#,
+                   options: [.regularExpression, .caseInsensitive]) != nil
+    }
+}
+
+extension Lyrics {
+    var translationTag: LyricsLine.Attachments.Tag? {
+        metadata.attachmentTags.first { $0.isTranslation }
+    }
+
+    var hasWordTiming: Bool {
+        lines.contains { $0.attachments.timetag != nil }
+    }
+
+    var sourceName: String {
+        switch metadata.service {
+        case .netease?: return "网易云音乐"
+        case .qq?: return "QQ 音乐"
+        case .kugou?: return "酷狗"
+        case .lrclib?: return "LRCLIB"
+        case .gecimi?: return "歌词迷"
+        case .syair?: return "Syair"
+        case nil: return "本地"
+        }
+    }
+}
+
+// MARK: - Store
+
+/// Lyrics files: ~/Music/ZLyrics/<title> - <artist>.lrcx, with ~/Music/LyricsX as a read-only
+/// fallback so lyrics (and translations) saved by LyricsX keep working.
+enum LyricsStore {
+    static let directory = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/ZLyrics", isDirectory: true)
+    static let legacyDirectory = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/LyricsX", isDirectory: true)
+
+    static func fileName(title: String, artist: String) -> String {
+        "\(title) - \(artist).lrcx".replacingOccurrences(of: "/", with: "&")
+    }
+
+    static func load(for track: NowPlayingTrack) -> Lyrics? {
+        let name = fileName(title: track.title, artist: track.artist)
+        for dir in [directory, legacyDirectory] {
+            let url = dir.appendingPathComponent(name)
+            if let text = try? String(contentsOf: url, encoding: .utf8), let lyrics = Lyrics(text) {
+                return lyrics
+            }
+        }
+        return nil
+    }
+
+    static func save(_ lyrics: Lyrics, for track: NowPlayingTrack) {
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let url = directory.appendingPathComponent(fileName(title: track.title, artist: track.artist))
+            try lyrics.description.write(to: url, atomically: true, encoding: .utf8)
+        } catch {
+            NSLog("ZLyrics: saving lyrics failed: \(error)")
+        }
+    }
+
+    static func remove(for track: NowPlayingTrack) {
+        let url = directory.appendingPathComponent(fileName(title: track.title, artist: track.artist))
+        try? FileManager.default.removeItem(at: url)
+    }
+
+    // Tracks the user said have no lyrics.
+    private static let noLyricsKey = "noLyricsTrackIDs"
+    static func isMarkedNoLyrics(_ track: NowPlayingTrack) -> Bool {
+        (UserDefaults.standard.stringArray(forKey: noLyricsKey) ?? []).contains(track.id)
+    }
+    static func setMarkedNoLyrics(_ track: NowPlayingTrack, _ value: Bool) {
+        var ids = UserDefaults.standard.stringArray(forKey: noLyricsKey) ?? []
+        ids.removeAll { $0 == track.id }
+        if value { ids.append(track.id) }
+        UserDefaults.standard.set(ids, forKey: noLyricsKey)
+    }
+}
+
+// MARK: - Search
+
+enum LyricsSearch {
+    /// Searches every enabled source and returns candidates, best first. If the full title finds
+    /// nothing, tries once more without its subtitle and bracketed notes.
+    static func search(_ info: SearchInfo, duration: TimeInterval?) async -> [Lyrics] {
+        let results = await searchOnce(info, duration: duration)
+        guard results.isEmpty, let short = info.shortTitle else { return results }
+        var retry = info
+        retry.title = short
+        return await searchOnce(retry, duration: duration)
+    }
+
+    private static func searchOnce(_ info: SearchInfo, duration: TimeInterval?) async -> [Lyrics] {
+        let services = LyricsProviders.Service.allCases.filter { !Prefs.disabledServices.contains($0.rawValue) }
+        let provider = LyricsProviders.Group(service: services)
+        let request = LyricsSearchRequest(
+            searchTerm: .info(title: info.title, artist: info.artist),
+            duration: info.isVideo ? 0 : (duration ?? 0),
+            limit: 5)
+        final class Box { var cancellable: AnyCancellable?; var results: [Lyrics] = [] }
+        let box = Box()
+        return await withCheckedContinuation { continuation in
+            box.cancellable = provider.lyricsPublisher(request: request)
+                .timeout(.seconds(15), scheduler: DispatchQueue.main)
+                .receive(on: DispatchQueue.main)
+                .sink(receiveCompletion: { completion in
+                    NSLog("ZLyrics: search \(info.title) / \(info.artist): \(box.results.count) results, \(completion)")
+                    let sorted = box.results.sorted { $0.quality > $1.quality }
+                    box.cancellable = nil
+                    continuation.resume(returning: sorted)
+                }, receiveValue: { lyrics in
+                    box.results.append(lyrics)
+                })
+        }
+    }
+}
+
+// MARK: - Timing
+
+extension Lyrics {
+    /// Index of the line being sung at `position` (seconds into the track, offset applied).
+    func lineIndex(at position: TimeInterval) -> Int? {
+        self[position].currentLineIndex
+    }
+
+    /// How many characters of line `index` have been sung at `position` (fractional).
+    func sungCharacters(line index: Int, at position: TimeInterval) -> Double {
+        let line = lines[index]
+        let count = Double(line.content.count)
+        let elapsed = position - line.position
+        guard elapsed > 0, count > 0 else { return 0 }
+        if let tags = line.attachments.timetag?.tags, !tags.isEmpty {
+            var previous = (index: 0, time: 0.0)
+            for tag in tags {
+                if elapsed < tag.time {
+                    let span = tag.time - previous.time
+                    let f = span > 0 ? (elapsed - previous.time) / span : 1
+                    return min(count, Double(previous.index) + f * Double(tag.index - previous.index))
+                }
+                previous = (tag.index, tag.time)
+            }
+            return min(count, Double(previous.index))
+        }
+        // No word timing: spread over the line, at most 80% of the gap to the next line.
+        let nextStart = lines[(index + 1)...].first(where: \.enabled)?.position ?? (line.position + 5)
+        let duration = max(0.8, (nextStart - line.position) * 0.8)
+        return min(count, elapsed / duration * count)
+    }
+}
+
+// MARK: - Japanese reading
+
+enum Reading {
+    /// Romaji for a Japanese line ("kimi no namae wo …").
+    static func romaji(_ text: String) -> String {
+        let cf = text as CFString
+        let tokenizer = CFStringTokenizerCreate(nil, cf, CFRangeMake(0, CFStringGetLength(cf)), kCFStringTokenizerUnitWord, Locale(identifier: "ja") as CFLocale)
+        var words: [String] = []
+        while CFStringTokenizerAdvanceToNextToken(tokenizer) != [] {
+            if let latin = CFStringTokenizerCopyCurrentTokenAttribute(tokenizer, kCFStringTokenizerAttributeLatinTranscription) as? String {
+                words.append(latin)
+            } else {
+                let r = CFStringTokenizerGetCurrentTokenRange(tokenizer)
+                let piece = (text as NSString).substring(with: NSRange(location: r.location, length: r.length))
+                words.append(piece.applyingTransform(.toLatin, reverse: false) ?? piece)
+            }
+        }
+        return words.joined(separator: " ")
+    }
+
+    /// Segments of a line with their furigana (nil for kana, punctuation, Latin).
+    static func segments(_ line: LyricsLine) -> [(text: String, ruby: String?)] {
+        let chars = Array(line.content)
+        guard let furigana = line.attachments.furigana, !furigana.attributes.isEmpty else {
+            return [(line.content, nil)]
+        }
+        var result: [(String, String?)] = []
+        var cursor = 0
+        for attr in furigana.attributes.sorted(by: { $0.range.lowerBound < $1.range.lowerBound }) {
+            let r = attr.range.clamped(to: 0..<chars.count)
+            guard r.lowerBound >= cursor, !r.isEmpty else { continue }
+            if r.lowerBound > cursor { result.append((String(chars[cursor..<r.lowerBound]), nil)) }
+            result.append((String(chars[r]), attr.content))
+            cursor = r.upperBound
+        }
+        if cursor < chars.count { result.append((String(chars[cursor...]), nil)) }
+        return result
+    }
+}
