@@ -19,34 +19,24 @@ struct MenuBarLabel: View {
         }
     }
 
-    /// The app icon's mark for the menu bar: the note with lyric lines, its left part "sung"
-    /// (solid) and the rest faint, as a template image so it follows the menu bar's colour.
+    /// The app icon's note with lyric lines, as a template image (plain white in a dark menu bar).
     @MainActor static let icon: NSImage = {
-        let note = Image(systemName: "music.note.list").font(.system(size: 14, weight: .semibold))
-        let mark = ZStack {
-            note.opacity(0.45)
-            note.mask(alignment: .leading) { Rectangle().frame(width: 7.5) }
-        }
-        .foregroundStyle(.black)
-        .frame(width: 18, height: 16)
-        let renderer = ImageRenderer(content: mark)
-        renderer.scale = 2
-        let image = renderer.nsImage.map { img -> NSImage in
-            img.size = NSSize(width: 18, height: 16)
-            return img
-        } ?? NSImage(systemSymbolName: "music.note.list", accessibilityDescription: nil)!
+        let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .semibold)
+        let image = NSImage(systemSymbolName: "music.note.list", accessibilityDescription: "ZLyrics")?
+            .withSymbolConfiguration(config) ?? NSImage()
         image.isTemplate = true
-        image.accessibilityDescription = "ZLyrics"
         return image
     }()
 }
 
-/// Prototype 03: the menu bar panel.
+/// The menu bar panel: what plays (with transport), the line being sung, how lyrics show, and
+/// the actions as a list.
 struct MenuBarPanel: View {
     @EnvironmentObject var model: AppModel
     @AppStorage(PrefKey.displayMode) private var modeRaw = DisplayMode.desktop.rawValue
     @AppStorage(PrefKey.showTranslation) private var showTranslation = true
     @AppStorage(PrefKey.showFurigana) private var showFurigana = true
+    @AppStorage(PrefKey.showRomaji) private var showRomaji = false
     @AppStorage(PrefKey.locked) private var locked = false
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
     @AppStorage(PrefKey.accentAuto) private var autoAccent = true
@@ -54,52 +44,77 @@ struct MenuBarPanel: View {
     private var accent: Color { model.accent(accentHex, auto: autoAccent) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            nowPlaying
-            currentLine
-            displayPicker
-            toggles
-            offsetSlider
-            fixRow
-            footer
+        VStack(alignment: .leading, spacing: 0) {
+            nowPlaying.padding(14)
+            currentLine.padding(.horizontal, 14).padding(.bottom, 12)
+            Divider()
+            settings.padding(14)
+            Divider()
+            actions.padding(6)
+            Divider()
+            footer.padding(.horizontal, 14).padding(.vertical, 8)
         }
-        .padding(16)
-        .frame(width: 340)
+        .frame(width: 320)
     }
 
+    // MARK: Now playing
+
     private var nowPlaying: some View {
-        HStack(spacing: 12) {
-            Group {
-                if let art = model.artwork {
-                    Image(nsImage: art).resizable().aspectRatio(contentMode: .fill)
-                } else {
-                    Image(systemName: "music.note").font(.system(size: 22)).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity).background(.quaternary)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                Group {
+                    if let art = model.artwork {
+                        Image(nsImage: art).resizable().aspectRatio(contentMode: .fill)
+                    } else {
+                        Image(systemName: "music.note").font(.system(size: 20)).foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity).background(.quaternary)
+                    }
                 }
+                .frame(width: 54, height: 54)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(model.track == nil ? "没有在播放" : model.displayTitle)
+                        .font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                    Text(model.track?.artist ?? "在任何 app 里放一首歌")
+                        .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                    if let t = model.track {
+                        Text(sourceLine(t)).font(.system(size: 10.5)).foregroundStyle(.tertiary).lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
             }
-            .frame(width: 52, height: 52)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(model.track == nil ? "没有在播放" : model.displayTitle).font(.system(size: 14, weight: .semibold)).lineLimit(1)
-                if let t = model.track {
-                    Text(t.artist).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
-                    Text(sourceLine(t)).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
-                } else {
-                    Text("在任何 app 里放一首歌").font(.system(size: 12)).foregroundStyle(.secondary)
+            if model.track != nil {
+                HStack(spacing: 10) {
+                    SeekBar(tint: accent, height: 4, showTimes: false)
+                    HStack(spacing: 0) {
+                        transport("backward.fill", "上一首") { model.player.previous() }
+                        transport(model.player.clock.isPlaying ? "pause.fill" : "play.fill", "播放/暂停", size: 15) { model.player.playPause() }
+                        transport("forward.fill", "下一首") { model.player.next() }
+                    }
                 }
             }
         }
+    }
+
+    private func transport(_ symbol: String, _ label: String, size: CGFloat = 12, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: size)).frame(width: 28, height: 26).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(label)
+        .accessibilityLabel(label)
     }
 
     private func sourceLine(_ t: NowPlayingTrack) -> String {
-        var parts = ["来自 \(t.appName)"]
+        var parts = [t.appName]
         switch model.lyricsState {
         case .loaded:
             if let l = model.lyrics {
-                parts.append("歌词 \(l.sourceName)")
+                parts.append("歌词来自 \(l.sourceName)")
                 if l.hasWordTiming { parts.append("逐字") }
             }
-        case .searching: parts.append("正在找歌词")
+        case .searching: parts.append("正在找歌词…")
         case .notFound: parts.append("没找到可靠的歌词")
         case .disabled: parts.append("已设为不显示歌词")
         case .idle: break
@@ -109,98 +124,150 @@ struct MenuBarPanel: View {
 
     @ViewBuilder
     private var currentLine: some View {
-        if let lyrics = model.lyrics, let i = model.currentIndex {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(lyrics.lines[i].content).font(.system(size: 14, weight: .semibold)).lineLimit(2)
-                if let tr = model.translation(of: i) {
-                    Text(tr).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(2)
+        if let lyrics = model.lyrics, let i = model.currentIndex,
+           !lyrics.lines[i].content.trimmingCharacters(in: .whitespaces).isEmpty {
+            HStack(spacing: 10) {
+                RoundedRectangle(cornerRadius: 1.5).fill(accent).frame(width: 3)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(lyrics.lines[i].content).font(.system(size: 13, weight: .semibold)).lineLimit(2)
+                    if showTranslation, let tr = model.translation(of: i) {
+                        Text(tr).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(2)
+                    }
                 }
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(12)
-            .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 10))
+            .fixedSize(horizontal: false, vertical: true)
         }
-        if case .running(let engine) = model.translationState {
-            Label("正在用\(engine)翻译…", systemImage: "character.bubble").font(.system(size: 12)).foregroundStyle(.secondary)
+        if case .running = model.translationState {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.mini)
+                Text("AI 正在翻译…").font(.system(size: 11)).foregroundStyle(.secondary)
+            }
+            .padding(.top, 8)
         } else if case .failed(let message) = model.translationState {
-            Label(message, systemImage: "exclamationmark.triangle").font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(3)
+            Label(message, systemImage: "exclamationmark.triangle").font(.system(size: 11)).foregroundStyle(.secondary)
+                .lineLimit(2).padding(.top, 8)
         }
     }
 
-    private var displayPicker: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("歌词显示在").font(.system(size: 11)).foregroundStyle(.secondary)
+    // MARK: Settings
+
+    private var settings: some View {
+        VStack(alignment: .leading, spacing: 10) {
             Picker("歌词显示在", selection: $modeRaw) {
                 ForEach(DisplayMode.allCases) { Text($0.title).tag($0.rawValue) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            .frame(maxWidth: .infinity)
+            VStack(spacing: 6) {
+                if model.language != "zh" {
+                    toggle("中文译文", "character.bubble", $showTranslation)
+                        .onChange(of: showTranslation) { _, on in if on { model.translateIfNeeded() } }
+                }
+                if model.language == "ja" { toggle("注音", "textformat.size.smaller", $showFurigana) }
+                if model.language == "ja" || model.language == "ko" { toggle("罗马音", "character", $showRomaji) }
+                if model.language == "zh" {
+                    toggle("粤拼", "character.phonetic", Binding(get: { model.isCantonese }, set: { model.setCantonese($0) }))
+                }
+                toggle("锁定桌面歌词（鼠标穿透）", "lock", $locked)
+                offsetRow
+            }
         }
     }
 
-    private var toggles: some View {
-        VStack(spacing: 8) {
-            Toggle("中文译文", isOn: $showTranslation)
-                .onChange(of: showTranslation) { _, on in if on { model.translateIfNeeded() } }
-            if model.language == "ja" { Toggle("日文注音", isOn: $showFurigana) }
-            if model.language == "zh" {
-                Toggle("粤语歌（显示粤拼）", isOn: Binding(get: { model.isCantonese }, set: { model.setCantonese($0) }))
-            }
-            Toggle("锁定（鼠标穿透）", isOn: $locked)
-        }
-        .toggleStyle(.switch)
-        .controlSize(.small)
-        .font(.system(size: 13))
-    }
-
-    private var offsetSlider: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text("歌词对时").font(.system(size: 11)).foregroundStyle(.secondary)
-                Spacer()
-                Text("\(formatOffset(model.offset)) · 只对这首歌").font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
-            }
-            Slider(value: Binding(get: { model.offset }, set: { model.setOffset(($0 * 10).rounded() / 10) }), in: -3...3)
-                .controlSize(.small)
-                .disabled(model.lyrics == nil)
+    private func toggle(_ title: String, _ symbol: String, _ value: Binding<Bool>) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol).font(.system(size: 12)).foregroundStyle(.secondary).frame(width: 18)
+            Text(title).font(.system(size: 13))
+            Spacer()
+            Toggle(title, isOn: value).labelsHidden().toggleStyle(.switch).controlSize(.mini)
         }
     }
 
-    private var fixRow: some View {
-        Button {
-            WindowManager.shared.showFixLyrics()
-        } label: {
-            HStack {
-                Text(model.lyricsState == .notFound ? "没找到歌词？歌词搜索" : "歌词不对？歌词搜索")
-                Spacer()
-                Text(model.candidates.isEmpty ? "›" : "\(model.candidates.count) 个候选 ›").foregroundStyle(.secondary)
+    private var offsetRow: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "timer").font(.system(size: 12)).foregroundStyle(.secondary).frame(width: 18)
+            Text("歌词对时").font(.system(size: 13))
+            Spacer()
+            HStack(spacing: 0) {
+                Button { model.setOffset(model.offset - 0.1) } label: { Image(systemName: "minus").frame(width: 24, height: 22).contentShape(Rectangle()) }
+                    .help("歌词延后 0.1 秒")
+                Text(formatOffset(model.offset)).font(.system(size: 12).monospacedDigit()).frame(minWidth: 48)
+                    .onTapGesture(count: 2) { model.setOffset(0) }
+                    .help("只对这首歌；双击归零")
+                Button { model.setOffset(model.offset + 0.1) } label: { Image(systemName: "plus").frame(width: 24, height: 22).contentShape(Rectangle()) }
+                    .help("歌词提前 0.1 秒")
             }
-            .font(.system(size: 13))
-            .padding(.horizontal, 12)
-            .frame(height: 34)
-            .background(accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .background(.quaternary.opacity(0.7), in: RoundedRectangle(cornerRadius: 6))
+            .disabled(model.lyrics == nil)
         }
-        .buttonStyle(.plain)
-        .disabled(model.track == nil)
+    }
+
+    // MARK: Actions
+
+    private var actions: some View {
+        VStack(spacing: 0) {
+            MenuRow(symbol: "macwindow", title: "打开歌词页", trailing: "⌘L") { WindowManager.shared.showLyrics() }
+                .keyboardShortcut("l")
+            MenuRow(symbol: "magnifyingglass", title: "歌词搜索",
+                    trailing: model.candidates.isEmpty ? nil : "\(model.candidates.count) 个候选") { WindowManager.shared.showFixLyrics() }
+                .disabled(model.track == nil)
+            if model.lyrics != nil && model.language != "zh" {
+                if model.hasTranslation {
+                    MenuRow(symbol: "character.bubble", title: "管理译文") { WindowManager.shared.showTranslations() }
+                } else {
+                    MenuRow(symbol: "sparkles", title: "AI 翻译") { showTranslation = true; model.translate(force: true) }
+                        .disabled({ if case .running = model.translationState { return true }; return false }())
+                }
+            }
+            if let track = model.track, SourceLauncher.canOpen(track) {
+                MenuRow(symbol: "arrow.up.forward.app", title: "回到 \(track.appName)") { SourceLauncher.open(track) }
+            }
+        }
     }
 
     private var footer: some View {
         HStack {
-            Button("打开歌词页") { WindowManager.shared.showLyrics() }
-                .keyboardShortcut("l")
-            Button("译文") { WindowManager.shared.showTranslations() }
-                .help("重新翻译、换回旧版本、逐句修改")
-            if let track = model.track, SourceLauncher.canOpen(track) {
-                Button("回到 \(track.appName)") { SourceLauncher.open(track) }
-                    .help("切到正在放这首歌的 app 或标签页")
-            }
+            Button("设置…") { WindowManager.shared.showSettings() }.keyboardShortcut(",")
             Spacer()
-            Button("设置") { WindowManager.shared.showSettings() }
-            Button("退出") { NSApp.terminate(nil) }
+            Button("退出 ZLyrics") { NSApp.terminate(nil) }.keyboardShortcut("q")
         }
         .buttonStyle(.borderless)
-        .font(.system(size: 13))
-        .padding(.top, 4)
+        .font(.system(size: 12))
+        .foregroundStyle(.secondary)
+    }
+}
+
+/// A menu-like row: icon, title, an optional hint on the right; highlights under the mouse.
+private struct MenuRow: View {
+    let symbol: String
+    let title: String
+    var trailing: String? = nil
+    let action: () -> Void
+    @State private var hovering = false
+    @Environment(\.isEnabled) private var enabled
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: symbol).font(.system(size: 12)).frame(width: 18)
+                    .foregroundStyle(hovering ? Color.white : Color.secondary)
+                Text(title).font(.system(size: 13))
+                Spacer()
+                if let trailing {
+                    Text(trailing).font(.system(size: 11)).foregroundStyle(hovering ? Color.white.opacity(0.8) : Color.secondary)
+                }
+            }
+            .foregroundStyle(hovering ? Color.white : Color.primary)
+            .padding(.horizontal, 8)
+            .frame(height: 28)
+            .background(hovering ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 6))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .opacity(enabled ? 1 : 0.4)
+        .onHover { hovering = $0 && enabled }
     }
 }

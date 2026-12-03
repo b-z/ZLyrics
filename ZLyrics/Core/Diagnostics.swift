@@ -10,6 +10,7 @@ import LyricsService
 /// `ZL_DIAG_OPEN=1` also opens the lyrics, fix and settings windows at launch.
 @MainActor
 enum Diagnostics {
+    private static var menuWindow: NSWindow?
     static func start() {
         guard let dir = ProcessInfo.processInfo.environment["ZL_DIAG_DIR"] else { return }
         let url = URL(fileURLWithPath: dir, isDirectory: true)
@@ -28,6 +29,15 @@ enum Diagnostics {
                     if p.count == 2 { AppModel.shared.searchCandidates(title: p[0], artist: p[1]) } else { AppModel.shared.searchCandidates() }
                 }
             }
+        }
+        if ProcessInfo.processInfo.environment["ZL_DIAG_MENU"] == "1" {
+            // The menu bar panel in an ordinary window, so the snapshots include it (菜单.png).
+            let host = NSHostingController(rootView: MenuBarPanel().environmentObject(AppModel.shared).background(Color(white: 0.17)).environment(\.colorScheme, .dark))
+            let w = NSWindow(contentViewController: host)
+            w.title = "菜单"
+            w.appearance = NSAppearance(named: .darkAqua)
+            w.makeKeyAndOrderFront(nil)
+            menuWindow = w
         }
         if ProcessInfo.processInfo.environment["ZL_DIAG_PROVIDERS"] == "1" { probeProviders() }
         if ProcessInfo.processInfo.environment["ZL_DIAG_CANTONESE"] == "1" {

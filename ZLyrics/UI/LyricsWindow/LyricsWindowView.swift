@@ -107,7 +107,10 @@ struct LyricsWindowView: View {
                 }
                 if model.language == "ja" {
                     PillButton(title: "注音", active: showFurigana, accent: accent) { showFurigana.toggle() }
+                }
+                if model.language == "ja" || model.language == "ko" {
                     PillButton(title: "罗马音", active: showRomaji, accent: accent) { showRomaji.toggle() }
+                        .help(model.language == "ko" ? "按实际发音标注（连音、鼻音化等），如 십육 → simnyuk" : "")
                 }
                 if model.language == "zh" {
                     PillButton(title: "粤拼", active: model.isCantonese && showJyutping, accent: accent) {
@@ -144,11 +147,11 @@ struct LyricsWindowView: View {
             .background(accent.opacity(0.22), in: RoundedRectangle(cornerRadius: 8))
             .help("\(name)翻译中。点开「管理译文」可以取消。")
             .onTapGesture { WindowManager.shared.showTranslations() }
-        case .failed(let message) where model.lyrics?.translationTag == nil:
+        case .failed(let message) where !model.hasTranslation:
             PillButton(title: "翻译失败 · 重试") { model.translate(force: true) }
                 .help(message)
         default:
-            if model.lyrics?.translationTag == nil {
+            if !model.hasTranslation {
                 PillButton(title: "AI 翻译", active: true, accent: accent) {
                     showTranslation = true
                     model.translate(force: true)
@@ -233,7 +236,7 @@ struct LyricsWindowView: View {
                        dim: max(0.3, 0.62 - Double(min(distance, 6)) * 0.06),
                        accent: accent,
                        ruby: model.ruby(furigana: showFurigana, jyutping: showJyutping),
-                       romaji: showRomaji && model.language == "ja" ? model.romaji(of: index) : nil,
+                       romaji: showRomaji && (model.language == "ja" || model.language == "ko") ? model.romaji(of: index) : nil,
                        translation: showTranslation ? model.translation(of: index) : nil)
             .equatable()
     }

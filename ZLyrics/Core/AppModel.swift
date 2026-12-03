@@ -174,14 +174,25 @@ final class AppModel: ObservableObject {
     /// Looks the song up for a sharp cover (after the original title is known, if there is one).
     private func fetchHiResArtwork(for track: NowPlayingTrack) {
         artworkTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(800))
+            // The player's own cover can come a moment after the track; it is the reference.
+            for _ in 0..<12 {
+                try? await Task.sleep(for: .milliseconds(250))
+                if self?.player.artwork != nil { break }
+            }
             guard let self, !Task.isCancelled, self.track?.id == track.id else { return }
+            let source = self.player.artwork
+            let sourcePixels = source.map(ArtworkMatch.pixelWidth) ?? 0
+            NSLog("ZLyrics artwork: player gives \(sourcePixels) px")
+            // Sharp enough already: the player's cover is always the right one.
+            if sourcePixels >= 600 { return }
             let romanised = searchInfo(title: track.title, artist: track.artist)
             var title = romanised.title
             if let original = await TitleLookup.originalTitle(title: romanised.title, artist: romanised.artist, duration: track.duration) {
                 title = original
             }
-            guard let image = await ArtworkLookup.cover(title: title, artist: romanised.artist, duration: track.duration),
+            // Only the release whose cover looks like the player's (see ArtworkLookup).
+            guard let image = await ArtworkLookup.cover(title: title, artist: romanised.artist, duration: track.duration,
+                                                        reference: self.player.artwork ?? source),
                   !Task.isCancelled, self.track?.id == track.id else { return }
             self.hiResArtwork = image
             self.artworkAccent = ArtworkColor.accent(from: image)
@@ -262,7 +273,14 @@ final class AppModel: ObservableObject {
 
     var needsTranslation: Bool {
         guard let lyrics else { return false }
-        return lyrics.translationTag == nil && language != "zh"
+        return !hasTranslation(lyrics) && language != "zh"
+    }
+
+    /// Some line actually carries a Chinese translation (a tag alone can be empty, or another language).
+    var hasTranslation: Bool { lyrics.map(hasTranslation) ?? false }
+
+    private func hasTranslation(_ lyrics: Lyrics) -> Bool {
+        lyrics.lines.contains { Self.translationText($0) != nil }
     }
 
     func translateIfNeeded() {
@@ -277,7 +295,7 @@ final class AppModel: ObservableObject {
     func translate(force: Bool, route: TranslationRoute = .auto) {
         guard let lyrics, let track, language != "zh" else { return }
         if case .running = translationState { return }
-        if !force && lyrics.translationTag != nil { return }
+        if !force && hasTranslation(lyrics) { return }
         let indices = translatableIndices(lyrics)
         guard !indices.isEmpty else { return }
         let texts = indices.map { lyrics.lines[$0].content.trimmingCharacters(in: .whitespaces) }
@@ -578,12 +596,12 @@ final class AppModel: ObservableObject {
         return nil
     }
 
-    /// A romanised line: romaji for Japanese, 粤拼 for Cantonese.
+    /// A romanised line: romaji for Japanese, pronunciation-based romanisation for Korean, 粤拼 for Cantonese.
     func romaji(of index: Int) -> String? {
-        guard language == "ja" || isCantonese, let lyrics, lyrics.lines.indices.contains(index) else { return nil }
+        guard language == "ja" || language == "ko" || isCantonese, let lyrics, lyrics.lines.indices.contains(index) else { return nil }
         if let cached = romajiCache[index] { return cached }
         let content = lyrics.lines[index].content
-        let r = language == "ja" ? Reading.romaji(content) : Jyutping.line(content)
+        let r = language == "ja" ? Reading.romaji(content) : language == "ko" ? Hangul.romanize(content) : Jyutping.line(content)
         romajiCache[index] = r
         return r
     }

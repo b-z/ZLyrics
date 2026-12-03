@@ -99,7 +99,7 @@ struct FloatingLyricsView: View {
             case .learn:
                 VStack(spacing: 6) {
                     main(lyrics.lines[index], sung: sung, ruby: model.ruby(furigana: showFurigana, jyutping: showJyutping))
-                    if showRomaji, model.language == "ja", let r = model.romaji(of: index) {
+                    if showRomaji, model.language == "ja" || model.language == "ko", let r = model.romaji(of: index) {
                         Text(r).font(.system(size: fontSize * 0.42)).foregroundStyle(.white.opacity(0.75))
                     }
                     if let translation { sub(translation) }
