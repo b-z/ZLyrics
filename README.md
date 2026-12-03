@@ -82,6 +82,7 @@ scripts/build.sh Release
 
 - `scripts/build.sh [Debug|Release]`：生成 Xcode 工程（xcodegen）、编译 mediaremote-adapter、编译并签名
 - 工程文件由 `project.yml` 生成，不入库
+- 网站在 `site/`（https://zlyrics.pages.dev ）：`npx wrangler@4 pages deploy site --project-name zlyrics --branch main`
 - 调试（只编进 Debug 版本，`scripts/build.sh` 不带参数即可）：`ZL_DIAG_DEMO=1` 播放一首编出来的演示歌（README 和网站截图用，不读写真实歌词库）；`ZL_DIAG_MENU=1` 把菜单栏面板放进普通窗口截图；`ZL_DIAG_DIR=<目录>` 每 3 秒把状态和窗口截图写到该目录；`ZL_DIAG_OPEN=1` 启动时打开所有窗口；`ZL_DIAG_PAGE=翻译` 设置窗口先打开某一页；`ZL_DIAG_PROVIDERS=1` 记录每个歌词来源的结果数；`ZL_DIAG_CANTONESE=1` 把当前中文歌临时当粤语显示；`ZL_DIAG_KARAOKE=1` 渲染卡拉 OK 样例；`ZL_DIAG_ESTIMATE=<lrcx>` 记录付费估价；`ZL_DIAG_STYLES=1` 渲染文字样式对比图；`ZL_DIAG_SEARCH="歌名|歌手"` 用指定歌名搜歌词；`ZL_DIAG_TITLE="歌名|歌手|秒"` 测试原名查找；`ZL_DIAG_VERSIONS=1` 重新翻译后切回最早的版本并改一行再改回（会真的调用翻译）
 
 ## 测试
