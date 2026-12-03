@@ -301,7 +301,7 @@ enum TextWidths {
             utf16 += String(ch).utf16.count
             edges.append(CTLineGetOffsetForStringIndex(line, min(utf16, ns.length), nil))
         }
-        if cache.count > 500 { cache.removeAll() }
+        if cache.count > 5000 { cache.removeAll() }
         cache[key] = edges
         return edges
     }

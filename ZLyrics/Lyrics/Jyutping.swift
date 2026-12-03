@@ -58,7 +58,7 @@ enum Jyutping {
                 i += 1
             }
         }
-        if cache.count > 2000 { cache.removeAll() }
+        if cache.count > 20000 { cache.removeAll() }
         cache[text] = result
         return result
     }

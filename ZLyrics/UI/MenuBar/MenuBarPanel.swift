@@ -195,7 +195,10 @@ struct MenuBarPanel: View {
     private var offsetRow: some View {
         HStack(spacing: 8) {
             Image(systemName: "timer").font(.system(size: 12)).foregroundStyle(.secondary).frame(width: 18)
-            Text("歌词对时").font(.system(size: 13))
+            Button("歌词对时") { WindowManager.shared.showTiming() }
+                .buttonStyle(.plain).font(.system(size: 13))
+                .help("打开对时窗口：跟着唱按空格，或拖动整体移动")
+                .pointerStyle(.link)
             Spacer()
             HStack(spacing: 0) {
                 Button { model.setOffset(model.offset - 0.1) } label: { Image(systemName: "minus").frame(width: 24, height: 22).contentShape(Rectangle()) }

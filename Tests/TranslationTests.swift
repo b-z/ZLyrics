@@ -40,3 +40,45 @@ final class TranslationTests: XCTestCase {
         }
     }
 }
+
+final class TranslationShiftTests: XCTestCase {
+    func testShiftDownLeavesAGapAndUpClosesIt() {
+        let t = ["a", "bc", "d", "e"]
+        XCTAssertEqual(TranslationShift.shift(t, from: 1, by: 1), ["a", "", "bc", "d"])
+        XCTAssertEqual(TranslationShift.shift(t, from: 1, by: -1), ["a", "d", "e", ""])
+    }
+}
+
+final class CandidateScoreTests: XCTestCase {
+    func testExactMatchScoresHighAndOtherSongLow() {
+        let good = CandidateScore(title: "Lemon", artist: "米津玄師", length: 255, wantTitle: "Lemon", wantArtist: "米津玄師",
+                                  wantLength: 254.5, wordTiming: true, translation: false)
+        XCTAssertEqual(good.total, 95)
+        let other = CandidateScore(title: "Flamingo", artist: "米津玄師", length: 230, wantTitle: "Lemon", wantArtist: "米津玄師",
+                                   wantLength: 254.5, wordTiming: false, translation: false)
+        XCTAssertLessThan(other.total, 40)
+    }
+}
+
+final class TranslationMergeTests: XCTestCase {
+    private func version(_ text: String, _ source: String, _ day: Double) -> TranslationVersion {
+        TranslationVersion(source: source, date: Date(timeIntervalSince1970: day * 86400), pairs: [.init(original: "a", translation: text)])
+    }
+
+    func testMergeKeepsEveryVersionOnceAndLocalCurrentWins() {
+        let shared = version("一", "A", 1)
+        let mine = version("二", "B", 2), theirs = version("三", "C", 3)
+        var copy = shared; copy.id = UUID()     // same lines and source from the other machine
+        let local = TranslationHistory(versions: [shared, mine], current: mine.id)
+        let incoming = TranslationHistory(versions: [copy, theirs], current: theirs.id)
+        let merged = TranslationMerge.merge(local: local, incoming: incoming)
+        XCTAssertEqual(merged.versions.map(\.source), ["A", "B", "C"])
+        XCTAssertEqual(merged.current, mine.id)
+    }
+
+    func testIncomingCurrentIsUsedWhenLocalHasNone() {
+        let theirs = version("三", "C", 3)
+        let merged = TranslationMerge.merge(local: TranslationHistory(), incoming: TranslationHistory(versions: [theirs], current: theirs.id))
+        XCTAssertEqual(merged.current, theirs.id)
+    }
+}

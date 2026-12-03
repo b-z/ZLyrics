@@ -36,7 +36,8 @@ struct SeekBar: View {
                             .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
                             .frame(width: height * 3, height: height * 3)
                             .offset(x: geo.size.width * fraction - height * 1.5)
-                            .opacity(active && duration > 0 ? 1 : 0)
+                            .opacity(duration > 0 ? 1 : 0)
+                            .scaleEffect(active ? 1.15 : 1)
                     }
                     .frame(height: active ? height * 1.5 : height)
                     .frame(maxHeight: .infinity)

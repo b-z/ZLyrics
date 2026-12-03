@@ -29,6 +29,15 @@ struct LyricsWindowView: View {
             lyricsColumn
         }
         .frame(minWidth: 880, minHeight: 560)
+        // The pin sits alone in the window's top-right corner, level with the traffic lights.
+        .overlay(alignment: .topTrailing) {
+            IconButton(symbol: onTop ? "pin.fill" : "pin", label: onTop ? "取消固定在最前" : "固定在最前", size: 13, filled: onTop) {
+                onTop.toggle()
+                WindowManager.shared.applyLyricsOnTop()
+            }
+            .padding(.top, 6)
+            .padding(.trailing, 10)
+        }
         .background {
             ZStack {
                 Color(red: 0.09, green: 0.075, blue: 0.06)
@@ -110,14 +119,10 @@ struct LyricsWindowView: View {
                     if model.lyrics != nil && model.language != "zh" { translationTool }
                     ToolButton(symbol: "magnifyingglass", title: "歌词搜索") { WindowManager.shared.showFixLyrics() }
                         .help("换一份歌词，或者手动搜")
-                    IconButton(symbol: onTop ? "pin.fill" : "pin", label: onTop ? "取消固定在最前" : "固定在最前", size: 13, filled: onTop) {
-                        onTop.toggle()
-                        WindowManager.shared.applyLyricsOnTop()
-                    }
                 }
             }
             .padding(.top, 16)
-            .padding(.trailing, 24)
+            .padding(.trailing, 64)
         }
     }
 
@@ -141,8 +146,7 @@ struct LyricsWindowView: View {
             r.append(DisplaySwitch(title: "注音", on: showFurigana, help: "汉字上方标假名") { showFurigana.toggle() })
         }
         if model.language == "ja" || model.language == "ko" {
-            r.append(DisplaySwitch(title: "罗马音", on: romajiOn.wrappedValue,
-                                   help: model.language == "ko" ? "按实际发音标注拉丁字母，如 십육 → simnyuk" : "每句下面显示罗马字") {
+            r.append(DisplaySwitch(title: "罗马音", on: romajiOn.wrappedValue) {
                 romajiOn.wrappedValue.toggle()
             })
         }

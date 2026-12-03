@@ -178,7 +178,7 @@ struct TranslationsView: View {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(v.source).font(.system(size: 15, weight: .semibold)).lineLimit(1)
-                        Text("点译文直接改，回车保存；同样的句子一起改。").font(.system(size: 11)).foregroundStyle(.secondary)
+                        Text("点译文直接改，回车保存；同样的句子一起改。译文错行时，右键某句可整体上移或下移。").font(.system(size: 11)).foregroundStyle(.secondary)
                     }
                     Spacer()
                     Button("删除") { model.deleteTranslation(v.id) }
@@ -189,9 +189,13 @@ struct TranslationsView: View {
                 }
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(model.translationRows(v.id), id: \.line) { row in
+                        ForEach(Array(model.translationRows(v.id).enumerated()), id: \.element.line) { k, row in
                             TranslationRow(original: row.original, translation: row.translation) { text in
                                 model.editTranslation(v.id, line: row.line, text: text)
+                            }
+                            .contextMenu {
+                                Button("从这句起，译文下移一行") { model.shiftTranslation(v.id, from: k, by: 1) }
+                                Button("从这句起，译文上移一行") { model.shiftTranslation(v.id, from: k, by: -1) }
                             }
                             Divider().opacity(0.5)
                         }

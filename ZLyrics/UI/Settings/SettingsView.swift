@@ -2,12 +2,13 @@
 
 import SwiftUI
 import Translation
+import UniformTypeIdentifiers
 import LyricsService
 
 /// Prototype 07: four pages.
 struct SettingsView: View {
     enum Page: String, CaseIterable, Identifiable {
-        case appearance = "外观", sources = "歌词来源", translation = "翻译", hiding = "何时隐藏", about = "关于与支持"
+        case appearance = "外观", sources = "歌词来源", translation = "翻译", hiding = "何时隐藏", backup = "导入导出", about = "关于与支持"
         var id: String { rawValue }
         var symbol: String {
             switch self {
@@ -15,6 +16,7 @@ struct SettingsView: View {
             case .sources: return "magnifyingglass"
             case .translation: return "character.bubble"
             case .hiding: return "eye.slash"
+            case .backup: return "arrow.up.arrow.down.square"
             case .about: return "heart"
             }
         }
@@ -37,6 +39,7 @@ struct SettingsView: View {
                 case .sources: SourceSettings()
                 case .translation: TranslationSettings()
                 case .hiding: HidingSettings()
+                case .backup: BackupSettings()
                 case .about: AboutSettings()
                 }
             }
@@ -444,6 +447,73 @@ private struct AboutSettings: View {
             Text("歌词搜索用 LyricsKit，部分代码改编自 LyricsX（ddddxxx，MPL-2.0）；读取「正在播放」用 mediaremote-adapter（ungive，BSD-3）；粤拼数据来自 rime-cantonese（CanCLID，CC BY 4.0）。")
                 .font(.system(size: 12)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// Export everything to one file; import another Mac's file without losing anything here.
+private struct BackupSettings: View {
+    @EnvironmentObject var model: AppModel
+    @State private var message: String?
+    @State private var failed = false
+
+    var body: some View {
+        Section {
+            Text("换一台 Mac 时，把歌词和所有译文版本带过去，不用重新翻译（省下 AI 的额度和费用）。")
+                .font(.system(size: 12)).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            LabeledContent("导出") {
+                Button("导出备份…") { export() }
+            }
+            LabeledContent("导入") {
+                Button("导入备份…") { importBackup() }
+            }
+            if let message {
+                Text(message).font(.system(size: 12)).foregroundStyle(failed ? .red : .secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+        }
+        Section("导入是合并，不是覆盖") {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("• 本机没有的歌词加进来；本机已有的歌词保持不变。")
+                Text("• 译文版本两边都保留，同一个版本只留一份；正在使用的仍是本机选的那个。")
+                Text("• 「这首不显示歌词」「粤语歌」等标记合并进来。")
+                Text("• 不包含 API key。")
+            }
+            .font(.system(size: 12)).foregroundStyle(.secondary)
+        }
+    }
+
+    private func export() {
+        let panel = NSSavePanel()
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
+        panel.nameFieldStringValue = "ZLyrics 备份 \(f.string(from: Date())).zip"
+        panel.allowedContentTypes = [.zip]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let n = try Backup.export(to: url)
+            failed = false
+            message = "已导出 \(n.lyrics) 首歌词、\(n.translations) 首歌的译文到「\(url.lastPathComponent)」。"
+        } catch {
+            failed = true
+            message = error.localizedDescription
+        }
+    }
+
+    private func importBackup() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.zip]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let report = try Backup.importArchive(url)
+            failed = false
+            message = "导入完成：" + report.summary
+            model.reload()
+        } catch {
+            failed = true
+            message = error.localizedDescription
         }
     }
 }

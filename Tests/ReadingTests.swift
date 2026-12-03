@@ -41,4 +41,9 @@ final class ReadingTests: XCTestCase {
         XCTAssertEqual(f.first?.range, 0..<2)
         XCTAssertTrue(f.contains { $0.kana == "み" && $0.range == 2..<3 })
     }
+
+    func testSingleKanjiCorrectionsDoNotBreakCompounds() {
+        XCTAssertTrue(JapaneseReading.furigana("波").contains { $0.kana == "なみ" })
+        XCTAssertFalse(JapaneseReading.furigana("空気").contains { $0.kana == "そら" })
+    }
 }

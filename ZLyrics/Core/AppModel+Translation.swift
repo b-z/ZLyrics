@@ -302,6 +302,23 @@ extension AppModel {
 
     /// Copies a version so it can be edited while the original stays.
     @discardableResult
+    /// Fixes translations that slid onto the wrong lines: from row `from` on (0-based among the
+    /// translatable lines), every translation moves down (`by: 1`, leaving that row empty) or up
+    /// (`by: -1`, dropping that row's translation).
+    func shiftTranslation(_ id: UUID, from: Int, by: Int) {
+        guard let lyrics, let track, let v = translations.versions.firstIndex(where: { $0.id == id }) else { return }
+        let rows = translationRows(id)
+        guard rows.indices.contains(from) else { return }
+        let shifted = TranslationShift.shift(rows.map(\.translation), from: from, by: by)
+        var history = translations
+        history.versions[v].pairs = zip(rows, shifted).map { .init(original: $0.original, translation: $1) }
+        history.versions[v].edited = true
+        if history.current == id {
+            writeTranslation(lines(of: history.versions[v], in: lyrics), to: lyrics)
+        }
+        commit(history, lyrics: lyrics, track: track)
+    }
+
     func duplicateTranslation(_ id: UUID) -> UUID? {
         guard let lyrics, let track, let version = translations.versions.first(where: { $0.id == id }) else { return nil }
         var history = translations
@@ -311,6 +328,21 @@ extension AppModel {
         return copy.id
     }
 
+}
+
+enum TranslationShift {
+    static func shift(_ t: [String], from: Int, by: Int) -> [String] {
+        guard t.indices.contains(from), by != 0 else { return t }
+        var r = t
+        if by > 0 {
+            for i in stride(from: t.count - 1, to: from, by: -1) { r[i] = t[i - 1] }
+            r[from] = ""
+        } else {
+            for i in from..<(t.count - 1) { r[i] = t[i + 1] }
+            r[t.count - 1] = ""
+        }
+        return r
+    }
 }
 
 /// Reading a chatbot's answer to the manual-translation prompt.

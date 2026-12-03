@@ -21,6 +21,7 @@ struct ZLyricsApp: App {
             CommandGroup(before: .windowList) {
                 Button("歌词") { WindowManager.shared.showLyrics() }.keyboardShortcut("l")
                 Button("歌词搜索…") { WindowManager.shared.showFixLyrics() }
+                Button("歌词对时…") { WindowManager.shared.showTiming() }.keyboardShortcut("j", modifiers: [.command, .shift])
                 Button("管理译文…") { WindowManager.shared.showTranslations() }.keyboardShortcut("t", modifiers: [.command, .shift])
                 Divider()
             }
@@ -80,8 +81,14 @@ final class WindowManager {
     }
 
     func showFixLyrics() {
-        show("fix", title: "歌词搜索", size: NSSize(width: 900, height: 600), resizable: false) {
+        show("fix", title: "歌词搜索", size: NSSize(width: 940, height: 620), resizable: false) {
             FixLyricsView()
+        }
+    }
+
+    func showTiming() {
+        show("timing", title: "歌词对时", size: NSSize(width: 440, height: 430), resizable: false) {
+            TimingView()
         }
     }
 

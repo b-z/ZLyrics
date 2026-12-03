@@ -17,7 +17,7 @@ enum TitleLookup {
         if let hit = lock.withLock({ cache[key] }) { return hit }
         let found = await lookup(title: title, artist: artist, duration: duration)
         lock.withLock {
-            if cache.count >= 500 { cache.removeAll() }
+            if cache.count >= 5000 { cache.removeAll() }
             cache[key] = found
         }
         return found

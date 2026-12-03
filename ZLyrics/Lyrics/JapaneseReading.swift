@@ -24,15 +24,25 @@ enum JapaneseReading {
         "大人": "おとな", "子供": "こども", "上手": "じょうず", "下手": "へた", "部屋": "へや", "眼鏡": "めがね",
         "時計": "とけい", "七夕": "たなばた", "紅葉": "もみじ", "景色": "けしき", "笑顔": "えがお", "素顔": "すがお",
         "貴方": "あなた", "貴女": "あなた", "何処": "どこ", "何故": "なぜ", "何時": "いつ", "此処": "ここ",
-        "其処": "そこ", "誰か": "だれか", "私": "わたし", "僕": "ぼく", "君": "きみ", "俺": "おれ",
-        "未来": "みらい", "永遠": "えいえん", "運命": "うんめい", "奇跡": "きせき", "宇宙": "うちゅう",
-        "世界": "せかい", "心": "こころ", "涙": "なみだ", "夢": "ゆめ", "空": "そら", "風": "かぜ", "星": "ほし",
+        "其処": "そこ", "誰か": "だれか", "彼方": "かなた", "遥か": "はるか",
+        "未来": "みらい", "永遠": "えいえん", "運命": "うんめい", "奇跡": "きせき", "宇宙": "うちゅう", "世界": "せかい",
         "日々": "ひび", "人々": "ひとびと", "時々": "ときどき", "色々": "いろいろ", "様々": "さまざま",
         "一日": "いちにち", "毎日": "まいにち", "最後": "さいご", "最初": "さいしょ", "真っ直ぐ": "まっすぐ",
         "真っ白": "まっしろ", "四角い": "しかくい", "日曜日": "にちようび", "月曜日": "げつようび", "火曜日": "かようび",
         "水曜日": "すいようび", "木曜日": "もくようび", "金曜日": "きんようび", "土曜日": "どようび", "曜日": "ようび", "真っ赤": "まっか", "真っ暗": "まっくら", "真っ青": "まっさお",
     ]
     private static let longestCorrection = corrections.keys.map(\.count).max() ?? 1
+
+    /// Words corrected only when the tokenizer gives them as a word of their own: a single kanji
+    /// can be part of a compound with another reading (空 そら, but 空気 くうき).
+    static let wordCorrections: [String: String] = [
+        "私": "わたし", "僕": "ぼく", "君": "きみ", "俺": "おれ", "心": "こころ", "涙": "なみだ", "夢": "ゆめ",
+        "空": "そら", "風": "かぜ", "星": "ほし", "波": "なみ", "海": "うみ", "光": "ひかり", "花": "はな",
+        "雨": "あめ", "雪": "ゆき", "月": "つき", "声": "こえ", "歌": "うた", "瞳": "ひとみ", "胸": "むね",
+        "愛": "あい", "恋": "こい", "道": "みち", "朝": "あさ", "夜": "よる", "街": "まち", "春": "はる",
+        "夏": "なつ", "秋": "あき", "冬": "ふゆ", "影": "かげ", "人": "ひと", "時": "とき",
+        "瞬く": "またたく", "輝く": "かがやく", "想い": "おもい", "想う": "おもう", "願い": "ねがい",
+    ]
 
     // MARK: Tokens
 
@@ -75,7 +85,9 @@ enum JapaneseReading {
             let piece = ns.substring(with: NSRange(location: r.location, length: r.length))
             cursor = r.location + r.length
             guard isJapanese(piece) else { out.append(Token(surface: piece, reading: nil)); continue }
-            if !containsKanji(piece) {
+            if let fixed = wordCorrections[piece] {
+                out.append(Token(surface: piece, reading: fixed))
+            } else if !containsKanji(piece) {
                 out.append(Token(surface: piece, reading: hiragana(piece)))
             } else if let latin = CFStringTokenizerCopyCurrentTokenAttribute(tokenizer, kCFStringTokenizerAttributeLatinTranscription) as? String,
                       let kana = latin.applyingTransform(.latinToHiragana, reverse: false) {

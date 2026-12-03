@@ -3,13 +3,13 @@
 import SwiftUI
 import LyricsService
 
-/// Prototype 05: pick another version, or fix the timing.
+/// Search for another copy of the lyrics: candidates on the left (with a score), the one clicked
+/// previewed on the right, and used only when asked. Timing has its own window (TimingView).
 struct FixLyricsView: View {
     @EnvironmentObject var model: AppModel
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
     @AppStorage(PrefKey.accentAuto) private var autoAccent = true
-    @State private var syncTaps: [TimeInterval] = []
-    @State private var originalOffset: TimeInterval?
+    @State private var selected: ObjectIdentifier?
     @State private var searchTitle = ""
     @State private var searchArtist = ""
     @FocusState private var typing: Bool
@@ -18,17 +18,31 @@ struct FixLyricsView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 20) {
-            candidatesColumn
-            timingColumn
+            candidatesColumn.frame(width: 420)
+            previewColumn
         }
         .padding(24)
-        .frame(width: 900, height: 600)
+        .frame(width: 940, height: 620)
         .onAppear {
-            originalOffset = model.offset
             fillSearchFields()
             if model.candidates.isEmpty { model.searchCandidates() }
         }
-        .onChange(of: model.track?.id) { _, _ in fillSearchFields() }
+        .onChange(of: model.track?.id) { _, _ in fillSearchFields(); selected = nil }
+    }
+
+    /// The candidate shown on the right: the clicked one, else the one in use, else the best.
+    private var previewed: Lyrics? {
+        model.candidates.first { ObjectIdentifier($0) == selected }
+            ?? model.candidates.first { $0 === model.lyrics }
+            ?? model.candidates.first
+    }
+
+    private func score(_ c: Lyrics) -> CandidateScore {
+        CandidateScore(title: nonEmpty(c.idTags[.title]), artist: nonEmpty(c.idTags[.artist]), length: c.length,
+                       wantTitle: model.autoSearchInfo?.title ?? model.displayTitle,
+                       wantArtist: model.autoSearchInfo?.artist ?? model.track?.artist ?? "",
+                       wantLength: model.track?.duration,
+                       wordTiming: c.hasWordTiming, translation: c.translationTag != nil)
     }
 
     // MARK: Versions
@@ -98,8 +112,10 @@ struct FixLyricsView: View {
             return abs(diff) < 0.05 ? "时长 \(formatTime(l))" : String(format: "时长 %@ (%@%.1fs)", formatTime(l), diff > 0 ? "+" : "−", abs(diff))
         }()
         let firstLine = LyricsLanguage.sungLines(c).first?.content ?? ""
+        let isPreviewed = previewed === c
+        let sc = score(c)
         return Button {
-            model.choose(c)
+            selected = ObjectIdentifier(c)
         } label: {
             // Song first, then singer; where it came from matters least.
             VStack(alignment: .leading, spacing: 4) {
@@ -107,8 +123,10 @@ struct FixLyricsView: View {
                     Text(nonEmpty(c.idTags[.title]) ?? model.displayTitle)
                         .font(.system(size: 15, weight: .semibold)).lineLimit(1)
                     Spacer()
-                    Text(inUse ? "正在使用" : "匹配 \(Int((min(1, c.quality) * 100).rounded()))%")
-                        .font(.system(size: 12)).foregroundStyle(inUse ? accent : .secondary)
+                    if inUse {
+                        Text("正在使用").font(.system(size: 11, weight: .medium)).foregroundStyle(accent)
+                    }
+                    ScoreBadge(score: sc.total, accent: accent).help(sc.explanation)
                 }
                 Text([nonEmpty(c.idTags[.artist]) ?? "未知歌手", nonEmpty(c.idTags[.album])].compactMap { $0 }.joined(separator: " · "))
                     .font(.system(size: 13)).foregroundStyle(.primary.opacity(0.75)).lineLimit(1)
@@ -125,11 +143,13 @@ struct FixLyricsView: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(inUse ? accent.opacity(0.12) : Color.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(inUse ? accent : Color.primary.opacity(0.1), lineWidth: inUse ? 2 : 1))
+            .background(isPreviewed ? accent.opacity(0.12) : Color.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(isPreviewed ? accent : Color.primary.opacity(0.1), lineWidth: isPreviewed ? 2 : 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .simultaneousGesture(TapGesture(count: 2).onEnded { model.choose(c) })
+        .help("单击预览，双击直接使用")
     }
 
     private func nonEmpty(_ s: String?) -> String? {
@@ -144,72 +164,88 @@ struct FixLyricsView: View {
             .background(highlight ? Color.teal.opacity(0.2) : Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
     }
 
-    // MARK: Timing
+    // MARK: Preview
 
-    private var timingColumn: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("时间对不准").font(.system(size: 18, weight: .bold))
-                Text("两种方式，任选其一").font(.system(size: 12)).foregroundStyle(.secondary)
-            }
-
-            TimelineView(.periodic(from: .now, by: 0.2)) { _ in
-                let next = model.nextIndex(after: model.currentIndex)
-                VStack(spacing: 12) {
-                    Text("① 听到这一句开始唱时，按一下空格").font(.system(size: 12)).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(next.flatMap { model.lyrics?.lines[$0].content } ?? "—")
-                        .font(.system(size: 18, weight: .semibold)).lineLimit(2).multilineTextAlignment(.center)
-                    Button {
-                        if let next { tap(next) }
-                    } label: {
-                        Text("就是现在 ␣").font(.system(size: 14, weight: .semibold)).frame(width: 200, height: 40)
+    @ViewBuilder
+    private var previewColumn: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let c = previewed {
+                let inUse = model.lyrics === c
+                let sc = score(c)
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(nonEmpty(c.idTags[.title]) ?? model.displayTitle).font(.system(size: 18, weight: .bold)).lineLimit(1)
+                        Text([nonEmpty(c.idTags[.artist]), nonEmpty(c.idTags[.album]), "来自 \(c.sourceName)"].compactMap { $0 }.joined(separator: " · "))
+                            .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(accent)
-                    // Not while typing in the search fields, or spaces would tap instead.
-                    .keyboardShortcut(typing ? nil : KeyboardShortcut(.space, modifiers: []))
-                    .disabled(next == nil)
-                    Text(syncTaps.isEmpty ? "自动算出偏差，可以连按几句取平均" : "已按 \(syncTaps.count) 句，取平均")
-                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                    Spacer()
+                    Button(inUse ? "正在使用" : "使用这份歌词") { model.choose(c) }
+                        .buttonStyle(.borderedProminent)
+                        .tint(accent)
+                        .disabled(inUse)
                 }
-                .padding(16)
-                .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
-            }
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text("② 拖动，歌词整体前后移动").font(.system(size: 12)).foregroundStyle(.secondary)
-                Slider(value: Binding(get: { model.offset }, set: { model.setOffset(($0 * 10).rounded() / 10) }), in: -5...5) {
-                    EmptyView()
-                } minimumValueLabel: { Text("延后").font(.system(size: 11)) } maximumValueLabel: { Text("提前").font(.system(size: 11)) }
-                Text("当前 \(formatOffset(model.offset))").font(.system(size: 13, weight: .semibold).monospacedDigit())
-                    .frame(maxWidth: .infinity)
-            }
-            .padding(16)
-            .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
-
-            Spacer()
-            HStack {
+                HStack(spacing: 10) {
+                    ForEach(sc.parts, id: \.label) { part in
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(part.label).font(.system(size: 10)).foregroundStyle(.secondary)
+                            Text("\(part.points)/\(part.max)").font(.system(size: 12, weight: .semibold).monospacedDigit())
+                                .foregroundStyle(part.points == part.max ? accent : part.points == 0 ? Color.secondary : Color.primary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("评分").font(.system(size: 10)).foregroundStyle(.secondary)
+                        Text("\(sc.total)").font(.system(size: 12, weight: .bold).monospacedDigit())
+                    }
+                }
+                .padding(10)
+                .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 8))
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 9) {
+                        ForEach(Array(c.lines.enumerated()), id: \.offset) { _, line in
+                            let text = line.content.trimmingCharacters(in: .whitespaces)
+                            if line.enabled && !text.isEmpty {
+                                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                    Text(formatTime(line.position)).font(.system(size: 10).monospacedDigit())
+                                        .foregroundStyle(.tertiary).frame(width: 34, alignment: .trailing)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(text).font(.system(size: 13))
+                                        if let tr = AppModel.translationText(line) {
+                                            Text(tr).font(.system(size: 12)).foregroundStyle(.secondary)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .textSelection(.enabled)
+                    .padding(.vertical, 4)
+                }
+                .id(ObjectIdentifier(c))
+            } else {
                 Spacer()
-                Button("还原") {
-                    syncTaps = []
-                    model.setOffset(originalOffset ?? 0)
-                }
-                Button("完成") { NSApp.keyWindow?.close() }
-                    .keyboardShortcut(.defaultAction)
+                Text(model.searchingCandidates ? "正在搜索…" : "点左边的一份歌词，在这里预览").foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                Spacer()
             }
         }
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14))
-        .disabled(model.lyrics == nil)
     }
+}
 
-    private func tap(_ index: Int) {
-        guard let lyrics = model.lyrics else { return }
-        let raw = model.player.clock.position()
-        syncTaps.append(lyrics.lines[index].position - raw)
-        let average = syncTaps.suffix(4).reduce(0, +) / Double(min(syncTaps.count, 4))
-        model.setOffset((average * 10).rounded() / 10)
+/// The score as a small coloured number: green-ish when it fits well.
+private struct ScoreBadge: View {
+    let score: Int
+    let accent: Color
+
+    var body: some View {
+        Text("\(score)")
+            .font(.system(size: 12, weight: .bold).monospacedDigit())
+            .foregroundStyle(score >= 80 ? Color.white : .primary)
+            .padding(.horizontal, 7).frame(height: 20)
+            .background(score >= 80 ? accent : Color.primary.opacity(score >= 55 ? 0.14 : 0.07), in: RoundedRectangle(cornerRadius: 6))
+            .accessibilityLabel("评分 \(score)")
     }
 }
