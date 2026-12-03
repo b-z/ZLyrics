@@ -35,9 +35,10 @@ struct SeekBar: View {
                             .overlay(Circle().stroke(.black.opacity(0.25), lineWidth: 0.5))
                             .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
                             .frame(width: height * 3, height: height * 3)
+                            // Grow in place: scaling after the offset would also scale the offset.
+                            .scaleEffect(active ? 1.15 : 1)
                             .offset(x: geo.size.width * fraction - height * 1.5)
                             .opacity(duration > 0 ? 1 : 0)
-                            .scaleEffect(active ? 1.15 : 1)
                     }
                     .frame(height: active ? height * 1.5 : height)
                     .frame(maxHeight: .infinity)

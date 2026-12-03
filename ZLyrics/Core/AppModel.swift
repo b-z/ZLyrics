@@ -143,6 +143,9 @@ final class AppModel: ObservableObject {
         translations = TranslationHistory()
         translationState = .idle
         guard let track else { lyricsState = .idle; return }
+        #if DEBUG
+        if Demo.enabled, let demo = Demo.lyrics() { use(demo, for: track, save: false); return }
+        #endif
         fetchHiResArtwork(for: track)
         if LyricsStore.isMarkedNoLyrics(track) { lyricsState = .disabled; return }
         if let cached = LyricsStore.load(for: track) {

@@ -35,8 +35,10 @@ struct LyricsWindowView: View {
                 onTop.toggle()
                 WindowManager.shared.applyLyricsOnTop()
             }
-            .padding(.top, 6)
-            .padding(.trailing, 10)
+            .padding(.top, 4)
+            .padding(.trailing, 8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .ignoresSafeArea()
         }
         .background {
             ZStack {
@@ -122,7 +124,7 @@ struct LyricsWindowView: View {
                 }
             }
             .padding(.top, 16)
-            .padding(.trailing, 64)
+            .padding(.trailing, 28)
         }
     }
 

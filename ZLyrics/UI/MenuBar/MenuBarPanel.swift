@@ -241,6 +241,10 @@ struct MenuBarPanel: View {
     private var footer: some View {
         HStack {
             Button("设置…") { WindowManager.shared.showSettings() }.keyboardShortcut(",")
+            Button { WindowManager.shared.showSettings(.sponsor) } label: {
+                Label("赞助作者", systemImage: "heart").labelStyle(.titleAndIcon)
+            }
+            .padding(.leading, 6)
             Spacer()
             Button("退出 ZLyrics") { NSApp.terminate(nil) }.keyboardShortcut("q")
         }

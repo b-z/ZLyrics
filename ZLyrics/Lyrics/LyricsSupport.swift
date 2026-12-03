@@ -123,6 +123,9 @@ enum LyricsStore {
     }
 
     static func save(_ lyrics: Lyrics, for track: NowPlayingTrack) {
+        #if DEBUG
+        if Demo.enabled { return }   // the demo song never touches the real store
+        #endif
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let url = directory.appendingPathComponent(fileName(title: track.title, artist: track.artist))

@@ -8,7 +8,7 @@ import LyricsService
 /// Prototype 07: four pages.
 struct SettingsView: View {
     enum Page: String, CaseIterable, Identifiable {
-        case appearance = "外观", sources = "歌词来源", translation = "翻译", hiding = "何时隐藏", backup = "导入导出", about = "关于与支持"
+        case appearance = "外观", sources = "歌词来源", translation = "翻译", hiding = "何时隐藏", backup = "导入导出", about = "关于", sponsor = "赞助作者"
         var id: String { rawValue }
         var symbol: String {
             switch self {
@@ -17,37 +17,46 @@ struct SettingsView: View {
             case .translation: return "character.bubble"
             case .hiding: return "eye.slash"
             case .backup: return "arrow.up.arrow.down.square"
-            case .about: return "heart"
+            case .about: return "info.circle"
+            case .sponsor: return "heart"
             }
         }
     }
 
-    // ZL_DIAG_PAGE=翻译 opens another page first (diagnostic snapshots).
-    @State private var page: Page = Page(rawValue: ProcessInfo.processInfo.environment["ZL_DIAG_PAGE"] ?? "") ?? .appearance
+    @ObservedObject private var router = SettingsRouter.shared
+    private var page: Binding<Page> { $router.page }
 
     var body: some View {
         NavigationSplitView {
-            List(Page.allCases, selection: $page) { p in
+            List(Page.allCases, selection: page) { p in
                 Label(p.rawValue, systemImage: p.symbol).tag(p)
             }
             .navigationSplitViewColumnWidth(170)
             .toolbar(removing: .sidebarToggle)
         } detail: {
             Form {
-                switch page {
+                switch router.page {
                 case .appearance: AppearanceSettings()
                 case .sources: SourceSettings()
                 case .translation: TranslationSettings()
                 case .hiding: HidingSettings()
                 case .backup: BackupSettings()
                 case .about: AboutSettings()
+                case .sponsor: SponsorSettings()
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(page.rawValue)
+            .navigationTitle(router.page.rawValue)
         }
         .frame(width: 760, height: 680)
     }
+}
+
+/// Which settings page is showing, so other places (the menu bar's 赞助作者) can open one.
+final class SettingsRouter: ObservableObject {
+    static let shared = SettingsRouter()
+    // ZL_DIAG_PAGE=翻译 opens another page first (diagnostic snapshots).
+    @Published var page: SettingsView.Page = SettingsView.Page(rawValue: ProcessInfo.processInfo.environment["ZL_DIAG_PAGE"] ?? "") ?? .appearance
 }
 
 private struct AppearanceSettings: View {
@@ -385,10 +394,9 @@ private struct TextStylePreview: View {
 }
 
 
-/// Version, where the code lives, the projects it builds on, and how to support it.
+/// Version, where the code lives, and the projects it builds on.
 private struct AboutSettings: View {
     private static let repo = URL(string: "https://github.com/b-z/ZLyrics")!
-    private static let sponsors = URL(string: "https://github.com/sponsors/b-z")!
 
     private var version: String {
         let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
@@ -412,42 +420,87 @@ private struct AboutSettings: View {
             LabeledContent("反馈问题") {
                 Link("提交 issue", destination: Self.repo.appendingPathComponent("issues")).pointerStyle(.link)
             }
-        }
-
-        Section("支持这个项目") {
-            Text("ZLyrics 是我业余时间做的。如果它让你听歌更开心，欢迎请我喝杯咖啡。赞助完全自愿，不会解锁或影响任何功能。")
-                .font(.system(size: 12)).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(alignment: .center, spacing: 24) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Link(destination: Self.sponsors) {
-                        Label("GitHub Sponsors", systemImage: "heart.fill")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 14).frame(height: 32)
-                            .background(Color(red: 0.86, green: 0.38, blue: 0.64), in: RoundedRectangle(cornerRadius: 8))
-                    }
-                    .buttonStyle(.plain)
-                    .pointerStyle(.link)
-                    Text("每月或一次性，支持信用卡").font(.system(size: 11)).foregroundStyle(.secondary)
-                }
-                Spacer()
-                if let url = Bundle.main.url(forResource: "wechat-reward", withExtension: "jpg"), let qr = NSImage(contentsOf: url) {
-                    VStack(spacing: 6) {
-                        Image(nsImage: qr).resizable().interpolation(.high).frame(width: 132, height: 132)
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                        Text("微信赞赏").font(.system(size: 11)).foregroundStyle(.secondary)
-                    }
-                }
+            LabeledContent("参与开发") {
+                Link("提交 PR 贡献代码", destination: Self.repo.appendingPathComponent("pulls")).pointerStyle(.link)
             }
-            .padding(.vertical, 4)
         }
 
         Section("致谢") {
-            Text("歌词搜索用 LyricsKit，部分代码改编自 LyricsX（ddddxxx，MPL-2.0）；读取「正在播放」用 mediaremote-adapter（ungive，BSD-3）；粤拼数据来自 rime-cantonese（CanCLID，CC BY 4.0）。")
-                .font(.system(size: 12)).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 6) {
+                credit("LyricsKit", "https://github.com/b-z/LyricsKit", "歌词搜索")
+                credit("LyricsX", "https://github.com/ddddxxx/LyricsX", "部分代码改编自它（ddddxxx，MPL-2.0）")
+                credit("mediaremote-adapter", "https://github.com/ungive/mediaremote-adapter", "读取「正在播放」（ungive，BSD-3）")
+                credit("rime-cantonese", "https://github.com/rime/rime-cantonese", "粤拼数据（CanCLID，CC BY 4.0）")
+            }
+            .padding(.vertical, 2)
         }
+    }
+
+    private func credit(_ name: String, _ url: String, _ what: String) -> some View {
+        HStack(spacing: 6) {
+            Link(destination: URL(string: url)!) {
+                Text(name).underline().foregroundStyle(.primary)
+            }
+            .buttonStyle(.plain)
+            .pointerStyle(.link)
+            Text(what).foregroundStyle(.secondary)
+        }
+        .font(.system(size: 12))
+    }
+}
+
+/// GitHub Sponsors and WeChat, as two equal cards.
+private struct SponsorSettings: View {
+    private static let sponsors = URL(string: "https://github.com/sponsors/b-z")!
+    private static let pink = Color(red: 0.86, green: 0.38, blue: 0.64)
+
+    var body: some View {
+        Section {
+            VStack(spacing: 22) {
+                VStack(spacing: 8) {
+                    Image(systemName: "heart.fill").font(.system(size: 30)).foregroundStyle(Self.pink)
+                    Text("请作者喝杯咖啡").font(.system(size: 17, weight: .semibold))
+                    Text("ZLyrics 是我业余时间做的。如果它让你听歌更开心，欢迎赞助。")
+                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                HStack(alignment: .top, spacing: 16) {
+                    card {
+                        Image(systemName: "creditcard").font(.system(size: 34, weight: .light)).foregroundStyle(Self.pink)
+                            .frame(width: 140, height: 140)
+                            .background(Self.pink.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
+                        Text("GitHub Sponsors").font(.system(size: 13, weight: .semibold))
+                        Text("每月或一次性，支持信用卡").font(.system(size: 11)).foregroundStyle(.secondary)
+                        Link(destination: Self.sponsors) {
+                            Text("去赞助").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
+                                .frame(width: 120, height: 28)
+                                .background(Self.pink, in: RoundedRectangle(cornerRadius: 7))
+                        }
+                        .buttonStyle(.plain)
+                        .pointerStyle(.link)
+                    }
+                    card {
+                        if let url = Bundle.main.url(forResource: "wechat-reward", withExtension: "jpg"), let qr = NSImage(contentsOf: url) {
+                            Image(nsImage: qr).resizable().interpolation(.high).frame(width: 140, height: 140)
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                        }
+                        Text("微信赞赏").font(.system(size: 13, weight: .semibold))
+                        Text("用微信扫一扫").font(.system(size: 11)).foregroundStyle(.secondary)
+                        Color.clear.frame(height: 28)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 14)
+        }
+    }
+
+    private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(spacing: 8) { content() }
+            .frame(width: 220)
+            .padding(.vertical, 18)
+            .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.08), lineWidth: 0.5))
     }
 }
 

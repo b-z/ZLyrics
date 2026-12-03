@@ -76,7 +76,17 @@ final class NowPlayingService: ObservableObject {
             self.framework = nil
             available = false
         }
+        #if DEBUG
+        if Demo.enabled {
+            track = Demo.track
+            clock = PlaybackClock(isPlaying: false, time: Demo.time, date: Date())
+            artwork = Demo.artwork()
+        } else {
+            startStream()
+        }
+        #else
         startStream()
+        #endif
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.process?.terminationHandler = nil

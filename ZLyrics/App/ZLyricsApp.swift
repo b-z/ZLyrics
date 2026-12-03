@@ -98,7 +98,8 @@ final class WindowManager {
         }
     }
 
-    func showSettings() {
+    func showSettings(_ page: SettingsView.Page? = nil) {
+        if let page { SettingsRouter.shared.page = page }
         show("settings", title: "ZLyrics 设置", size: NSSize(width: 760, height: 680), resizable: false) {
             SettingsView()
         }

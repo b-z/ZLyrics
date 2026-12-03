@@ -78,6 +78,9 @@ enum TranslationStore {
     }
 
     static func save(_ history: TranslationHistory, for track: NowPlayingTrack) {
+        #if DEBUG
+        if Demo.enabled { return }   // the demo song never touches the real store
+        #endif
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let target = url(for: track)
