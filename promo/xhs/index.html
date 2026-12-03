@@ -9,72 +9,85 @@
   html, body { margin: 0; background: #000; }
   body { font-family: -apple-system, "PingFang SC", sans-serif; color: var(--text); }
   .page { width: 540px; height: 720px; position: relative; overflow: hidden; display: none; flex-direction: column;
-          padding: 44px 36px 0;
+          padding: 52px 36px 0;
           background: radial-gradient(120% 70% at 85% 0%, #3a2a55 0%, transparent 60%),
                       radial-gradient(90% 60% at 0% 100%, #173a40 0%, transparent 60%), #14121c; }
   body[data-p="1"] #p1, body[data-p="2"] #p2, body[data-p="3"] #p3,
   body[data-p="4"] #p4, body[data-p="5"] #p5, body[data-p="6"] #p6, body[data-p="all"] .page { display: flex; }
   body[data-p="all"] .page { margin: 0 0 20px; }
 
-  .kicker { font-size: 15px; color: var(--warm); font-weight: 600; letter-spacing: .04em; margin-bottom: 10px; }
-  h1 { font-size: 40px; line-height: 1.22; margin: 0 0 14px; font-weight: 800; letter-spacing: -.01em; }
-  h1 em, h2 em { font-style: normal; background: linear-gradient(90deg, var(--warm), var(--pink) 60%, var(--accent));
-                 -webkit-background-clip: text; background-clip: text; color: transparent; }
-  h2 { font-size: 32px; line-height: 1.25; margin: 0 0 14px; font-weight: 800; }
-  p { font-size: 16.5px; line-height: 1.7; color: #D9D6E3; margin: 0 0 10px; }
+  h1 { font-size: 44px; line-height: 1.22; margin: 0 0 16px; font-weight: 800; letter-spacing: -.01em; }
+  h1 em { font-style: normal; background: linear-gradient(90deg, var(--warm), var(--pink) 60%, var(--accent));
+          -webkit-background-clip: text; background-clip: text; color: transparent; }
+  h2 { font-size: 30px; line-height: 1.3; margin: 0 0 16px; font-weight: 800; }
+  p { font-size: 16.5px; line-height: 1.75; color: #D9D6E3; margin: 0 0 10px; }
   b { color: #fff; }
   .foot { position: absolute; left: 36px; right: 36px; bottom: 26px; display: flex; align-items: center; gap: 10px;
           font-size: 14px; color: var(--dim); }
   .foot img { width: 26px; height: 26px; }
   .foot .name { color: var(--text); font-weight: 700; font-size: 15px; }
-  .foot .url { margin-left: auto; color: var(--accent); font-weight: 600; letter-spacing: .02em; }
-  .pageno { position: absolute; top: 20px; right: 24px; font-size: 12px; color: #6f6b80; }
+  .foot .url { margin-left: auto; color: #8d8a9c; font-weight: 400; letter-spacing: .01em; }
+  #p1 .foot .url { font-weight: 800; font-size: 15px;
+                   background: linear-gradient(90deg, var(--warm), var(--pink) 55%, var(--accent));
+                   -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .pageno { position: absolute; top: 22px; right: 24px; font-size: 12px; color: #6f6b80; }
 
   /* cover */
-  #p1 { padding-top: 40px; }
   #p1 .chips { display: flex; gap: 8px; margin-bottom: 18px; }
   .chip { font-size: 13px; padding: 5px 11px; border-radius: 999px; background: rgba(255,255,255,.09);
           border: 1px solid rgba(255,255,255,.14); color: #E8E5F0; }
-  #p1 h1 { font-size: 50px; }
-  #p1 .sub { font-size: 17px; color: #D9D6E3; line-height: 1.6; }
-  #p1 .desk { position: absolute; left: 0; right: 0; bottom: 70px; height: 330px; }
-  #p1 .desk .bg { position: absolute; inset: 0 36px; border-radius: 18px; overflow: hidden;
-                  box-shadow: 0 14px 50px rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.12); }
-  #p1 .desk .bg { background: radial-gradient(70% 90% at 15% 10%, #3f6e8c 0%, transparent 70%),
-                               radial-gradient(60% 80% at 90% 100%, #6aa3a3 0%, transparent 70%),
-                               linear-gradient(160deg, #24405e, #2f5d6e); }
-  #p1 .desk .lyric { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 420px; }
+  #p1 .sub { font-size: 16.5px; color: #D9D6E3; line-height: 1.7; }
 
-  .stage { display: flex; flex-direction: column; align-items: center; gap: 26px; margin-top: 22px; }
-  .caption { font-size: 13.5px; color: var(--dim); text-align: center; margin-top: -16px; }
+  /* a made-up Mac desktop */
+  .desk { position: absolute; left: 36px; right: 36px; bottom: 74px; height: 320px; border-radius: 16px; overflow: hidden;
+          box-shadow: 0 14px 50px rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.12);
+          background: radial-gradient(70% 90% at 12% 0%, #4a7fa0 0%, transparent 70%),
+                      radial-gradient(60% 80% at 95% 100%, #78b1ac 0%, transparent 70%),
+                      linear-gradient(160deg, #1f3a5a, #2f5d6e); }
+  .menubar { position: absolute; left: 0; right: 0; top: 0; height: 18px; background: rgba(20,24,36,.35);
+             backdrop-filter: blur(8px); display: flex; align-items: center; gap: 12px; padding: 0 12px; }
+  .menubar i { display: block; height: 5px; border-radius: 3px; background: rgba(255,255,255,.55); }
+  .menubar .r { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  .menubar .note { width: 10px; height: 10px; border-radius: 2px; background: url(../../site/img/icon.png) center / 160%; }
+  .win { position: absolute; border-radius: 9px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+  .win .bar { height: 22px; display: flex; gap: 5px; align-items: center; padding-left: 10px; }
+  .win .bar span { width: 7px; height: 7px; border-radius: 50%; }
+  .win .bar span:nth-child(1) { background: #ff5f57; } .win .bar span:nth-child(2) { background: #febc2e; } .win .bar span:nth-child(3) { background: #28c840; }
+  .win .rows { padding: 12px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .win .rows i { display: block; height: 6px; border-radius: 3px; }
+  .win.light { background: #f6f6f8; } .win.light .bar { background: #ececf0; } .win.light .rows i { background: #dcdce2; }
+  .win.dark { background: #262629; } .win.dark .bar { background: #333337; } .win.dark .rows i { background: #45454b; }
+  .dock { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; gap: 6px; padding: 5px 7px;
+          border-radius: 11px; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(8px); }
+  .dock i { width: 20px; height: 20px; border-radius: 5px; display: block; }
+  .desk .lyric { position: absolute; left: 50%; top: 168px; transform: translateX(-50%); width: 360px; }
 
-  /* players */
-  .players { display: grid; grid-template-columns: 1fr 1.25fr 1.45fr; gap: 10px; margin: 16px 0 18px; }
-  .player { display: flex; align-items: center; gap: 8px; padding: 10px 10px; white-space: nowrap; border-radius: 12px;
+  .stage { display: flex; flex-direction: column; align-items: center; gap: 40px; margin-top: 44px; }
+
+  .players { display: grid; grid-template-columns: 1fr 1.25fr 1.45fr; gap: 10px; margin: 18px 0 18px; }
+  .player { display: flex; align-items: center; gap: 8px; padding: 10px 10px; border-radius: 12px; white-space: nowrap;
             background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); font-size: 14px; }
   .player img { width: 22px; height: 22px; }
   .shot { width: 100%; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
 
-  .views { display: flex; gap: 12px; align-items: flex-start; margin-top: 16px; }
+  .views { display: flex; gap: 14px; align-items: flex-start; margin-top: 16px; }
   .views figure { margin: 0; }
-  .views figcaption { font-size: 13.5px; color: var(--dim); margin-top: 8px; line-height: 1.5; }
+  .views figcaption { font-size: 14px; color: var(--dim); margin-bottom: 12px; line-height: 1.55; }
   .views figcaption b { display: block; font-size: 15px; margin-bottom: 2px; }
 
   .steps { list-style: none; padding: 0; margin: 18px 0 0; counter-reset: s; }
   .steps li { counter-increment: s; position: relative; padding: 0 0 0 40px; margin: 0 0 14px; font-size: 16.5px; line-height: 1.6; color: #D9D6E3; }
   .steps li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%;
-                      background: var(--warm); color: #1a1420; font-weight: 800; font-size: 14px; display: grid; place-items: center; }
+                      background: rgba(255,255,255,.12); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; }
   .steps small { display: block; font-size: 13.5px; color: var(--dim); }
-  .link { margin: 10px 0 4px; padding: 16px 18px; border-radius: 16px; text-align: center;
-          background: linear-gradient(135deg, rgba(242,182,109,.16), rgba(143,212,199,.12));
-          border: 1px solid rgba(255,255,255,.16); }
-  .link .u { font-size: 30px; font-weight: 800; letter-spacing: .01em; color: #fff; }
+  .link { margin: 6px 0 4px; padding: 16px 18px; border-radius: 14px; text-align: center;
+          background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); }
+  .link .u { font-size: 26px; font-weight: 700; color: #fff; }
   .link .t { font-size: 14px; color: var(--dim); margin-top: 4px; }
   .qa { margin-top: 4px; padding: 14px 18px; border-radius: 14px; background: rgba(255,255,255,.05);
         border: 1px solid rgba(255,255,255,.1); font-size: 14.5px; line-height: 1.6; color: #D9D6E3; }
   .qa div + div { margin-top: 10px; }
   .qa b { display: block; color: #fff; }
-  .facts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
 </style>
 </head>
 <body>
@@ -82,19 +95,27 @@
 <!-- 1 封面 -->
 <section class="page" id="p1">
   <div class="chips"><span class="chip">Mac</span><span class="chip">免费</span><span class="chip">开源</span></div>
-  <h1>用 Spotify 听歌<br>也有<em>桌面歌词</em>了</h1>
-  <div class="sub">海外用不了 QQ 音乐、网易云？<br>外语歌听不懂？这个小工具都能解决</div>
-  <div class="desk"><div class="bg"></div><img class="lyric" src="img/ja-plain.png" alt=""></div>
-  <div class="foot"><img src="../../site/img/icon.png" alt=""><span class="name">ZLyrics</span><span class="url">zlyrics.pages.dev</span></div>
+  <h1>Mac 上的<br><em>桌面歌词</em></h1>
+  <div class="sub">在国外用不了 QQ 音乐和网易云，<br>就自己写了一个。什么播放器都能用，<br>外语歌会配上中文翻译。</div>
+  <div class="desk">
+    <div class="menubar"><i style="width:14px"></i><i style="width:26px"></i><i style="width:18px"></i><i style="width:22px"></i>
+      <div class="r"><span class="note"></span><i style="width:12px"></i><i style="width:30px"></i></div></div>
+    <div class="win light" style="left:26px; top:36px; width:250px; height:118px"><div class="bar"><span></span><span></span><span></span></div>
+      <div class="rows"><i style="width:70%"></i><i style="width:88%"></i><i style="width:60%"></i><i style="width:80%"></i></div></div>
+    <div class="win dark" style="left:210px; top:76px; width:226px; height:188px"><div class="bar"><span></span><span></span><span></span></div>
+      <div class="rows"><i style="width:62%"></i><i style="width:84%"></i><i style="width:46%"></i><i style="width:74%"></i><i style="width:66%"></i><i style="width:40%"></i></div></div>
+    <img class="lyric" src="img/yue.png" alt="">
+    <div class="dock"><i style="background:#5b8def"></i><i style="background:#f2b66d"></i><i style="background:#3fbf7f"></i><i style="background:#ec6fa8"></i><i style="background:#2a2d36"></i></div>
+  </div>
+  <div class="foot"><img src="../../site/img/icon.png" alt=""><span class="name">ZLyrics</span><span class="url">https://zlyrics.pages.dev</span></div>
 </section>
 
 <!-- 2 任意播放器 -->
 <section class="page" id="p2">
   <div class="pageno">2 / 6</div>
-  <div class="kicker">海外听歌</div>
-  <h2>用什么播放器<br>都能<em>显示歌词</em></h2>
-  <p>在海外，QQ 音乐、网易云很多歌听不了，桌面歌词也跟着没了。换成 Spotify、Apple Music，歌词只能在 App 里看。</p>
-  <p><b>ZLyrics 读取 Mac「正在播放」里的歌名和进度</b>，自动找到歌词，跟着歌一句句显示在桌面上。</p>
+  <h2>什么播放器都能用</h2>
+  <p>在国外用不了 QQ 音乐、网易云这些 App，平时用 Spotify、Apple Music 听歌，就少了桌面歌词。</p>
+  <p>ZLyrics 读的是 Mac「正在播放」里的歌名和进度，按这个去找歌词，所以跟用哪个播放器没关系。它不录音，也不碰音频。</p>
   <div class="players">
     <div class="player"><img src="../../site/img/logos/spotify.svg" alt="">Spotify</div>
     <div class="player"><img src="../../site/img/logos/applemusic.svg" alt="">Apple Music</div>
@@ -102,74 +123,68 @@
     <div class="player" style="grid-column: span 2"><img src="../../site/img/logos/googlechrome.svg" alt="">浏览器里的网页播放</div>
     <div class="player"><span style="width:22px;text-align:center;color:var(--dim)">…</span>其他</div>
   </div>
-  <img class="shot" src="../../site/img/desktop.jpg" alt="" style="height:212px;object-fit:cover;object-position:50% 80%">
-  <div class="foot"><img src="../../site/img/icon.png" alt=""><span class="name">ZLyrics</span><span class="url">zlyrics.pages.dev</span></div>
+  <img class="shot" src="../../site/img/desktop.jpg" alt="" style="height:200px;object-fit:cover;object-position:50% 80%">
+  <div class="foot"><img src="../../site/img/icon.png" alt=""><span class="name">ZLyrics</span><span class="url">https://zlyrics.pages.dev</span></div>
 </section>
 
-<!-- 3 AI 翻译 -->
+<!-- 3 翻译 -->
 <section class="page" id="p3">
   <div class="pageno">3 / 6</div>
-  <div class="kicker">外语歌</div>
-  <h2>听外语歌<br>也知道<em>在唱什么</em></h2>
-  <p>歌词带中文翻译的，直接显示在原文下面。没有翻译的，接上 <b>Groq、OpenRouter 的免费 AI 模型</b>，自动翻成中文。</p>
-  <p>英语、日语、韩语、法语、西语……都行。</p>
-  <div class="stage" style="margin-top:44px;gap:34px">
+  <h2>外语歌配中文翻译</h2>
+  <p>歌词库里有翻译的，直接显示在原文下面。没有的话，可以接 Groq 或 OpenRouter 的免费模型来翻。</p>
+  <p>英语、日语、韩语、法语、西语都可以。</p>
+  <div class="stage" style="margin-top:70px; gap:60px">
     <img src="img/fr.png" style="width:440px" alt="">
-    <div class="caption">法语</div>
     <img src="img/ja-plain.png" style="width:340px" alt="">
-    <div class="caption">日语</div>
   </div>
-  <div class="foot"><img src="../../site/img/icon.png" alt=""><span class="name">ZLyrics</span><span class="url">zlyrics.pages.dev</span></div>
+  <div class="foot"><img src="../../site/img/icon.png" alt=""><span class="name">ZLyrics</span><span class="url">https://zlyrics.pages.dev</span></div>
 </section>
 
 <!-- 4 注音 -->
 <section class="page" id="p4">
   <div class="pageno">4 / 6</div>
-  <div class="kicker">跟着唱</div>
-  <h2>不会读<br>也能<em>跟着唱</em></h2>
-  <p>日语标假名和罗马音，韩语标罗马音，粤语歌标粤拼。</p>
+  <h2>注音、罗马音、粤拼</h2>
+  <p>日语可以标假名和罗马音，韩语标罗马音，粤语歌标粤拼。不会读的歌也能跟着唱。</p>
   <div class="stage">
     <img src="img/ja-romaji.png" style="width:300px" alt="">
     <img src="img/ko.png" style="width:300px" alt="">
     <img src="img/yue.png" style="width:300px" alt="">
   </div>
-  <div class="foot"><img src="../../site/img/icon.png" alt=""><span class="name">ZLyrics</span><span class="url">zlyrics.pages.dev</span></div>
+  <div class="foot"><img src="../../site/img/icon.png" alt=""><span class="name">ZLyrics</span><span class="url">https://zlyrics.pages.dev</span></div>
 </section>
 
 <!-- 5 歌词页 菜单栏 -->
 <section class="page" id="p5">
   <div class="pageno">5 / 6</div>
-  <div class="kicker">不只是桌面歌词</div>
-  <h2>想看整首<br>就打开<em>歌词页</em></h2>
+  <h2>歌词页和菜单栏</h2>
+  <p>平时看桌面上的一句，想看整首就打开歌词页。</p>
   <img class="shot" src="../../site/img/lyrics-window.jpg" alt="" style="margin-top:6px">
   <div class="views">
     <figure style="width:150px"><img class="shot" src="../../site/img/menu.jpg" alt="" style="height:196px;object-fit:cover;object-position:top"></figure>
     <figure style="flex:1">
       <figcaption><b>歌词页</b>整首歌词和封面，双击一句跳到那里</figcaption>
-      <figcaption><b>菜单栏</b>开关翻译和注音，歌词快了慢了能微调</figcaption>
-      <figcaption><b>歌词不对？</b>点「歌词搜索」换一版</figcaption>
+      <figcaption><b>菜单栏</b>开关翻译和注音，歌词快了慢了可以微调</figcaption>
+      <figcaption><b>歌词不对</b>点「歌词搜索」换一版</figcaption>
     </figure>
   </div>
-  <div class="foot"><img src="../../site/img/icon.png" alt=""><span class="name">ZLyrics</span><span class="url">zlyrics.pages.dev</span></div>
+  <div class="foot"><img src="../../site/img/icon.png" alt=""><span class="name">ZLyrics</span><span class="url">https://zlyrics.pages.dev</span></div>
 </section>
 
 <!-- 6 下载 -->
 <section class="page" id="p6">
   <div class="pageno">6 / 6</div>
-  <div class="kicker">怎么用</div>
-  <h2>免费下载<br><em>三步装好</em></h2>
-  <div class="link"><div class="u">zlyrics.pages.dev</div><div class="t">官网直接下载 · 代码在 GitHub 开源</div></div>
-  <div class="facts"><span class="chip">macOS 15 及以上</span><span class="chip">Apple 芯片 / Intel</span><span class="chip">完全免费</span></div>
+  <h2>下载和安装</h2>
+  <div class="link"><div class="u">https://zlyrics.pages.dev</div><div class="t">免费，代码在 GitHub 上</div></div>
   <ol class="steps">
-    <li>打开官网，点「下载 ZLyrics」</li>
+    <li>打开网站，下载 ZLyrics</li>
     <li>解压，把 ZLyrics 拖进「应用程序」</li>
-    <li>打开，放一首歌，歌词就出来了<small>提示「无法验证开发者」时：系统设置 › 隐私与安全性 › 仍要打开</small></li>
+    <li>打开后放一首歌，歌词会自动出现<small>提示「无法验证开发者」时：系统设置 › 隐私与安全性 › 仍要打开</small></li>
   </ol>
   <div class="qa">
-    <div><b>会录音吗？</b>不会。只读歌名和播放进度，不碰音频。</div>
-    <div><b>AI 翻译怎么开？</b>在设置里填一个 Groq 或 OpenRouter 的免费 Key。</div>
+    <div><b>系统要求</b>macOS 15 及以上，Apple 芯片和 Intel 都可以。</div>
+    <div><b>AI 翻译怎么开</b>在设置里填一个 Groq 或 OpenRouter 的免费 Key。</div>
   </div>
-  <div class="foot"><img src="../../site/img/icon.png" alt=""><span class="name">ZLyrics</span><span class="url">zlyrics.pages.dev</span></div>
+  <div class="foot"><img src="../../site/img/icon.png" alt=""><span class="name">ZLyrics</span><span class="url">https://zlyrics.pages.dev</span></div>
 </section>
 
 <script>
