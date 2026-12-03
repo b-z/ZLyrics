@@ -361,6 +361,30 @@ struct PillButton: View {
     }
 }
 
+/// A text link: underlined under the mouse, with the pointing-hand cursor.
+struct LinkButton: View {
+    let title: String
+    var symbol: String? = nil
+    var color: Color = .white.opacity(0.75)
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                if let symbol { Image(systemName: symbol) }
+                Text(title).underline(hovering)
+            }
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(hovering ? .white : color)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .pointerStyle(.link)
+        .onHover { hovering = $0 }
+    }
+}
+
 func formatTime(_ t: TimeInterval) -> String {
     let s = max(0, Int(t.rounded(.down)))
     return String(format: "%d:%02d", s / 60, s % 60)

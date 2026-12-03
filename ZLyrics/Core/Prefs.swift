@@ -64,7 +64,8 @@ enum PrefKey {
     /// [track id: Bool] and [artist: Bool]: songs and singers marked (or unmarked) as Cantonese.
     static let cantoneseSongs = "cantoneseSongs"
     static let cantoneseArtists = "cantoneseArtists"
-    static let showRomaji = "showRomaji"
+    static let showRomaji = "showRomaji"            // Japanese
+    static let showKoreanRomaji = "showKoreanRomaji"
     static let locked = "locked"
     static let fontSize = "fontSize"
     static let lyricsOnTop = "lyricsOnTop"
@@ -98,6 +99,7 @@ enum Prefs {
             PrefKey.showJyutping: true,
             PrefKey.highlight: HighlightMode.karaoke.rawValue,
             PrefKey.showRomaji: false,
+            PrefKey.showKoreanRomaji: false,
             PrefKey.locked: false,
             PrefKey.fontSize: 34.0,
             PrefKey.accent: "#F2B66D",

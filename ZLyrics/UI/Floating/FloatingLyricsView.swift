@@ -13,6 +13,9 @@ struct FloatingLyricsView: View {
     @AppStorage(PrefKey.showTranslation) private var showTranslation = true
     @AppStorage(PrefKey.showFurigana) private var showFurigana = true
     @AppStorage(PrefKey.showRomaji) private var showRomaji = false
+    @AppStorage(PrefKey.showKoreanRomaji) private var showKoreanRomaji = false
+    /// Japanese and Korean romanisation are separate switches: some people want only one.
+    private var romajiOn: Binding<Bool> { model.language == "ko" ? $showKoreanRomaji : $showRomaji }
     @AppStorage(PrefKey.showJyutping) private var showJyutping = true
     @AppStorage(PrefKey.locked) private var locked = false
     @AppStorage(PrefKey.fontSize) private var fontSize = 34.0
@@ -99,7 +102,7 @@ struct FloatingLyricsView: View {
             case .learn:
                 VStack(spacing: 6) {
                     main(lyrics.lines[index], sung: sung, ruby: model.ruby(furigana: showFurigana, jyutping: showJyutping))
-                    if showRomaji, model.language == "ja" || model.language == "ko", let r = model.romaji(of: index) {
+                    if romajiOn.wrappedValue, model.language == "ja" || model.language == "ko", let r = model.romaji(of: index) {
                         Text(r).font(.system(size: fontSize * 0.42)).foregroundStyle(.white.opacity(0.75))
                     }
                     if let translation { sub(translation) }

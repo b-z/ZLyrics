@@ -12,6 +12,21 @@ enum LyricsState: Equatable {
     case disabled        // the user said this track has no lyrics
 }
 
+enum ManualImportError: Error {
+    case noLyrics, empty
+    case unreadable(expected: Int, got: Int)
+    case tooFew(Int, of: Int)
+
+    var message: String {
+        switch self {
+        case .noLyrics: return "现在没有歌词。"
+        case .empty: return "先把翻译结果贴进来。"
+        case .unreadable(let e, let g): return "认不出编号：这首歌有 \(e) 行，贴进来的是 \(g) 行。请让它按「编号. 译文」的格式重新输出。"
+        case .tooFew(let n, let total): return "只对上了 \(n) / \(total) 行，可能贴错了歌或者回答被截断了。"
+        }
+    }
+}
+
 enum TranslationState: Equatable {
     case idle
     case running(String)          // engine name
@@ -440,6 +455,59 @@ final class AppModel: ObservableObject {
         guard !byLine.isEmpty else { return false }
         writeTranslation(byLine, to: lyrics)
         return true
+    }
+
+    // MARK: Manual translation (ChatGPT and the like)
+
+    /// A prompt to paste into any chatbot: the song's lines, numbered, and how to answer.
+    func manualTranslationPrompt() -> String? {
+        guard let lyrics, let track else { return nil }
+        let indices = translatableIndices(lyrics)
+        guard !indices.isEmpty else { return nil }
+        let numbered = indices.enumerated().map { n, i in
+            "\(n + 1). \(lyrics.lines[i].content.trimmingCharacters(in: .whitespaces))"
+        }
+        return """
+        把下面这首歌的歌词逐行翻译成简体中文。歌名：\(displayTitle)，歌手：\(track.artist)。
+
+        要求：
+        - 一共 \(indices.count) 行，按原来的编号逐行输出，格式是「编号. 译文」，每行一句，不要合并或拆分。
+        - 译文要自然、像中文歌词，保留原意和语气；人名、专有名词可以保留原文。
+        - 只输出译文这 \(indices.count) 行，不要原文、注释、标题或代码块。
+
+        \(numbered.joined(separator: "\n"))
+        """
+    }
+
+    /// Reads a chatbot's answer to `manualTranslationPrompt()` and keeps it as a new version.
+    /// Numbered lines ("12. …", "12、…") go to their line; without numbers the lines are taken in
+    /// order when the count fits. Returns how many lines were filled, or why nothing was.
+    func importManualTranslation(_ text: String, source: String = "手动粘贴") -> Result<Int, ManualImportError> {
+        guard let lyrics, let track else { return .failure(.noLyrics) }
+        let indices = translatableIndices(lyrics)
+        let rows = text.components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !$0.hasPrefix("```") }
+        let numbered = try! NSRegularExpression(pattern: #"^\**\s*(\d{1,3})\s*[\.．、:：\)）]\**\s*(.*)$"#)
+        var byLine: [Int: String] = [:]
+        for row in rows {
+            let ns = row as NSString
+            guard let m = numbered.firstMatch(in: row, range: NSRange(location: 0, length: ns.length)),
+                  let n = Int(ns.substring(with: m.range(at: 1))), (1...indices.count).contains(n) else { continue }
+            let t = ns.substring(with: m.range(at: 2)).trimmingCharacters(in: .whitespaces)
+            if !t.isEmpty { byLine[indices[n - 1]] = t }
+        }
+        if byLine.isEmpty && rows.count == indices.count {
+            for (n, row) in rows.enumerated() { byLine[indices[n]] = row }
+        }
+        guard !byLine.isEmpty else {
+            return .failure(rows.isEmpty ? .empty : .unreadable(expected: indices.count, got: rows.count))
+        }
+        // Too few lines means the wrong song or a cut-off answer.
+        guard byLine.count * 2 >= indices.count else { return .failure(.tooFew(byLine.count, of: indices.count)) }
+        addVersion(source: source, byLine: byLine, lyrics: lyrics, track: track)
+        translationState = .idle
+        return .success(byLine.count)
     }
 
     private func addVersion(source: String, byLine: [Int: String], lyrics: Lyrics, track: NowPlayingTrack) {

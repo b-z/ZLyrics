@@ -37,6 +37,9 @@ struct MenuBarPanel: View {
     @AppStorage(PrefKey.showTranslation) private var showTranslation = true
     @AppStorage(PrefKey.showFurigana) private var showFurigana = true
     @AppStorage(PrefKey.showRomaji) private var showRomaji = false
+    @AppStorage(PrefKey.showKoreanRomaji) private var showKoreanRomaji = false
+    /// Japanese and Korean romanisation are separate switches: some people want only one.
+    private var romajiOn: Binding<Bool> { model.language == "ko" ? $showKoreanRomaji : $showRomaji }
     @AppStorage(PrefKey.locked) private var locked = false
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
     @AppStorage(PrefKey.accentAuto) private var autoAccent = true
@@ -166,7 +169,7 @@ struct MenuBarPanel: View {
                         .onChange(of: showTranslation) { _, on in if on { model.translateIfNeeded() } }
                 }
                 if model.language == "ja" { toggle("注音", "textformat.size.smaller", $showFurigana) }
-                if model.language == "ja" || model.language == "ko" { toggle("罗马音", "character", $showRomaji) }
+                if model.language == "ja" || model.language == "ko" { toggle(model.language == "ko" ? "韩语罗马音" : "日语罗马音", "character", romajiOn) }
                 if model.language == "zh" {
                     toggle("粤拼", "character.phonetic", Binding(get: { model.isCantonese }, set: { model.setCantonese($0) }))
                 }

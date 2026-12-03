@@ -9,6 +9,7 @@ struct TranslationsView: View {
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
     @AppStorage(PrefKey.accentAuto) private var autoAccent = true
     @State private var selection: UUID?
+    @State private var showManual = false
 
     private var accent: Color { model.accent(accentHex, auto: autoAccent) }
     private var versions: [TranslationVersion] { model.translations.versions.reversed() }
@@ -24,7 +25,8 @@ struct TranslationsView: View {
         .padding(24)
         .frame(minWidth: 860, minHeight: 560)
         .onChange(of: model.translations.current) { _, id in if id != nil { selection = id } }
-        .onChange(of: model.track?.id) { _, _ in selection = nil }
+        .onChange(of: model.track?.id) { _, _ in selection = nil; showManual = false }
+        .sheet(isPresented: $showManual) { ManualTranslationSheet().environmentObject(model) }
     }
 
     // MARK: Versions
@@ -38,6 +40,13 @@ struct TranslationsView: View {
                 }
             }
             retranslateBar
+            Button {
+                showManual = true
+            } label: {
+                Label("用 ChatGPT 等自己翻译…", systemImage: "doc.on.clipboard").frame(maxWidth: .infinity)
+            }
+            .disabled(model.lyrics == nil || model.language == "zh")
+            .help("复制一段 prompt 给 ChatGPT、Claude、Gemini 等，把回答贴回来就能用；不需要 API key")
             status
             ScrollView {
                 VStack(spacing: 6) {
@@ -228,5 +237,82 @@ private struct TranslationRow: View {
 
     private func commit() {
         if text != translation { save(text) }
+    }
+}
+
+/// Translate with any chatbot: copy the prompt, paste the answer back, done.
+private struct ManualTranslationSheet: View {
+    @EnvironmentObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var answer = ""
+    @State private var copied = false
+    @State private var error: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("用 ChatGPT 等自己翻译").font(.system(size: 17, weight: .bold))
+            step(1, "复制 prompt，贴给 ChatGPT、Claude、Gemini 等任意一个") {
+                HStack(spacing: 8) {
+                    Button {
+                        guard let prompt = model.manualTranslationPrompt() else { return }
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(prompt, forType: .string)
+                        copied = true
+                    } label: {
+                        Label(copied ? "已复制" : "复制 prompt", systemImage: copied ? "checkmark" : "doc.on.doc")
+                    }
+                    .controlSize(.large)
+                    Link("打开 ChatGPT", destination: URL(string: "https://chatgpt.com/")!)
+                        .font(.system(size: 12))
+                        .pointerStyle(.link)
+                    Spacer()
+                }
+            }
+            step(2, "把它的回答整段贴到下面") {
+                TextEditor(text: $answer)
+                    .font(.system(size: 13))
+                    .scrollContentBackground(.hidden)
+                    .padding(6)
+                    .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
+                    .overlay(alignment: .topLeading) {
+                        if answer.isEmpty {
+                            Text("1. 第一句的译文\n2. 第二句的译文\n…").font(.system(size: 13)).foregroundStyle(.tertiary)
+                                .padding(.horizontal, 11).padding(.vertical, 6).allowsHitTesting(false)
+                        }
+                    }
+                    .frame(minHeight: 220)
+            }
+            if let error {
+                Text(error).font(.system(size: 12)).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                Text("会存成一个新版本，之后可以逐句修改或换回旧版本。").font(.system(size: 11)).foregroundStyle(.secondary)
+                Spacer()
+                Button("取消") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("使用这份译文") { importAnswer() }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(24)
+        .frame(width: 560)
+    }
+
+    private func step<Content: View>(_ n: Int, _ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text("\(n)").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: 18, height: 18).background(Color.accentColor, in: Circle())
+                Text(title).font(.system(size: 13, weight: .medium))
+            }
+            content()
+        }
+    }
+
+    private func importAnswer() {
+        switch model.importManualTranslation(answer) {
+        case .success: dismiss()
+        case .failure(let e): error = e.message
+        }
     }
 }
