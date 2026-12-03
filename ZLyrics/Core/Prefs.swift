@@ -45,7 +45,7 @@ enum LyricsStyle: String, CaseIterable, Identifiable {
     var detail: String {
         switch self {
         case .simple: return String(localized: "只有当前一句。")
-        case .bilingual: return String(localized: "原文 + 中文译文。中文歌自动只显示一行。")
+        case .bilingual: return String(localized: "原文 + 译文。和译文同一种语言的歌只显示一行。")
         case .learn: return String(localized: "逐字高亮、假名注音、罗马音、译文。")
         case .scroll: return String(localized: "上一句、当前句、下一句。")
         }
@@ -78,6 +78,8 @@ enum PrefKey {
     /// Offer the paid model (with a confirmation and price) when every free one fails.
     static let allowPaid = "allowPaid"
     static let aiPrompt = "aiPrompt"
+    static let translationTarget = "translationTarget"
+    static let showPinyin = "showPinyin"
     static func aiModel(_ p: AIProvider) -> String { "aiModel." + p.rawValue }
     static let useAppleTranslation = "useAppleTranslation"
     static let hideWhenPaused = "hideWhenPaused"
@@ -138,7 +140,7 @@ enum Prefs {
     /// The user's own system prompt; empty = built-in.
     static var aiPrompt: String {
         let s = (defaults.string(forKey: PrefKey.aiPrompt) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return s.isEmpty ? AITranslator.systemPrompt : s
+        return s.isEmpty ? AITranslator.systemPrompt() : s
     }
     static var useAppleTranslation: Bool { defaults.bool(forKey: PrefKey.useAppleTranslation) }
     static var hideWhenPaused: Bool { defaults.bool(forKey: PrefKey.hideWhenPaused) }

@@ -17,6 +17,8 @@ enum RubyKind {
     case furigana
     /// Cantonese romanisation above every character; characters spread out to make room.
     case jyutping
+    /// Mandarin pinyin above every character, laid out like jyutping.
+    case pinyin
 }
 
 /// One lyric line with karaoke progress (sung part in the accent colour) and optional ruby.
@@ -37,6 +39,7 @@ struct LyricLineText: View {
         switch ruby {
         case .furigana: return Reading.segments(line)
         case .jyutping: return Jyutping.segments(line.content)
+        case .pinyin: return Pinyin.segments(line.content)
         case nil: return [(line.content, nil)]
         }
     }
@@ -47,7 +50,7 @@ struct LyricLineText: View {
         if segments.count == 1 && segments[0].1 == nil {
             colored(String(line.content.dropFirst(lead)), from: lead, wraps: true)
                 .font(.system(size: size, weight: weight))
-        } else if ruby == .jyutping {
+        } else if ruby == .jyutping || ruby == .pinyin {
             // Romanisation is wider than its character: give each character the room it needs.
             // Rows wrap when the line is wider than the space offered (the lyrics page).
             FlowLayout(spacing: size * 0.08, rowSpacing: size * 0.25) {

@@ -11,6 +11,8 @@ struct TranslationVersion: Codable, Identifiable, Equatable {
     var date = Date()
     var edited = false
     var pairs: [Pair]
+    /// Translated into (BCP 47); nil in files written before targets existed (Simplified Chinese).
+    var language: String? = nil
 
     struct Pair: Codable, Equatable {
         var original: String

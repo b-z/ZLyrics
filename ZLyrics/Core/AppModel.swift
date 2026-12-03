@@ -282,7 +282,7 @@ final class AppModel: ObservableObject {
     }
 
     static func translationText(_ line: LyricsLine) -> String? {
-        line.attachments.translation(languageCodeCandidate: ["zh-Hans", "zh", nil]).flatMap { $0.isEmpty ? nil : $0 }
+        line.attachments.translation(languageCodeCandidate: TranslationTarget.tagCodes()).flatMap { $0.isEmpty ? nil : $0 }
     }
 
     // MARK: Cantonese
@@ -328,10 +328,20 @@ final class AppModel: ObservableObject {
     }
 
     /// Which reading to draw above the characters, given the user's toggles.
-    func ruby(furigana: Bool, jyutping: Bool) -> RubyKind? {
+    /// A Chinese song is read one way: Cantonese songs take 粤拼, the rest pinyin.
+    func ruby(furigana: Bool, jyutping: Bool, pinyin: Bool) -> RubyKind? {
         if language == "ja" && furigana { return .furigana }
         if isCantonese && jyutping { return .jyutping }
+        if language == "zh" && !isCantonese && pinyin { return .pinyin }
         return nil
+    }
+
+    /// The pinyin switch on a Chinese song. Turning it on for a song marked Cantonese says the
+    /// song is sung in Mandarin, so the mark goes (as switching 粤拼 off does).
+    func setPinyin(_ on: Bool) {
+        if on && isCantonese { setCantonese(false) }
+        UserDefaults.standard.set(on, forKey: PrefKey.showPinyin)
+        revision += 1
     }
 
     /// A romanised line: romaji for Japanese, pronunciation-based romanisation for Korean, 粤拼 for Cantonese.

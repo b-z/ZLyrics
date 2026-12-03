@@ -36,6 +36,7 @@ struct MenuBarPanel: View {
     @AppStorage(PrefKey.displayMode) private var modeRaw = DisplayMode.desktop.rawValue
     @AppStorage(PrefKey.showTranslation) private var showTranslation = true
     @AppStorage(PrefKey.showFurigana) private var showFurigana = true
+    @AppStorage(PrefKey.showPinyin) private var showPinyin = false
     @AppStorage(PrefKey.showRomaji) private var showRomaji = false
     @AppStorage(PrefKey.showKoreanRomaji) private var showKoreanRomaji = false
     /// Japanese and Korean romanisation are separate switches: some people want only one.
@@ -170,13 +171,14 @@ struct MenuBarPanel: View {
             .labelsHidden()
             .frame(maxWidth: .infinity)
             VStack(spacing: 6) {
-                if model.language != "zh" {
-                    toggle(String(localized: "中文译文"), "character.bubble", $showTranslation)
+                if model.canTranslate {
+                    toggle(String(localized: "译文"), "character.bubble", $showTranslation)
                         .onChange(of: showTranslation) { _, on in if on { model.translateIfNeeded() } }
                 }
                 if model.language == "ja" { toggle(String(localized: "注音"), "textformat.size.smaller", $showFurigana) }
                 if model.language == "ja" || model.language == "ko" { toggle(model.language == "ko" ? String(localized: "韩语罗马音") : String(localized: "日语罗马音"), "character", romajiOn) }
                 if model.language == "zh" {
+                    toggle(String(localized: "拼音"), "character.phonetic", Binding(get: { !model.isCantonese && showPinyin }, set: { model.setPinyin($0) }))
                     toggle(String(localized: "粤拼"), "character.phonetic", Binding(get: { model.isCantonese }, set: { model.setCantonese($0) }))
                 }
                 toggle(String(localized: "锁定桌面歌词（鼠标穿透）"), "lock", $locked)
@@ -226,7 +228,7 @@ struct MenuBarPanel: View {
             MenuRow(symbol: "magnifyingglass", title: String(localized: "歌词搜索"),
                     trailing: model.candidates.isEmpty ? nil : String(localized: "\(model.candidates.count) 个候选")) { WindowManager.shared.showFixLyrics() }
                 .disabled(model.track == nil)
-            if model.lyrics != nil && model.language != "zh" {
+            if model.canTranslate {
                 if model.hasTranslation {
                     MenuRow(symbol: "character.bubble", title: String(localized: "管理译文")) { WindowManager.shared.showTranslations() }
                 } else {

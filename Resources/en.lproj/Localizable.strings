@@ -49,8 +49,7 @@
 "下载本机翻译语言包" = "Download on-device translation languages";
 "不显示译文" = "Hide Translation";
 "不用" = "No";
-"中文歌不需要翻译。" = "Chinese songs don't need translating.";
-"中文译文" = "Chinese translation";
+"中文" = "Chinese";
 "主题色描边" = "Accent edge";
 "人工翻译，最准，总是优先" = "Human translations; most accurate, always first";
 "从当前歌曲的封面取一个鲜明的颜色；封面是黑白的就用上面选的颜色" = "Picks a vivid colour from the current song's cover; uses the colour above if the cover is black and white";
@@ -89,7 +88,7 @@
 "半透明黑条，像视频字幕" = "Translucent black bar, like video subtitles";
 "单击预览，双击直接使用" = "Click to preview, double-click to use";
 "卡拉 OK（随演唱渐变填色）" = "Karaoke (fills as it's sung)";
-"原文 + 中文译文。中文歌自动只显示一行。" = "Original + Chinese translation. Chinese songs show one line.";
+"原文 + 译文。和译文同一种语言的歌只显示一行。" = "Original + translation. Songs already in the translation language show one line.";
 "去 %@ 创建 key" = "Create a key at %@";
 "去赞助" = "Sponsor";
 "参与开发" = "Contribute";
@@ -147,14 +146,15 @@
 "手动粘贴" = "Pasted by hand";
 "打包或解包失败：%@" = "Couldn't pack or unpack: %@";
 "打开 ChatGPT" = "Open ChatGPT";
-"打开后，外语歌原文下面多一行中文。随时可以在菜单栏关掉。" = "When on, a Chinese line appears under the original. You can turn it off any time from the menu bar.";
+"打开后，外语歌原文下面多一行%@译文。译成哪种语言可以在设置里换，随时可以在菜单栏关掉。" = "When on, a %@ translation appears under foreign-language lyrics. Change the language in Settings; turn it off any time from the menu bar.";
 "打开对时窗口：跟着唱按空格，或拖动整体移动" = "Open the timing window: tap Space along with the singing, or drag to shift everything";
 "打开歌词页" = "Open Lyrics Page";
 "打开歌词页（大窗口）" = "Open the lyrics page (large window)";
 "把它的回答整段贴到下面" = "Paste its whole answer below";
 "把桌面歌词放回屏幕下方中间" = "Put the desktop lyrics back at the bottom centre of the screen";
 "把歌词拖到喜欢的位置" = "Drag the lyrics where you like";
-"把这首歌翻译成中文；也可以在「管理译文」里用 ChatGPT 等自己翻译" = "Translate this song into Chinese; or translate it yourself with ChatGPT etc. in Translations";
+"把这首歌翻译成%@；也可以在「管理译文」里用 ChatGPT 等自己翻译" = "Translate this song into %@; or translate it yourself with ChatGPT etc. in Translations";
+"拼音" = "Pinyin";
 "指定用哪种方式翻译" = "Choose how to translate";
 "换一份歌词，或者手动搜" = "Pick other lyrics or search by hand";
 "换一台 Mac 时，把歌词和所有译文版本带过去，不用重新翻译（省下 AI 的额度和费用）。" = "Take your lyrics and every translation version to a new Mac, with no retranslating (saves AI quota and cost).";
@@ -178,8 +178,9 @@
 "时长" = "Length";
 "时长 %@" = "Length %@";
 "时长 %@ (%@%.1fs)" = "Length %@ (%@%.1fs)";
-"显示中文译文" = "Show the Chinese translation";
+"显示译文（%@）" = "Show translation (%@)";
 "显示风格" = "Style";
+"普通话：每个字上面显示拼音" = "Mandarin: pinyin above every character";
 "暂停时隐藏" = "Hide when paused";
 "更多" = "More";
 "最清楚，边缘偏黑" = "Clearest, dark edges";
@@ -255,7 +256,6 @@
 "离线、免费、立刻出结果，偏直译。上面都没有时兜底。" = "Offline, free and instant, but literal. Used when none of the above is available.";
 "等你确认" = "Waiting for you";
 "等待播放…" = "Waiting for playback…";
-"简体中文" = "Simplified Chinese";
 "简洁 · 一行" = "Simple · one line";
 "管理译文" = "Translations";
 "管理译文…" = "Translations…";
@@ -307,6 +307,7 @@
 "还没有译文。点上面的「重新翻译」。" = "No translation yet. Click Translate Again above.";
 "这不是 ZLyrics 导出的备份文件。" = "This isn't a backup exported by ZLyrics.";
 "这次不翻译" = "Not This Time";
+"这首歌已经是%@，不需要翻译。" = "This song is already in %@; nothing to translate.";
 "这首歌设为不显示歌词" = "Lyrics are turned off for this song";
 "连不上 %@：%@" = "Can't reach %@: %@";
 "退出 ZLyrics" = "Quit ZLyrics";

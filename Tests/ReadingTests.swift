@@ -46,4 +46,32 @@ final class ReadingTests: XCTestCase {
         XCTAssertTrue(JapaneseReading.furigana("波").contains { $0.kana == "なみ" })
         XCTAssertFalse(JapaneseReading.furigana("空気").contains { $0.kana == "そら" })
     }
+
+    func testPinyinReadsCommonPolyphonesByWord() {
+        func py(_ s: String) -> String { Pinyin.syllables(s).joined(separator: " ") }
+        XCTAssertEqual(py("银行"), "yín háng")
+        XCTAssertEqual(py("音乐让我快乐"), "yīn yuè ràng wǒ kuài lè")
+        XCTAssertEqual(py("重新长大"), "chóng xīn zhǎng dà")
+        XCTAssertEqual(py("慢慢地走"), "màn màn de zǒu")
+        XCTAssertEqual(py("大地"), "dà dì")
+        XCTAssertEqual(py("我记得"), "wǒ jì de")
+        XCTAssertEqual(py("銀行"), "yín háng")
+        let seg = Pinyin.segments("你好 world")
+        XCTAssertEqual(seg.map(\.text), ["你", "好", " world"])
+        XCTAssertEqual(seg.map(\.ruby), ["nǐ", "hǎo", nil])
+    }
+
+    func testTranslationTargetMatchesSongLanguage() {
+        let d = UserDefaults.standard
+        let old = d.string(forKey: PrefKey.translationTarget)
+        defer { d.set(old, forKey: PrefKey.translationTarget) }
+        d.set("ja", forKey: PrefKey.translationTarget)
+        XCTAssertTrue(TranslationTarget.matches(songLanguage: "ja"))
+        XCTAssertFalse(TranslationTarget.matches(songLanguage: "zh"))
+        XCTAssertEqual(TranslationTarget.tagCodes(), ["ja"])
+        d.set("zh-Hant", forKey: PrefKey.translationTarget)
+        XCTAssertTrue(TranslationTarget.matches(songLanguage: "zh"))
+        XCTAssertEqual(TranslationTarget.tagCodes("zh-Hans").last!, nil)
+        XCTAssertTrue(AITranslator.systemPrompt(for: "fr").contains("French (Français)"))
+    }
 }

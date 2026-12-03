@@ -9,10 +9,13 @@ extension AppModel {
 
     var needsTranslation: Bool {
         guard let lyrics else { return false }
-        return !hasTranslation(lyrics) && language != "zh"
+        return !hasTranslation(lyrics) && canTranslate
     }
 
-    /// Some line actually carries a Chinese translation (a tag alone can be empty, or another language).
+    /// There are lyrics, and they are not in the target language already.
+    var canTranslate: Bool { lyrics != nil && !TranslationTarget.matches(songLanguage: language) }
+
+    /// Some line actually carries a translation into the target (a tag alone can be empty, or another language).
     var hasTranslation: Bool { lyrics.map(hasTranslation) ?? false }
 
     private func hasTranslation(_ lyrics: Lyrics) -> Bool {
@@ -29,7 +32,7 @@ extension AppModel {
     /// Without a paid model the on-device translator is the last resort.
     /// Another `route` uses that engine only. Each success is kept as a new version.
     func translate(force: Bool, route: TranslationRoute = .auto) {
-        guard let lyrics, let track, language != "zh" else { return }
+        guard let lyrics, let track, canTranslate else { return }
         if case .running = translationState { return }
         if !force && hasTranslation(lyrics) { return }
         let indices = translatableIndices(lyrics)
@@ -118,8 +121,10 @@ extension AppModel {
 
     /// Replaces the lyrics' translation with `byLine` (line index → text) and saves the .lrcx.
     private func writeTranslation(_ byLine: [Int: String], to lyrics: Lyrics) {
-        let tag = LyricsLine.Attachments.Tag.translation(languageCode: "zh-Hans")
-        let old = lyrics.metadata.attachmentTags.filter { $0.isTranslation }
+        // Only the target's tags: a source's own translation into another language stays.
+        let tag = LyricsLine.Attachments.Tag.translation(languageCode: TranslationTarget.code)
+        let targetTags = Set(TranslationTarget.tags())
+        let old = lyrics.metadata.attachmentTags.filter { targetTags.contains($0) }.union(targetTags)
         for i in lyrics.lines.indices {
             for t in old { lyrics.lines[i].attachments[t] = nil }
         }
@@ -158,24 +163,52 @@ extension AppModel {
         defer { translations = history }
         let existing = pairs(of: lyrics)
         if !existing.isEmpty {
-            if let same = history.versions.first(where: { $0.pairs == existing }) {
+            if let same = history.versions.first(where: { $0.pairs == existing && $0.isForTarget }) {
                 if history.current != same.id {
                     history.current = same.id
                     TranslationStore.save(history, for: track)
                 }
             } else {
-                let version = TranslationVersion(source: lyrics.sourceName == String(localized: "本地") ? String(localized: "已有译文") : String(localized: "已有译文 · \(lyrics.sourceName)"), pairs: existing)
+                let version = TranslationVersion(source: lyrics.sourceName == String(localized: "本地") ? String(localized: "已有译文") : String(localized: "已有译文 · \(lyrics.sourceName)"), pairs: existing, language: TranslationTarget.code)
                 history.versions.append(version)
                 history.current = version.id
                 TranslationStore.save(history, for: track)
             }
             return false
         }
-        guard let current = history.currentVersion else { return false }
+        guard let current = targetVersion(history) else { return false }
         let byLine = lines(of: current, in: lyrics)
         guard !byLine.isEmpty else { return false }
         writeTranslation(byLine, to: lyrics)
         return true
+    }
+
+    /// The version to show for the current target: the one in use if it is in that language,
+    /// else the newest one that is.
+    func targetVersion(_ history: TranslationHistory) -> TranslationVersion? {
+        if let c = history.currentVersion, c.isForTarget { return c }
+        return history.versions.last(where: \.isForTarget)
+    }
+
+    /// Versions in the target language, oldest first.
+    var targetVersions: [TranslationVersion] { translations.versions.filter(\.isForTarget) }
+
+    /// The target language changed: show that language's version, or translate if allowed.
+    func targetChanged() {
+        guard let lyrics, let track else { return }
+        cancelTranslation()
+        let history = translations
+        if let v = targetVersion(history) {
+            writeTranslation(lines(of: v, in: lyrics), to: lyrics)
+            var h = history
+            h.current = v.id
+            commit(h, lyrics: lyrics, track: track)
+        } else {
+            _ = loadTranslations(for: track, lyrics: lyrics)
+            romajiCache = [:]
+            revision += 1
+            if Prefs.autoTranslate { translateIfNeeded() }
+        }
     }
 
     // MARK: Manual translation (ChatGPT and the like)
@@ -188,8 +221,21 @@ extension AppModel {
         let numbered = indices.enumerated().map { n, i in
             "\(n + 1). \(lyrics.lines[i].content.trimmingCharacters(in: .whitespaces))"
         }
+        if !TranslationTarget.isChinese {
+            return """
+            Translate the lyrics of this song into \(TranslationTarget.englishName), line by line. Title: \(displayTitle). Artist: \(track.artist).
+
+            Rules:
+            - There are \(indices.count) lines. Answer line by line with the same numbers, as "number. translation", one line each; don't merge or split lines.
+            - Make it natural, like lyrics written in that language, keeping the meaning and tone; names can stay as they are.
+            - Output only these \(indices.count) lines: no original text, notes, headings or code blocks.
+
+            \(numbered.joined(separator: "\n"))
+            """
+        }
+        let chinese = TranslationTarget.code == "zh-Hant" ? "繁体中文（台湾用字）" : "简体中文"
         return """
-        把下面这首歌的歌词逐行翻译成简体中文。歌名：\(displayTitle)，歌手：\(track.artist)。
+        把下面这首歌的歌词逐行翻译成\(chinese)。歌名：\(displayTitle)，歌手：\(track.artist)。
 
         要求：
         - 一共 \(indices.count) 行，按原来的编号逐行输出，格式是「编号. 译文」，每行一句，不要合并或拆分。
@@ -220,7 +266,7 @@ extension AppModel {
     private func addVersion(source: String, byLine: [Int: String], lyrics: Lyrics, track: NowPlayingTrack) {
         writeTranslation(byLine, to: lyrics)
         var history = translations
-        let version = TranslationVersion(source: source, pairs: pairs(of: lyrics))
+        let version = TranslationVersion(source: source, pairs: pairs(of: lyrics), language: TranslationTarget.code)
         history.versions.append(version)
         // Keep the newest; the one in use is the new one, so it stays.
         while history.versions.count > TranslationStore.maxVersions { history.versions.removeFirst() }
@@ -256,7 +302,7 @@ extension AppModel {
         var history = translations
         history.versions.removeAll { $0.id == id }
         if history.current == id {
-            history.current = history.versions.last?.id
+            history.current = history.versions.last(where: \.isForTarget)?.id
             writeTranslation(history.currentVersion.map { lines(of: $0, in: lyrics) } ?? [:], to: lyrics)
         }
         commit(history, lyrics: lyrics, track: track)
@@ -322,7 +368,7 @@ extension AppModel {
     func duplicateTranslation(_ id: UUID) -> UUID? {
         guard let lyrics, let track, let version = translations.versions.first(where: { $0.id == id }) else { return nil }
         var history = translations
-        let copy = TranslationVersion(source: String(localized: "\(version.source)（副本）"), edited: version.edited, pairs: version.pairs)
+        let copy = TranslationVersion(source: String(localized: "\(version.source)（副本）"), edited: version.edited, pairs: version.pairs, language: version.language)
         history.versions.append(copy)
         commit(history, lyrics: lyrics, track: track)
         return copy.id

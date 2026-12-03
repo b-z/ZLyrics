@@ -13,6 +13,7 @@ struct LyricsWindowView: View {
     /// Japanese and Korean romanisation are separate switches: some people want only one.
     private var romajiOn: Binding<Bool> { model.language == "ko" ? $showKoreanRomaji : $showRomaji }
     @AppStorage(PrefKey.showJyutping) private var showJyutping = true
+    @AppStorage(PrefKey.showPinyin) private var showPinyin = false
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
     @AppStorage(PrefKey.accentAuto) private var autoAccent = true
     @AppStorage(PrefKey.lyricsOnTop) private var onTop = false
@@ -118,7 +119,7 @@ struct LyricsWindowView: View {
                     .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
                 }
                 HStack(spacing: 4) {
-                    if model.lyrics != nil && model.language != "zh" { translationTool }
+                    if model.canTranslate { translationTool }
                     ToolButton(symbol: "magnifyingglass", title: String(localized: "歌词搜索")) { WindowManager.shared.showFixLyrics() }
                         .help("换一份歌词，或者手动搜")
                 }
@@ -138,8 +139,8 @@ struct LyricsWindowView: View {
     /// What can be shown with this song's lyrics.
     private var displaySwitches: [DisplaySwitch] {
         var r: [DisplaySwitch] = []
-        if model.language != "zh" {
-            r.append(DisplaySwitch(title: String(localized: "译文"), on: showTranslation && model.hasTranslation, help: String(localized: "显示中文译文")) {
+        if model.canTranslate {
+            r.append(DisplaySwitch(title: String(localized: "译文"), on: showTranslation && model.hasTranslation, help: String(localized: "显示译文（\(TranslationTarget.name)）")) {
                 showTranslation.toggle()
                 if showTranslation { model.translateIfNeeded() }
             })
@@ -153,6 +154,10 @@ struct LyricsWindowView: View {
             })
         }
         if model.language == "zh" {
+            r.append(DisplaySwitch(title: String(localized: "拼音"), on: !model.isCantonese && showPinyin,
+                                   help: String(localized: "普通话：每个字上面显示拼音")) {
+                model.setPinyin(!(!model.isCantonese && showPinyin))
+            })
             r.append(DisplaySwitch(title: String(localized: "粤拼"), on: model.isCantonese && showJyutping,
                                    help: String(localized: "粤语歌：每个字上面显示粤拼。同一歌手的其他歌会自动打开。")) {
                 if model.isCantonese && showJyutping { model.setCantonese(false) } else { showJyutping = true; model.setCantonese(true) }
@@ -186,7 +191,7 @@ struct LyricsWindowView: View {
                     showTranslation = true
                     model.translate(force: true)
                 }
-                .help("把这首歌翻译成中文；也可以在「管理译文」里用 ChatGPT 等自己翻译")
+                .help("把这首歌翻译成\(TranslationTarget.name)；也可以在「管理译文」里用 ChatGPT 等自己翻译")
             } else {
                 ToolButton(symbol: "character.bubble", title: String(localized: "管理译文")) { WindowManager.shared.showTranslations() }
                     .help("重新翻译、换回旧版本、逐句修改、贴入 ChatGPT 的翻译")
@@ -269,7 +274,7 @@ struct LyricsWindowView: View {
                        playing: isCurrent && model.player.clock.isPlaying,
                        dim: max(0.3, 0.62 - Double(min(distance, 6)) * 0.06),
                        accent: accent,
-                       ruby: model.ruby(furigana: showFurigana, jyutping: showJyutping),
+                       ruby: model.ruby(furigana: showFurigana, jyutping: showJyutping, pinyin: showPinyin),
                        romaji: romajiOn.wrappedValue && (model.language == "ja" || model.language == "ko") ? model.romaji(of: index) : nil,
                        translation: showTranslation ? model.translation(of: index) : nil)
             .equatable()

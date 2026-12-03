@@ -3,7 +3,12 @@
 import glob, json, os, re, sys
 os.chdir(os.path.join(os.path.dirname(__file__), '..'))
 keys = {}
+# Newest copy per source file: Debug and Release builds leave their own, possibly stale.
+newest = {}
 for f in glob.glob('build/Build/Intermediates.noindex/ZLyrics.build/*/ZLyrics.build/Objects-normal/*/*.stringsdata'):
+    name = os.path.basename(f)
+    if name not in newest or os.path.getmtime(f) > os.path.getmtime(newest[name]): newest[name] = f
+for f in newest.values():
     d = json.load(open(f))
     if d['source'].endswith('Diagnostics.swift'): continue
     for items in d.get('tables', {}).values():

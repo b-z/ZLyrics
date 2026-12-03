@@ -31,7 +31,7 @@ struct OnboardingView: View {
                 step(2, String(localized: "把歌词拖到喜欢的位置"), String(localized: "桌面上会出现歌词。按住拖动，停在哪里就留在哪里；字号在设置里调。"), done: model.lyrics != nil) {
                     EmptyView()
                 }
-                step(3, String(localized: "外语歌要译文吗？"), String(localized: "打开后，外语歌原文下面多一行中文。随时可以在菜单栏关掉。"), done: false) {
+                step(3, String(localized: "外语歌要译文吗？"), String(localized: "打开后，外语歌原文下面多一行\(TranslationTarget.name)译文。译成哪种语言可以在设置里换，随时可以在菜单栏关掉。"), done: false) {
                     HStack(spacing: 8) {
                         Button("要") { autoTranslate = true; finish() }
                             .buttonStyle(.borderedProminent).tint(accent)

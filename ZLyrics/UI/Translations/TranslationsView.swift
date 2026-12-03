@@ -12,9 +12,9 @@ struct TranslationsView: View {
     @State private var showManual = false
 
     private var accent: Color { model.accent(accentHex, auto: autoAccent) }
-    private var versions: [TranslationVersion] { model.translations.versions.reversed() }
+    private var versions: [TranslationVersion] { model.targetVersions.reversed() }
     private var selected: TranslationVersion? {
-        model.translations.versions.first { $0.id == selection } ?? model.translations.currentVersion ?? model.translations.versions.last
+        model.targetVersions.first { $0.id == selection } ?? model.targetVersion(model.translations) ?? model.targetVersions.last
     }
 
     var body: some View {
@@ -45,7 +45,7 @@ struct TranslationsView: View {
             } label: {
                 Label("用 ChatGPT 等自己翻译…", systemImage: "doc.on.clipboard").frame(maxWidth: .infinity)
             }
-            .disabled(model.lyrics == nil || model.language == "zh")
+            .disabled(!model.canTranslate)
             .help("复制一段 prompt 给 ChatGPT、Claude、Gemini 等，把回答贴回来就能用；不需要 API key")
             status
             ScrollView {
@@ -66,7 +66,7 @@ struct TranslationsView: View {
 
     private var emptyText: String {
         if model.lyrics == nil { return String(localized: "现在没有歌词。") }
-        if model.language == "zh" { return String(localized: "中文歌不需要翻译。") }
+        if !model.canTranslate { return String(localized: "这首歌已经是\(TranslationTarget.name)，不需要翻译。") }
         return String(localized: "还没有译文。点上面的「重新翻译」。")
     }
 
@@ -100,7 +100,7 @@ struct TranslationsView: View {
             .help("指定用哪种方式翻译")
             .accessibilityLabel("选择翻译方式")
         }
-        .disabled(model.lyrics == nil || model.language == "zh" || isRunning)
+        .disabled(!model.canTranslate || isRunning)
     }
 
     private var isRunning: Bool {

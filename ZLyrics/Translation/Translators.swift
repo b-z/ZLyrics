@@ -77,7 +77,16 @@ struct AITranslator: LyricsTranslator {
         AITranslator(provider: .openrouter, models: [Prefs.paidModel], paid: true)
     }
 
-    static let systemPrompt = """
+    /// The default system prompt for a target: in Chinese for Chinese, in English otherwise.
+    static func systemPrompt(for target: String = TranslationTarget.code) -> String {
+        switch target {
+        case "zh-Hans": return chinesePrompt
+        case "zh-Hant": return chinesePrompt.replacingOccurrences(of: "请译成简体中文", with: "请译成繁体中文（台湾用字）")
+        default: return englishPrompt.replacingOccurrences(of: "{LANGUAGE}", with: TranslationTarget.englishName(target))
+        }
+    }
+
+    static let chinesePrompt = """
     你是资深歌词译者。用户会给出一首歌的歌名、歌手，以及「行号<TAB>原文」格式的歌词，请译成简体中文。
 
     先通读整首歌，弄清它在讲什么、谁在对谁说话、情绪是什么，再逐行翻译：
@@ -90,8 +99,22 @@ struct AITranslator: LyricsTranslator {
     只输出「行号<TAB>原文<TAB>译文」，每行一条：行号和原文照抄输入，不要任何其他文字。
     """
 
+    static let englishPrompt = """
+    You are an experienced lyrics translator. The user gives a song's title and artist, and its lyrics as "line number<TAB>original". Translate them into {LANGUAGE}.
+
+    Read the whole song first: what it is about, who is speaking to whom, and the mood. Then translate line by line:
+    - Translate the meaning, not the words. Slang, idioms, set phrases, puns and cultural references must come out as what they really mean here, said the way a native speaker would; a literal rendering that reads oddly means it was misunderstood.
+    - Keep it consistent: the same person, form of address and image stay the same throughout; when one sentence is split over two lines, the two lines must read well together.
+    - Short and natural, like lyrics written in {LANGUAGE}. Add nothing that is not in the original, and no notes in brackets.
+    - One line in, one line out. Even when two lines form one sentence, translate them as two lines; never merge, split or reorder lines. Repeated lines get the same translation.
+    - Skip lines that are only vocal sounds (la la, oh, na na…) and lines already in {LANGUAGE}.
+    Output only "line number<TAB>original<TAB>translation", one per line, with the number and original copied from the input, and nothing else.
+    """
+
     func translate(title: String, artist: String, lines: [String], sourceLanguage: String?) async throws -> TranslatedLines {
-        var prompt = "歌名：\(title)\n歌手：\(artist)\n\n"
+        var prompt = TranslationTarget.isChinese
+            ? "歌名：\(title)\n歌手：\(artist)\n\n"
+            : "Title: \(title)\nArtist: \(artist)\nTranslate into: \(TranslationTarget.englishName)\n\n"
         for (i, line) in lines.enumerated() { prompt += "\(i + 1)\t\(line)\n" }
         let (output, model) = try await completeWithModel(system: Prefs.aiPrompt, user: prompt)
         let parsed = Self.align(output, to: lines)
@@ -273,7 +296,7 @@ struct AppleTranslator: LyricsTranslator {
         let code = sourceLanguage ?? NLLanguageRecognizer.dominantLanguage(for: lines.joined(separator: "\n"))?.rawValue
         guard let code else { throw TranslationFailure(message: String(localized: "认不出歌词的语言。")) }
         let source = Locale.Language(identifier: code)
-        let target = Locale.Language(identifier: "zh-Hans")
+        let target = Locale.Language(identifier: TranslationTarget.code)
         let status = await LanguageAvailability().status(from: source, to: target)
         switch status {
         case .installed: break

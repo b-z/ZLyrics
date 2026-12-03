@@ -17,6 +17,7 @@ struct FloatingLyricsView: View {
     /// Japanese and Korean romanisation are separate switches: some people want only one.
     private var romajiOn: Binding<Bool> { model.language == "ko" ? $showKoreanRomaji : $showRomaji }
     @AppStorage(PrefKey.showJyutping) private var showJyutping = true
+    @AppStorage(PrefKey.showPinyin) private var showPinyin = false
     @AppStorage(PrefKey.locked) private var locked = false
     @AppStorage(PrefKey.fontSize) private var fontSize = 34.0
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
@@ -97,15 +98,15 @@ struct FloatingLyricsView: View {
             let translation = showTranslation ? model.translation(of: index) : nil
             switch style {
             case .simple:
-                main(lyrics.lines[index], sung: sung, ruby: model.ruby(furigana: false, jyutping: showJyutping))
+                main(lyrics.lines[index], sung: sung, ruby: model.ruby(furigana: false, jyutping: showJyutping, pinyin: showPinyin))
             case .bilingual:
                 VStack(spacing: 8) {
-                    main(lyrics.lines[index], sung: sung, ruby: model.ruby(furigana: false, jyutping: showJyutping))
+                    main(lyrics.lines[index], sung: sung, ruby: model.ruby(furigana: false, jyutping: showJyutping, pinyin: showPinyin))
                     if let translation { sub(translation) }
                 }
             case .learn:
                 VStack(spacing: 6) {
-                    main(lyrics.lines[index], sung: sung, ruby: model.ruby(furigana: showFurigana, jyutping: showJyutping))
+                    main(lyrics.lines[index], sung: sung, ruby: model.ruby(furigana: showFurigana, jyutping: showJyutping, pinyin: showPinyin))
                     if romajiOn.wrappedValue, model.language == "ja" || model.language == "ko", let r = model.romaji(of: index) {
                         Text(r).font(.system(size: fontSize * 0.42)).foregroundStyle(.white.opacity(0.75))
                     }
@@ -114,7 +115,7 @@ struct FloatingLyricsView: View {
             case .scroll:
                 VStack(alignment: .leading, spacing: 8) {
                     if let p = model.previousIndex(before: index) { side(lyrics.lines[p].content) }
-                    main(lyrics.lines[index], sung: sung, ruby: model.ruby(furigana: false, jyutping: showJyutping))
+                    main(lyrics.lines[index], sung: sung, ruby: model.ruby(furigana: false, jyutping: showJyutping, pinyin: showPinyin))
                     if let translation { sub(translation) }
                     if let n = model.nextIndex(after: index) { side(lyrics.lines[n].content) }
                 }
@@ -207,7 +208,7 @@ struct FloatingLyricsView: View {
             .disabled(model.lyrics == nil)
 
             HStack(spacing: 6) {
-                if model.language != "zh" && (model.hasTranslation || model.translationState != .idle) {
+                if model.canTranslate && (model.hasTranslation || model.translationState != .idle) {
                     PillButton(title: translationTitle, active: showTranslation, accent: accent) {
                         if showTranslation || model.translation(of: model.currentIndex ?? 0) != nil || !model.needsTranslation {
                             showTranslation.toggle()
@@ -218,6 +219,9 @@ struct FloatingLyricsView: View {
                     }
                 }
                 if model.language == "zh" {
+                    PillButton(title: String(localized: "拼音"), active: !model.isCantonese && showPinyin, accent: accent) {
+                        model.setPinyin(!(!model.isCantonese && showPinyin))
+                    }
                     PillButton(title: String(localized: "粤拼"), active: model.isCantonese && showJyutping, accent: accent) {
                         if model.isCantonese && showJyutping { model.setCantonese(false) } else { showJyutping = true; model.setCantonese(true) }
                     }

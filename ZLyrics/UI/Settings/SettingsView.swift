@@ -216,13 +216,18 @@ private struct TranslationSettings: View {
     @AppStorage(PrefKey.allowPaid) private var allowPaid = true
     @AppStorage(PrefKey.paidModel) private var paidModel = ""
     @AppStorage(PrefKey.aiPrompt) private var aiPrompt = ""
+    @AppStorage(PrefKey.translationTarget) private var target = TranslationTarget.code
+    @EnvironmentObject private var model: AppModel
     @State private var downloadLanguage = "en"
     @State private var downloadConfig: TranslationSession.Configuration?
 
     var body: some View {
         Section {
             Toggle("外语歌自动显示译文", isOn: $autoTranslate)
-            LabeledContent("翻译成", value: String(localized: "简体中文"))
+            Picker("翻译成", selection: $target) {
+                ForEach(TranslationTarget.options, id: \.code) { Text(verbatim: $0.name).tag($0.code) }
+            }
+            .onChange(of: target) { _, _ in model.targetChanged() }
         }
         Section {
             LabeledContent("① 歌词来源自带的") {
@@ -261,8 +266,8 @@ private struct TranslationSettings: View {
                 .font(.caption).foregroundStyle(.secondary)
         }
         Section {
-            TextEditor(text: Binding(get: { aiPrompt.isEmpty ? AITranslator.systemPrompt : aiPrompt },
-                                     set: { aiPrompt = $0 == AITranslator.systemPrompt ? "" : $0 }))
+            TextEditor(text: Binding(get: { aiPrompt.isEmpty ? AITranslator.systemPrompt(for: target) : aiPrompt },
+                                     set: { aiPrompt = $0 == AITranslator.systemPrompt(for: target) ? "" : $0 }))
                 .font(.system(size: 12))
                 .frame(height: 120)
             Button("恢复默认") { aiPrompt = "" }.disabled(aiPrompt.isEmpty)
@@ -275,10 +280,10 @@ private struct TranslationSettings: View {
             HStack {
                 Picker("下载本机翻译语言包", selection: $downloadLanguage) {
                     Text("英语").tag("en"); Text("日语").tag("ja"); Text("法语").tag("fr")
-                    Text("西班牙语").tag("es"); Text("韩语").tag("ko"); Text("德语").tag("de")
+                    Text("西班牙语").tag("es"); Text("韩语").tag("ko"); Text("德语").tag("de"); Text("中文").tag("zh-Hans")
                 }
                 Button("下载") {
-                    downloadConfig = .init(source: Locale.Language(identifier: downloadLanguage), target: Locale.Language(identifier: "zh-Hans"))
+                    downloadConfig = .init(source: Locale.Language(identifier: downloadLanguage), target: Locale.Language(identifier: target))
                 }
             }
         } footer: {

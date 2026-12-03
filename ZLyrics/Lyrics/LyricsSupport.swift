@@ -46,14 +46,14 @@ enum LyricsLanguage {
         case "ja": return Locale(identifier: "ja")
         case "ko": return Locale(identifier: "ko")
         case "zh":
-            guard isTraditional(sungLines(lyrics).map(\.content).joined()) else { return translationLocale }
+            guard isTraditional(sungLines(lyrics).map(\.content).joined()) else { return Locale(identifier: "zh-Hans") }
             return Locale(identifier: cantonese ? "zh-HK" : "zh-Hant")
         default: return nil
         }
     }
 
-    /// AI translations are Simplified Chinese.
-    static let translationLocale = Locale(identifier: "zh-Hans")
+    /// Translations are in the target language.
+    static var translationLocale: Locale { TranslationTarget.locale }
 
     /// More characters that exist only in Traditional than only in Simplified.
     static func isTraditional(_ text: String) -> Bool {

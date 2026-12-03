@@ -12,11 +12,11 @@
 
 **任意播放器**：Apple Music、Spotify、浏览器里的 YouTube Music……读取 macOS「正在播放」里的歌名和进度，自动找歌词。不录音，不碰音频。
 
-**AI 歌词翻译**：接入 Groq、OpenRouter 的免费模型，外语歌词自动翻成中文。
+**AI 歌词翻译**：接入 Groq、OpenRouter 的免费模型，外语歌词自动翻成中文；也可以在设置里改成英语、日语、韩语、西班牙语等二十多种语言。
 
 <img src="docs/images/float-fr.png" width="461" alt="法语歌词和中文翻译">
 
-**注音、罗马音、粤拼**：不会读的歌，也能跟着唱。
+**注音、罗马音、拼音、粤拼**：不会读的歌，也能跟着唱。中文歌按普通话标拼音，粤语歌标粤拼。
 
 <img src="docs/images/float-ja.png" width="308" alt="日文注音和罗马音"> <img src="docs/images/float-ko.png" width="310" alt="韩文罗马音"> <img src="docs/images/float-yue.png" width="315" alt="粤语粤拼">
 
