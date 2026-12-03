@@ -8,6 +8,13 @@ struct SearchInfo: Equatable {
     var artist: String
     /// Came from a video upload (YouTube etc.): its duration says little about the song.
     var isVideo: Bool
+    /// The other reading of "A / B" when neither side is the uploader: searched too, results merged.
+    var alternative: (title: String, artist: String)?
+
+    static func == (a: SearchInfo, b: SearchInfo) -> Bool {
+        a.title == b.title && a.artist == b.artist && a.isVideo == b.isVideo
+            && a.alternative?.title == b.alternative?.title && a.alternative?.artist == b.alternative?.artist
+    }
 
     /// The title without subtitles and bracketed notes — "春夏秋冬～四季のうた～（60億の涙セッション）"
     /// → "春夏秋冬" — tried when the full title finds nothing. Nil if it would be the same.
@@ -63,6 +70,9 @@ func searchInfo(title rawTitle: String, artist rawArtist: String) -> SearchInfo 
     var title = rawTitle
     if strip(&title, "\\s*" + open + inside + "(?:" + videoWords + ")" + inside + close) { isVideo = true }
     _ = strip(&title, "\\s*" + open + inside + "(?:" + otherWords + ")" + inside + close)
+    // Notes about the performance, not the song: 【女性、ピアノ】, (Covered by …), [弾き語り], (Acoustic ver.)
+    let performanceWords = #"(?:cover(?:ed)?|カバー|歌ってみた|弾いてみた|弾き語り|ピアノ|piano|ギター|guitar|acoustic|アコースティック|instrumental|inst\.?|off\s*vocal|カラオケ|karaoke|女性|男性|キー|key|ver\.?|version|live|ライブ|翻唱|钢琴|鋼琴|吉他|[、,])"#
+    _ = strip(&title, "\\s*" + open + inside + performanceWords + inside + close)
     if strip(&title, #"\s*[-–|｜]?\s*(?:official\s+)?(?:music\s+video|lyric\s+video|video|mv|m/v|pv)\s*$"#) { isVideo = true }
     _ = strip(&title, #"\s+-\s+(?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?(?:\s+version)?\s*$"#)
     title = trim(title)
@@ -78,7 +88,9 @@ func searchInfo(title rawTitle: String, artist rawArtist: String) -> SearchInfo 
 
     let dash = title.components(separatedBy: " - "), endash = title.components(separatedBy: " – ")
     let bar = title.components(separatedBy: CharacterSet(charactersIn: "|｜"))
-    let parts = dash.count == 2 ? dash : endash.count == 2 ? endash : bar.count == 2 ? bar : []
+    let slash = title.components(separatedBy: " / ").count == 2 ? title.components(separatedBy: " / ") : title.components(separatedBy: " ／ ")
+    let parts = dash.count == 2 ? dash : endash.count == 2 ? endash : bar.count == 2 ? bar : slash.count == 2 ? slash : []
+    var alternative: (title: String, artist: String)?
     if parts.count == 2 {
         let left = trim(parts[0]), right = trim(parts[1])
         let a = key(artist), l = key(left), r = key(right)
@@ -87,11 +99,13 @@ func searchInfo(title rawTitle: String, artist rawArtist: String) -> SearchInfo 
             title = right
         } else if matches(r) && !left.isEmpty {
             title = left
-        } else if !isVideo && hasEastAsianScript(left) != hasEastAsianScript(right)
+        } else if !isVideo && parts != slash && hasEastAsianScript(left) != hasEastAsianScript(right)
                     && isLatinOnly(hasEastAsianScript(left) ? right : left) {
             // YouTube Music: "春夏秋冬～四季のうた～ - Shunkashuutou -shiki No Uta-" — keep the original script.
             title = hasEastAsianScript(left) ? left : right
-        } else if isVideo && !left.isEmpty && !right.isEmpty {
+        } else if (isVideo || slash.count == 2) && !left.isEmpty && !right.isEmpty {
+            // "Artist - Song" on a video; "A / B" could be either way round, so try both.
+            if slash.count == 2 && parts == slash { alternative = (left, right) }
             artist = left
             title = right
         }
@@ -99,5 +113,5 @@ func searchInfo(title rawTitle: String, artist rawArtist: String) -> SearchInfo 
 
     title = trim(title)
     if title.isEmpty { title = trim(rawTitle) }
-    return SearchInfo(title: title, artist: artist, isVideo: isVideo)
+    return SearchInfo(title: title, artist: artist, isVideo: isVideo, alternative: alternative)
 }

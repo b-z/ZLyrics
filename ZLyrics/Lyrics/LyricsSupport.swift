@@ -161,6 +161,22 @@ enum LyricsSearch {
     /// still finds nothing, search by the title alone (a wrong or differently written artist name
     /// makes some sources return nothing); the scores then show which candidates fit.
     static func search(_ info: SearchInfo, duration: TimeInterval?, titleOnly: Bool = false) async -> [Lyrics] {
+        if let alt = info.alternative {
+            // "A / B": search both readings and keep every distinct result, best first.
+            var other = info
+            other.title = alt.title
+            other.artist = alt.artist
+            other.alternative = nil
+            var first = info
+            first.alternative = nil
+            async let a = search(first, duration: duration, titleOnly: titleOnly)
+            async let b = search(other, duration: duration, titleOnly: titleOnly)
+            var merged = await a
+            for l in await b where !merged.contains(where: { $0.lines.map(\.content) == l.lines.map(\.content) }) {
+                merged.append(l)
+            }
+            return merged.sorted { $0.quality > $1.quality }
+        }
         var results = await searchOnce(info, duration: duration)
         if results.isEmpty, let short = info.shortTitle {
             var retry = info

@@ -10,7 +10,7 @@
 
 ## 功能
 
-**不挑播放器**：Apple Music、Spotify、浏览器里的 YouTube Music……读取 macOS「正在播放」里的歌名和进度，自动找歌词。不录音，不碰音频。
+**任意播放器**：Apple Music、Spotify、浏览器里的 YouTube Music……读取 macOS「正在播放」里的歌名和进度，自动找歌词。不录音，不碰音频。
 
 **AI 歌词翻译**：接入 Groq、OpenRouter 的免费模型，外语歌词自动翻成中文。
 

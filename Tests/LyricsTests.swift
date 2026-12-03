@@ -42,4 +42,21 @@ final class LyricsTests: XCTestCase {
         XCTAssertEqual(formatOffset(-1.5), "−1.5s")
         XCTAssertEqual(formatTime(215), "3:35")
     }
+
+    func testCoverTitleWithSlashAndPerformanceNote() {
+        let info = searchInfo(title: "back number / 風の強い日 【女性、ピアノ】", artist: "Uru")
+        let readings = [(info.title, info.artist)] + (info.alternative.map { [($0.title, $0.artist)] } ?? [])
+        XCTAssertTrue(readings.contains { $0.0 == "風の強い日" && $0.1 == "back number" }, "\(readings)")
+        XCTAssertFalse(readings.contains { $0.0.contains("ピアノ") })
+    }
+
+    func testSlashWithUploaderOnOneSide() {
+        let info = searchInfo(title: "Lemon / 米津玄師", artist: "米津玄師")
+        XCTAssertEqual(info.title, "Lemon")
+        XCTAssertNil(info.alternative)
+    }
+
+    func testSongInCornerBracketsStillFound() {
+        XCTAssertEqual(searchInfo(title: "Uru『あなたがいることで』MV", artist: "Uru").title, "あなたがいることで")
+    }
 }

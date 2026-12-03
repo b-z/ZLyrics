@@ -188,7 +188,7 @@ struct FloatingLyricsView: View {
             .disabled(model.lyrics == nil)
 
             HStack(spacing: 6) {
-                if model.language != "zh" {
+                if model.language != "zh" && (model.hasTranslation || model.translationState != .idle) {
                     PillButton(title: translationTitle, active: showTranslation, accent: accent) {
                         if showTranslation || model.translation(of: model.currentIndex ?? 0) != nil || !model.needsTranslation {
                             showTranslation.toggle()
