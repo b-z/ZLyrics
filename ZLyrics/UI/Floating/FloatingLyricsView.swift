@@ -236,6 +236,8 @@ struct FloatingLyricsView: View {
                     Button("管理译文…") { WindowManager.shared.showTranslations() }
                     Button("歌词对时…") { WindowManager.shared.showTiming() }
                     Button("设置…") { WindowManager.shared.showSettings() }
+                    Divider()
+                    Button("退出 ZLyrics") { NSApp.terminate(nil) }
                 } label: {
                     Image(systemName: "ellipsis").font(.system(size: 16, weight: .medium)).frame(width: 36, height: 36).contentShape(Rectangle())
                 }
