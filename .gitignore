@@ -5,3 +5,6 @@ xcuserdata/
 
 # 设计稿里有 macOS 自带壁纸，只留在本地
 docs/design/desktop-text-styles.jpg
+
+# wrangler 本地缓存（含账号信息）
+.wrangler/
