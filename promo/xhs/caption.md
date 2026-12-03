@@ -4,7 +4,7 @@
 
 它读的是 Mac「正在播放」里的歌名和进度，所以 Spotify、Apple Music、YouTube Music、浏览器里的网页播放都能用。不录音，也不碰音频。
 
-外语歌：歌词库里有中文翻译就直接显示；没有的话，可以接 Groq 或 OpenRouter 的免费模型来翻。
+外语歌词可以交给 AI 翻成中文，接上 Groq 或 OpenRouter 的免费模型就能用，不挑语种。
 日语可以标假名和罗马音，韩语标罗马音，粤语歌标粤拼。
 
 macOS 15 及以上，Apple 芯片和 Intel 都可以。免费，代码在 GitHub 上。

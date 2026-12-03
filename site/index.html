@@ -84,6 +84,14 @@
   footer { margin-top: 96px; padding: 32px 0 48px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13px; }
   footer a { color: var(--text); text-decoration: underline; text-decoration-color: rgba(255,255,255,.3); text-underline-offset: 3px; }
 
+  .cloud { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 16px;
+           max-width: 480px; line-height: 1.25; margin-top: 8px; }
+  .cloud span { font-weight: 600; white-space: nowrap; font-family: "Helvetica Neue", "PingFang SC", "Apple SD Gothic Neo", sans-serif; }
+  .cloud .w1 { font-size: 14px; opacity: .55; } .cloud .w2 { font-size: 19px; opacity: .75; }
+  .cloud .w3 { font-size: 25px; opacity: .9; }  .cloud .w4 { font-size: 31px; font-weight: 700; }
+  .cloud .c1 { color: var(--warm); } .cloud .c2 { color: var(--pink); } .cloud .c3 { color: var(--accent); }
+  .cloud .c4 { color: #9DB8F5; } .cloud .c5 { color: #E8E5F0; }
+  .cloudnote { font-size: 13px; color: var(--dim); margin-top: -12px; opacity: .8; }
   .feature { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 48px; align-items: center; padding: 56px 0; border-top: 1px solid var(--line); }
   .feature:first-of-type { border-top: 0; }
   .feature.flip .text { order: 2; }
@@ -160,7 +168,7 @@
       </a>
       <a class="btn ghost" href="https://github.com/b-z/ZLyrics">GitHub</a>
     </div>
-    <div class="meta">1.0.2 · macOS 15+ · Apple 芯片 / Intel</div>
+    <div class="meta">1.0.3 · macOS 15+ · Apple 芯片 / Intel</div>
     <div class="shot"><img src="img/desktop.jpg" alt="歌词和中文翻译浮在桌面窗口上方"></div>
   </div>
 </header>
@@ -190,9 +198,20 @@
     <div class="feature flip">
       <div class="text">
         <h3>AI 歌词翻译</h3>
-        <p>接入 <b>Groq</b>、<b>OpenRouter</b> 的免费模型，外语歌词自动翻成中文。</p>
+        <p>接入 <b>Groq</b>、<b>OpenRouter</b> 的免费模型，外语歌词自动翻成中文，不挑语种。</p>
       </div>
-      <div class="stage"><img src="img/float-fr.png" style="width:461px" alt="法语歌词和中文翻译"></div>
+      <div class="stage">
+        <img src="img/float-fr.png" style="width:461px" alt="法语歌词和中文翻译">
+        <div class="cloud" title="都是「爱」">
+          <span class="w4 c1">love</span><span class="w2 c3">사랑</span><span class="w3 c2">amour</span><span class="w1 c4">kärlek</span>
+          <span class="w3 c5">愛</span><span class="w2 c1">amor</span><span class="w1 c3">miłość</span><span class="w4 c4">Liebe</span>
+          <span class="w2 c2">любовь</span><span class="w1 c5">rakkaus</span><span class="w3 c3">amore</span><span class="w2 c4">ความรัก</span>
+          <span class="w1 c1">liefde</span><span class="w3 c4">αγάπη</span><span class="w2 c5">tình yêu</span><span class="w1 c2">aşk</span>
+          <span class="w2 c3">प्यार</span><span class="w3 c1">cinta</span><span class="w1 c4">حب</span><span class="w2 c2">upendo</span>
+          <span class="w1 c5">אהבה</span><span class="w2 c1">pag-ibig</span>
+        </div>
+        <div class="cloudnote">都是「爱」</div>
+      </div>
     </div>
 
     <div class="feature">
@@ -214,7 +233,7 @@
     <h2>桌面、歌词页、菜单栏</h2>
     <p class="sub" style="margin-top:-12px">平时看桌面上的一句，想看整首就打开歌词页，常用操作都在菜单栏。</p>
     <figure class="wide">
-      <div class="stage big"><img src="img/float-ja-plain.png" style="width:308px" alt="日文歌的桌面歌词，带假名注音和中文翻译"></div>
+      <div class="stage big"><img src="img/float-ja-plain.png" style="width:377px" alt="日文歌的桌面歌词，带假名注音和中文翻译"></div>
     </figure>
     <div class="views">
       <figure><img class="shot2" src="img/lyrics-window.jpg" alt="歌词页"></figure>

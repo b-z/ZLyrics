@@ -35,7 +35,11 @@ struct FloatingLyricsView: View {
         // The controls always take their space (invisible at rest), so the lyrics stay exactly
         // where they are when the plate appears around them.
         VStack(spacing: 0) {
-            progressBar.padding(.bottom, 10)
+            // Song and singer above the bar; an overlay, so a long title is cut short instead of
+            // widening the panel.
+            progressBar.padding(.top, 24)
+                .overlay(alignment: .top) { trackLine }
+                .padding(.bottom, 10)
                 .opacity(expanded ? 1 : 0)
                 .allowsHitTesting(expanded)
             TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !model.player.clock.isPlaying)) { context in
@@ -160,6 +164,17 @@ struct FloatingLyricsView: View {
     }
 
     // MARK: Hover chrome
+
+    private var trackLine: some View {
+        let title = model.track?.title ?? ""
+        let artist = model.track?.artist ?? ""
+        return Text(artist.isEmpty ? title : "\(title) · \(artist)")
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(.white.opacity(0.78))
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .help(artist.isEmpty ? title : "\(title) · \(artist)")
+    }
 
     private var progressBar: some View {
         // The bar's own drag wins over the panel's (child gestures take precedence).

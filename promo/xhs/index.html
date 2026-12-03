@@ -88,6 +88,14 @@
         border: 1px solid rgba(255,255,255,.1); font-size: 14.5px; line-height: 1.6; color: #D9D6E3; }
   .qa div + div { margin-top: 10px; }
   .qa b { display: block; color: #fff; }
+  .cloud { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 6px 18px;
+           margin: 48px 0 0; line-height: 1.25; }
+  .cloud span { font-weight: 600; white-space: nowrap; font-family: "Helvetica Neue", "PingFang SC", "Apple SD Gothic Neo", sans-serif; }
+  .cloud .w1 { font-size: 17px; opacity: .55; } .cloud .w2 { font-size: 23px; opacity: .75; }
+  .cloud .w3 { font-size: 31px; opacity: .9; }  .cloud .w4 { font-size: 40px; font-weight: 700; }
+  .cloud .c1 { color: var(--warm); } .cloud .c2 { color: var(--pink); } .cloud .c3 { color: var(--accent); }
+  .cloud .c4 { color: #9DB8F5; } .cloud .c5 { color: #E8E5F0; }
+  .cloudnote { text-align: center; font-size: 13px; color: #8d8a9c; margin-top: 14px; }
 </style>
 </head>
 <body>
@@ -104,7 +112,7 @@
       <div class="rows"><i style="width:70%"></i><i style="width:88%"></i><i style="width:60%"></i><i style="width:80%"></i></div></div>
     <div class="win dark" style="left:210px; top:76px; width:226px; height:188px"><div class="bar"><span></span><span></span><span></span></div>
       <div class="rows"><i style="width:62%"></i><i style="width:84%"></i><i style="width:46%"></i><i style="width:74%"></i><i style="width:66%"></i><i style="width:40%"></i></div></div>
-    <img class="lyric" src="img/yue.png" alt="">
+    <img class="lyric" src="img/yue-cover.png" alt="">
     <div class="dock"><i style="background:#5b8def"></i><i style="background:#f2b66d"></i><i style="background:#3fbf7f"></i><i style="background:#ec6fa8"></i><i style="background:#2a2d36"></i></div>
   </div>
   <div class="foot"><img src="../../site/img/icon.png" alt=""><span class="name">ZLyrics</span><span class="url">https://zlyrics.pages.dev</span></div>
@@ -130,13 +138,20 @@
 <!-- 3 翻译 -->
 <section class="page" id="p3">
   <div class="pageno">3 / 6</div>
-  <h2>外语歌配中文翻译</h2>
-  <p>歌词库里有翻译的，直接显示在原文下面。没有的话，可以接 Groq 或 OpenRouter 的免费模型来翻。</p>
-  <p>英语、日语、韩语、法语、西语都可以。</p>
-  <div class="stage" style="margin-top:70px; gap:60px">
-    <img src="img/fr.png" style="width:440px" alt="">
-    <img src="img/ja-plain.png" style="width:340px" alt="">
+  <h2>AI 翻译歌词</h2>
+  <p>外语歌词交给 AI 翻成中文，跟着原文一句句显示。接上 Groq 或 OpenRouter 的免费模型就能用，不挑语种。</p>
+  <div class="stage" style="margin-top:34px">
+    <img src="img/fr.png" style="width:430px" alt="">
   </div>
+  <div class="cloud">
+    <span class="w4 c1">love</span><span class="w2 c3">사랑</span><span class="w3 c2">amour</span><span class="w1 c4">kärlek</span>
+    <span class="w3 c5">愛</span><span class="w2 c1">amor</span><span class="w1 c3">miłość</span><span class="w4 c4">Liebe</span>
+    <span class="w2 c2">любовь</span><span class="w1 c5">rakkaus</span><span class="w3 c3">amore</span><span class="w2 c4">ความรัก</span>
+    <span class="w1 c1">liefde</span><span class="w3 c4">αγάπη</span><span class="w2 c5">tình yêu</span><span class="w1 c2">aşk</span>
+    <span class="w2 c3">प्यार</span><span class="w3 c1">cinta</span><span class="w1 c4">حب</span><span class="w2 c2">upendo</span>
+    <span class="w1 c5">אהבה</span><span class="w2 c1">pag-ibig</span>
+  </div>
+  <div class="cloudnote">都是「爱」</div>
   <div class="foot"><img src="../../site/img/icon.png" alt=""><span class="name">ZLyrics</span><span class="url">https://zlyrics.pages.dev</span></div>
 </section>
 
@@ -146,7 +161,7 @@
   <h2>注音、罗马音、粤拼</h2>
   <p>日语可以标假名和罗马音，韩语标罗马音，粤语歌标粤拼。不会读的歌也能跟着唱。</p>
   <div class="stage">
-    <img src="img/ja-romaji.png" style="width:300px" alt="">
+    <img src="img/ja-romaji.png" style="width:370px" alt="">
     <img src="img/ko.png" style="width:300px" alt="">
     <img src="img/yue.png" style="width:300px" alt="">
   </div>

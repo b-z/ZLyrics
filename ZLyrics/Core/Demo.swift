@@ -70,8 +70,11 @@ enum Demo {
                         duration: 214, bundleID: "com.apple.Music")
     }
 
-    /// Where the demo stops: inside the third line.
-    static let time: TimeInterval = 15.2
+    /// Where the demo stops: inside the third line, or line `ZL_DIAG_DEMO_LINE` (counted from 0).
+    static let time: TimeInterval = {
+        guard let n = ProcessInfo.processInfo.environment["ZL_DIAG_DEMO_LINE"].flatMap(Int.init) else { return 15.2 }
+        return 2 + Double(n) * 6 + 1.2
+    }()
 
     static func lyrics() -> Lyrics? {
         var text = "[ti:\(track.title)]\n[ar:\(track.artist)]\n"
