@@ -50,25 +50,11 @@ struct LyricsWindowView: View {
             .shadow(color: .black.opacity(0.45), radius: 30, y: 16)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(model.track?.title ?? "没有在播放").font(.system(size: 22, weight: .bold)).lineLimit(2)
+                Text(model.track == nil ? "没有在播放" : model.displayTitle).font(.system(size: 22, weight: .bold)).lineLimit(2)
                 Text(model.track?.artist ?? "").font(.system(size: 15)).foregroundStyle(.white.opacity(0.72)).lineLimit(1)
             }
 
-            TimelineView(.periodic(from: .now, by: 0.5)) { context in
-                let duration = model.track?.duration ?? 0
-                let pos = model.player.clock.position(at: context.date)
-                VStack(spacing: 6) {
-                    ProgressView(value: duration > 0 ? min(pos, duration) : 0, total: max(duration, 1))
-                        .tint(.white)
-                    HStack {
-                        Text(formatTime(pos))
-                        Spacer()
-                        Text(duration > 0 ? formatTime(duration) : "--:--")
-                    }
-                    .font(.system(size: 11).monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.68))
-                }
-            }
+            SeekBar()
             .frame(width: 260)
 
             HStack(spacing: 10) {

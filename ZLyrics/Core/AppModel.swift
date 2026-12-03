@@ -38,6 +38,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var language: String?
     /// The current song is sung in Cantonese (show 粤拼 instead of nothing for Chinese lyrics).
     @Published private(set) var isCantonese = false
+    /// The original-script title when the player only reported a romanised one (see TitleLookup).
+    @Published private(set) var originalTitle: String?
 
     private var cancellables = Set<AnyCancellable>()
     private var loadTask: Task<Void, Never>?
@@ -85,6 +87,7 @@ final class AppModel: ObservableObject {
         romajiCache = [:]
         language = nil
         isCantonese = false
+        originalTitle = nil
         translationState = .idle
         guard let track else { lyricsState = .idle; return }
         if LyricsStore.isMarkedNoLyrics(track) { lyricsState = .disabled; return }
@@ -97,8 +100,17 @@ final class AppModel: ObservableObject {
             // Wait for the duration to arrive; browsers report it a moment after the title.
             try? await Task.sleep(for: .milliseconds(600))
             guard let self, !Task.isCancelled, let current = self.track, current.id == track.id else { return }
-            let info = searchInfo(title: current.title, artist: current.artist)
-            let results = await LyricsSearch.search(info, duration: current.duration)
+            let romanised = searchInfo(title: current.title, artist: current.artist)
+            var info = romanised
+            if let original = await TitleLookup.originalTitle(title: romanised.title, artist: romanised.artist, duration: current.duration) {
+                guard !Task.isCancelled, self.track?.id == track.id else { return }
+                self.originalTitle = original
+                info = searchInfo(title: original, artist: current.artist)
+            }
+            var results = await LyricsSearch.search(info, duration: current.duration)
+            if results.isEmpty && info != romanised {
+                results = await LyricsSearch.search(romanised, duration: current.duration)
+            }
             guard !Task.isCancelled, self.track?.id == track.id else { return }
             self.candidates = results
             if let best = results.first, best.isGoodEnoughForAutoSelection {
@@ -126,7 +138,15 @@ final class AppModel: ObservableObject {
 
     /// The title and artist the automatic search used for the current track.
     var autoSearchInfo: SearchInfo? {
-        track.map { searchInfo(title: $0.title, artist: $0.artist) }
+        track.map { searchInfo(title: originalTitle ?? $0.title, artist: $0.artist) }
+    }
+
+    /// The title to show: the original script if the player gave only a romanisation.
+    var displayTitle: String {
+        guard let track else { return "" }
+        if let originalTitle { return originalTitle }
+        if !TitleLookup.containsEastAsian(track.title), let t = lyrics?.idTags[.title], TitleLookup.containsEastAsian(t) { return t }
+        return track.title
     }
 
     /// Looks for candidates again (the fix-lyrics window), optionally with the user's own words.

@@ -42,7 +42,7 @@ struct FixLyricsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("换一份歌词").font(.system(size: 18, weight: .bold))
                 if let t = model.track {
-                    Text("\(t.title) · \(t.artist)\(t.duration.map { " · " + formatTime($0) } ?? "")")
+                    Text("\(model.displayTitle) · \(t.artist)\(t.duration.map { " · " + formatTime($0) } ?? "")")
                         .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                 }
             }

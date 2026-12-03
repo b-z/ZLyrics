@@ -58,7 +58,7 @@ struct MenuBarPanel: View {
             .frame(width: 52, height: 52)
             .clipShape(RoundedRectangle(cornerRadius: 8))
             VStack(alignment: .leading, spacing: 3) {
-                Text(model.track?.title ?? "没有在播放").font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                Text(model.track == nil ? "没有在播放" : model.displayTitle).font(.system(size: 14, weight: .semibold)).lineLimit(1)
                 if let t = model.track {
                     Text(t.artist).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                     Text(sourceLine(t)).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)

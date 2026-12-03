@@ -5,6 +5,7 @@ Mac 桌面歌词。正在播放什么歌，就在桌面上显示那句歌词；�
 - 当前一句可选整句高亮或卡拉 OK（随演唱渐变填色，能停在一个字的中间）
 - 平时只有字，鼠标移上去才出现控制条（上一首 / 播放 / 下一首、对时、换一份歌词、锁定）
 - 支持 Apple Music、Spotify、浏览器里的 YouTube Music 等任何「正在播放」的来源
+- YouTube Music 只给罗马字歌名时（Ito、Shunkashuutou…），用 iTunes 日区目录找回原名（糸、春夏秋冬…）再搜歌词
 - 四种显示风格：简洁、双语、学语言（日文注音 / 罗马音 + 译文）、滚动
 - 粤语歌可在每个字上显示粤拼：点歌词上的「粤拼」标记一次，同一歌手的歌以后自动显示
 - 歌词不对时，「换一份」列出所有候选（可改歌名、歌手重新搜），或按空格跟唱对时
@@ -44,7 +45,7 @@ scripts/build.sh Release
 
 - `scripts/build.sh [Debug|Release]`：生成 Xcode 工程（xcodegen）、编译 mediaremote-adapter、编译并签名
 - 工程文件由 `project.yml` 生成，不入库
-- 调试：`ZL_DIAG_DIR=<目录>` 每 3 秒把状态和窗口截图写到该目录；`ZL_DIAG_OPEN=1` 启动时打开所有窗口；`ZL_DIAG_PAGE=翻译` 设置窗口先打开某一页；`ZL_DIAG_PROVIDERS=1` 记录每个歌词来源的结果数；`ZL_DIAG_CANTONESE=1` 把当前中文歌临时当粤语显示；`ZL_DIAG_KARAOKE=1` 渲染卡拉 OK 样例；`ZL_DIAG_ESTIMATE=<lrcx>` 记录付费估价
+- 调试：`ZL_DIAG_DIR=<目录>` 每 3 秒把状态和窗口截图写到该目录；`ZL_DIAG_OPEN=1` 启动时打开所有窗口；`ZL_DIAG_PAGE=翻译` 设置窗口先打开某一页；`ZL_DIAG_PROVIDERS=1` 记录每个歌词来源的结果数；`ZL_DIAG_CANTONESE=1` 把当前中文歌临时当粤语显示；`ZL_DIAG_KARAOKE=1` 渲染卡拉 OK 样例；`ZL_DIAG_ESTIMATE=<lrcx>` 记录付费估价；`ZL_DIAG_TITLE="歌名|歌手|秒"` 测试原名查找
 
 ## 致谢与许可
 

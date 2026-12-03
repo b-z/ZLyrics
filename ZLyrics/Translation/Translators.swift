@@ -79,21 +79,26 @@ struct AITranslator: LyricsTranslator {
       例：let the cat out of the bag → 说漏了嘴；break a leg → 祝你好运；over the moon → 高兴极了；it's raining cats and dogs → 下着倾盆大雨。
     - 前后文连贯：同一个人称、称呼、意象前后一致；一句话被拆成两行时，两行合起来读要通顺。
     - 简短自然，有中文歌词的感觉，不添加原文没有的意思，不加括号注释。
-    - 逐行对应：一行原文对应一行译文，不合并、不拆分、不调换顺序。重复的行用同一个译文。
+    - 逐行对应：一行原文对应一行译文。即使两行连起来才是一句话，也要分成两行各自翻译，绝不合并、不拆分、不调换顺序。重复的行用同一个译文。
     - 纯拟声词（la la、oh、na na 等）、本身已是中文的行：不输出这一行。
-    只输出「行号<TAB>译文」，每行一条，不要任何其他文字。
+    只输出「行号<TAB>原文<TAB>译文」，每行一条：行号和原文照抄输入，不要任何其他文字。
     """
 
     func translate(title: String, artist: String, lines: [String], sourceLanguage: String?) async throws -> [Int: String] {
         var prompt = "歌名：\(title)\n歌手：\(artist)\n\n"
         for (i, line) in lines.enumerated() { prompt += "\(i + 1)\t\(line)\n" }
         let output = try await complete(system: Prefs.aiPrompt, user: prompt)
-        let parsed = Self.parse(output, count: lines.count)
+        let parsed = Self.align(output, to: lines)
         if parsed.isEmpty {
             let reply = output.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200)
             throw TranslationFailure(message: reply.isEmpty ? "没有返回译文。" : "没有按格式返回译文：\(reply)")
         }
-        return parsed.reduce(into: [:]) { $0[$1.key - 1] = $1.value }
+        // Too few lines line up: the model merged or skipped lines. Better the next model than
+        // translations shifted onto the wrong lines.
+        if Double(parsed.count) < Double(lines.count) * 0.6 {
+            throw TranslationFailure(message: "译文和原文对不上（\(parsed.count)/\(lines.count) 行），换下一个模型。")
+        }
+        return parsed
     }
 
     /// One chat completion; returns the assistant's text.
@@ -163,17 +168,53 @@ struct AITranslator: LyricsTranslator {
         return text.replacingOccurrences(of: #"(?s)<think>.*?</think>"#, with: "", options: .regularExpression)
     }
 
-    /// "12<TAB>译文" (also "12. 译文", "12：译文") → [12: "译文"]
-    static func parse(_ output: String, count: Int) -> [Int: String] {
+    /// Maps the reply onto the lines (0-based). Rows are "12<TAB>原文<TAB>译文": the echoed original
+    /// decides which line a translation belongs to, so a merged or skipped line cannot shift the
+    /// rest. Rows without an echo ("12<TAB>译文") are trusted by number only if nearly every line
+    /// came back.
+    static func align(_ output: String, to lines: [String]) -> [Int: String] {
+        var echoed: [(n: Int, original: String, text: String)] = []
+        var bare: [Int: String] = [:]
+        let numbered = try! NSRegularExpression(pattern: #"^\s*(\d+)\s*(?:\t|[.:：、|｜)]\s*|\s+)(.*\S)\s*$"#)
+        for row in output.components(separatedBy: .newlines) {
+            let parts = row.components(separatedBy: "\t")
+            if parts.count >= 3, let n = Int(parts[0].trimmingCharacters(in: .whitespaces)) {
+                let text = parts[2...].joined(separator: " ").trimmingCharacters(in: .whitespaces)
+                if !text.isEmpty { echoed.append((n, parts[1], text)) }
+                continue
+            }
+            let ns = row as NSString
+            if let m = numbered.firstMatch(in: row, range: NSRange(location: 0, length: ns.length)),
+               let n = Int(ns.substring(with: m.range(at: 1))), (1...lines.count).contains(n) {
+                bare[n - 1] = ns.substring(with: m.range(at: 2))
+            }
+        }
+        if echoed.isEmpty {
+            return Double(bare.count) >= Double(lines.count) * 0.9 ? bare : [:]
+        }
         var result: [Int: String] = [:]
-        let regex = try! NSRegularExpression(pattern: #"^\s*(\d+)\s*(?:\t|[.:：、|｜)]\s*|\s+)(.*\S)\s*$"#)
-        for line in output.components(separatedBy: .newlines) {
-            let ns = line as NSString
-            guard let m = regex.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)),
-                  let n = Int(ns.substring(with: m.range(at: 1))), (1...count).contains(n) else { continue }
-            result[n] = ns.substring(with: m.range(at: 2))
+        for row in echoed {
+            let guess = row.n - 1
+            var best: (index: Int, score: Double)?
+            for i in max(0, guess - 3)...min(lines.count - 1, max(0, guess + 3)) where result[i] == nil {
+                let score = similarity(row.original, lines[i]) - (i == guess ? 0 : 0.05)
+                if score > (best?.score ?? 0) { best = (i, score) }
+            }
+            if let best, best.score >= 0.75 { result[best.index] = row.text }
         }
         return result
+    }
+
+    /// Shared characters (ignoring spaces and punctuation): 1 = same, ~0.67 = one line is two merged.
+    private static func similarity(_ a: String, _ b: String) -> Double {
+        func chars(_ s: String) -> [Character: Int] {
+            s.lowercased().filter { $0.isLetter || $0.isNumber }.reduce(into: [:]) { $0[$1, default: 0] += 1 }
+        }
+        let x = chars(a), y = chars(b)
+        let total = x.values.reduce(0, +) + y.values.reduce(0, +)
+        guard total > 0 else { return 0 }
+        let common = x.reduce(0) { $0 + min($1.value, y[$1.key] ?? 0) }
+        return 2 * Double(common) / Double(total)
     }
 }
 

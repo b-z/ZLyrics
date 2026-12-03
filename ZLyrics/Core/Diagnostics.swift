@@ -30,6 +30,17 @@ enum Diagnostics {
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { MainActor.assumeIsolated { AppModel.shared.translate(force: true) } }
         }
         if ProcessInfo.processInfo.environment["ZL_DIAG_KARAOKE"] == "1" { renderKaraokeSamples(to: url) }
+        if let spec = ProcessInfo.processInfo.environment["ZL_DIAG_TITLE"] {
+            // "title|artist|seconds;title|artist|seconds": logs what TitleLookup recovers.
+            Task {
+                for item in spec.split(separator: ";") {
+                    let p = item.split(separator: "|").map(String.init)
+                    let info = searchInfo(title: p[0], artist: p[1])
+                    let found = await TitleLookup.originalTitle(title: info.title, artist: info.artist, duration: Double(p[2]))
+                    NSLog("ZLyrics title lookup: \(p[0]) → \(found ?? "nil")")
+                }
+            }
+        }
         if let file = ProcessInfo.processInfo.environment["ZL_DIAG_ESTIMATE"] {
             // Logs the paid-model estimate for a .lrcx file's lines.
             Task { @MainActor in

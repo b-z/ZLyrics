@@ -141,21 +141,8 @@ struct FloatingLyricsView: View {
     // MARK: Hover chrome
 
     private var progressBar: some View {
-        TimelineView(.periodic(from: .now, by: 0.5)) { context in
-            let duration = model.track?.duration ?? 0
-            let fraction = duration > 0 ? min(1, model.player.clock.position(at: context.date) / duration) : 0
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(.white.opacity(0.14))
-                    Capsule().fill(accent).frame(width: geo.size.width * fraction)
-                }
-                .contentShape(Rectangle())
-                .onTapGesture { location in
-                    if duration > 0 { model.player.seek(to: Double(location.x / geo.size.width) * duration) }
-                }
-            }
-            .frame(height: 3)
-        }
+        // The bar's own drag wins over the panel's (child gestures take precedence).
+        SeekBar(tint: accent, height: 3, showTimes: false)
     }
 
     private var controls: some View {

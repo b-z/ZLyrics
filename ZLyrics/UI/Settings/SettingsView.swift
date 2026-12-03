@@ -207,7 +207,7 @@ private struct TranslationSettings: View {
         } header: {
             Text("AI 翻译提示词")
         } footer: {
-            Text("歌词以「行号<TAB>原文」发送，回复也须是「行号<TAB>译文」。").font(.caption).foregroundStyle(.secondary)
+            Text("歌词以「行号<TAB>原文」发送；回复须是「行号<TAB>原文<TAB>译文」，靠原文对齐，防止串行。").font(.caption).foregroundStyle(.secondary)
         }
         Section {
             HStack {
