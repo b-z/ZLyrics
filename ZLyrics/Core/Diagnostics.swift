@@ -178,6 +178,7 @@ enum Diagnostics {
             "lyricsState": "\(m.lyricsState)",
             "translationState": "\(m.translationState)",
             "language": m.language ?? "",
+            "textLocale": m.textLocale?.identifier ?? "",
             "candidates": m.candidates.count,
             "offset": m.offset,
             "adapter": m.player.available,

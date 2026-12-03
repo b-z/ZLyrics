@@ -133,8 +133,10 @@ struct MenuBarPanel: View {
                 RoundedRectangle(cornerRadius: 1.5).fill(accent).frame(width: 3)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(lyrics.lines[i].content).font(.system(size: 13, weight: .semibold)).lineLimit(2)
+                        .textLocale(model.textLocale)
                     if showTranslation, let tr = model.translation(of: i) {
                         Text(tr).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(2)
+                            .textLocale(LyricsLanguage.translationLocale)
                     }
                 }
                 Spacer(minLength: 0)

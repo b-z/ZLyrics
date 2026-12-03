@@ -62,7 +62,11 @@ final class AppModel: ObservableObject {
     @Published var revision = 0
     @Published private(set) var language: String?
     /// The current song is sung in Cantonese (show 粤拼 instead of nothing for Chinese lyrics).
-    @Published private(set) var isCantonese = false
+    @Published private(set) var isCantonese = false {
+        didSet { textLocale = lyrics.flatMap { LyricsLanguage.textLocale(language: language, lyrics: $0, cantonese: isCantonese) } }
+    }
+    /// Locale for drawing the lyric text, so Han characters take the right regional forms.
+    @Published private(set) var textLocale: Locale?
     /// The original-script title when the player only reported a romanised one (see TitleLookup).
     @Published private(set) var originalTitle: String?
     /// A colour from the current cover, for the highlight when it follows the cover.

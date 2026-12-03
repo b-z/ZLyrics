@@ -37,6 +37,36 @@ enum LyricsLanguage {
 
     static func isChinese(_ lyrics: Lyrics) -> Bool { detect(lyrics) == "zh" }
 
+    /// The locale whose glyph forms suit these lyrics. One Han code point is drawn differently in
+    /// Simplified Chinese, Traditional (Taiwan / Hong Kong), Japanese and Korean; without a locale
+    /// the system picks by its own language list (Japanese forms on a Japanese Mac).
+    /// nil: no Han characters to choose for (Latin scripts).
+    static func textLocale(language: String?, lyrics: Lyrics, cantonese: Bool) -> Locale? {
+        switch language {
+        case "ja": return Locale(identifier: "ja")
+        case "ko": return Locale(identifier: "ko")
+        case "zh":
+            guard isTraditional(sungLines(lyrics).map(\.content).joined()) else { return translationLocale }
+            return Locale(identifier: cantonese ? "zh-HK" : "zh-Hant")
+        default: return nil
+        }
+    }
+
+    /// AI translations are Simplified Chinese.
+    static let translationLocale = Locale(identifier: "zh-Hans")
+
+    /// More characters that exist only in Traditional than only in Simplified.
+    static func isTraditional(_ text: String) -> Bool {
+        let han = text.filter { $0.unicodeScalars.allSatisfy { (0x4E00...0x9FFF).contains($0.value) } }
+        guard !han.isEmpty else { return false }
+        func changed(_ transform: String) -> Int {
+            guard let out = han.applyingTransform(StringTransform(transform), reverse: false),
+                  out.count == han.count else { return 0 }
+            return zip(han, out).filter { $0 != $1 }.count
+        }
+        return changed("Hant-Hans") > changed("Hans-Hant")
+    }
+
     /// Lines that are sung: enabled, non-empty, not credits such as "作词：…".
     static func sungLines(_ lyrics: Lyrics) -> [LyricsLine] {
         lyrics.lines.filter { line in

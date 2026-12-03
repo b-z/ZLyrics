@@ -330,6 +330,7 @@ private struct WindowLyricRow: View, Equatable {
             if let translation {
                 Text(translation).font(.system(size: 20, weight: .medium))
                     .foregroundStyle(.white.opacity(isCurrent ? 1 : 0.9))
+                    .textLocale(LyricsLanguage.translationLocale)
             }
         }
         // Narrower than the column, so the current (full-size) line has room to wrap the same way.
@@ -339,6 +340,7 @@ private struct WindowLyricRow: View, Equatable {
     private func lineText(sung: Double?) -> some View {
         LyricLineText(line: line, sung: sung, size: 34, weight: .bold, accent: accent,
                       base: isCurrent ? .white : .white.opacity(0.85), ruby: ruby)
+            .textLocale(model.textLocale)
     }
 }
 

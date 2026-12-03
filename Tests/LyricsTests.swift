@@ -59,4 +59,17 @@ final class LyricsTests: XCTestCase {
     func testSongInCornerBracketsStillFound() {
         XCTAssertEqual(searchInfo(title: "Uru『あなたがいることで』MV", artist: "Uru").title, "あなたがいることで")
     }
+
+    func testHanGlyphLocaleFollowsScript() {
+        let simplified = lyrics(["我们说过的话", "风吹过这座城市"])
+        let traditional = lyrics(["我們說過的話", "風吹過這座城市"])
+        func id(_ l: Lyrics, _ cantonese: Bool = false) -> String? {
+            LyricsLanguage.textLocale(language: LyricsLanguage.detect(l), lyrics: l, cantonese: cantonese)?.identifier
+        }
+        XCTAssertEqual(id(simplified), "zh-Hans")
+        XCTAssertEqual(id(traditional), "zh-Hant")
+        XCTAssertEqual(id(traditional, true), "zh-HK")
+        XCTAssertEqual(id(lyrics(["夢ならばどれほどよかったでしょう"])), "ja")
+        XCTAssertNil(id(lyrics(["Je ne regrette rien"])))
+    }
 }

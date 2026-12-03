@@ -205,6 +205,7 @@ struct FixLyricsView: View {
                 .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 8))
                 // Follows the song: the line being sung in this copy (its own offset applied) is
                 // highlighted and kept in view.
+                let locale = LyricsLanguage.textLocale(language: LyricsLanguage.detect(c), lyrics: c, cantonese: model.isCantonese)
                 TimelineView(.periodic(from: .now, by: 0.25)) { context in
                     let current = sungLine(in: c, at: context.date)
                     ScrollViewReader { proxy in
@@ -218,6 +219,7 @@ struct FixLyricsView: View {
                                 }
                             }
                             .textSelection(.enabled)
+                            .textLocale(locale)
                             .padding(.vertical, 4)
                         }
                         .onAppear { if let current { proxy.scrollTo(current, anchor: UnitPoint(x: 0, y: 0.35)) } }
@@ -262,6 +264,7 @@ struct FixLyricsView: View {
                     .foregroundStyle(current ? AnyShapeStyle(accent) : AnyShapeStyle(.primary))
                 if let tr = AppModel.translationText(line) {
                     Text(tr).font(.system(size: 12)).foregroundStyle(.secondary)
+                        .textLocale(LyricsLanguage.translationLocale)
                 }
             }
             Spacer(minLength: 0)

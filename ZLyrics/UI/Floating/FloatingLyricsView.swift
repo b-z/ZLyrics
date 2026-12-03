@@ -134,6 +134,7 @@ struct FloatingLyricsView: View {
             .font(.system(size: 14))
             .foregroundStyle(.white.opacity(0.62))
             .lineLimit(1)
+            .textLocale(model.textLocale)
     }
 
     private func statusText(_ track: NowPlayingTrack) -> String {
@@ -146,6 +147,7 @@ struct FloatingLyricsView: View {
 
     private func main(_ line: LyricsLine, sung: Double, ruby: RubyKind?) -> some View {
         LyricLineText(line: line, sung: sung, size: fontSize, accent: accent, ruby: ruby)
+            .textLocale(model.textLocale)
             
     }
 
@@ -153,11 +155,13 @@ struct FloatingLyricsView: View {
         Text(text)
             .font(.system(size: fontSize * 0.52, weight: .medium))
             .foregroundStyle(.white.opacity(0.95))
+            .textLocale(LyricsLanguage.translationLocale)
             
     }
 
     private func side(_ text: String) -> some View {
         Text(text)
+            .textLocale(model.textLocale)
             .font(.system(size: fontSize * 0.6, weight: .medium))
             .foregroundStyle(.white.opacity(0.7))
             

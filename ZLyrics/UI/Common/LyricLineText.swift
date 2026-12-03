@@ -4,6 +4,13 @@ import SwiftUI
 import AppKit
 import LyricsService
 
+extension View {
+    /// Draws Han characters in the forms of this locale (nil: the system's choice).
+    func textLocale(_ locale: Locale?) -> some View {
+        environment(\.locale, locale ?? .autoupdatingCurrent)
+    }
+}
+
 /// What to write above the characters.
 enum RubyKind {
     /// Japanese readings, small and tight above the kanji.
