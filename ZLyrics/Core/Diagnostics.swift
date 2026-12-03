@@ -49,6 +49,31 @@ enum Diagnostics {
         if ProcessInfo.processInfo.environment["ZL_DIAG_TRANSLATE"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { MainActor.assumeIsolated { AppModel.shared.translate(force: true) } }
         }
+        if let list = ProcessInfo.processInfo.environment["ZL_DIAG_TARGETS"] {
+            // Switch the translation target as the Settings picker does, one code after another,
+            // wait for each translation, log two lines, then put the user's own choice back.
+            Task { @MainActor in
+                let m = AppModel.shared
+                let original = UserDefaults.standard.string(forKey: PrefKey.translationTarget)
+                try? await Task.sleep(for: .seconds(6))
+                for code in list.split(separator: ",").map(String.init) {
+                    UserDefaults.standard.set(code, forKey: PrefKey.translationTarget)
+                    m.targetChanged()
+                    let start = Date()
+                    try? await Task.sleep(for: .seconds(1))
+                    while Date().timeIntervalSince(start) < 180 {
+                        if case .running = m.translationState { try? await Task.sleep(for: .seconds(1)); continue }
+                        break
+                    }
+                    let rows = m.lyrics.map { l in m.translatableIndices(l).prefix(2).map { m.translation(of: $0) ?? "-" } } ?? []
+                    NSLog("ZLyrics target \(code): song=\(m.language ?? "?") can=\(m.canTranslate) state=\(m.translationState) \(String(format: "%.0f", Date().timeIntervalSince(start)))s versions=\(m.translations.versions.map { "\($0.targetLanguage)/\($0.source)\($0.id == m.translations.current ? "*" : "")" }) lines=\(rows)")
+                    try? await Task.sleep(for: .seconds(4))
+                }
+                if let original { UserDefaults.standard.set(original, forKey: PrefKey.translationTarget) } else { UserDefaults.standard.removeObject(forKey: PrefKey.translationTarget) }
+                m.targetChanged()
+                NSLog("ZLyrics target done, restored \(original ?? "default")")
+            }
+        }
         if ProcessInfo.processInfo.environment["ZL_DIAG_VERSIONS"] == "1" {
             // After a retranslation: switch back to the oldest version, edit its first line, log.
             Task { @MainActor in
