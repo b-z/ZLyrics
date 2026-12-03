@@ -31,11 +31,11 @@ struct CandidateScore: Equatable {
             }
         }
         parts = [
-            Part(label: "歌名", points: titlePoints, max: 40),
-            Part(label: "歌手", points: artistPoints, max: 30),
-            Part(label: "时长", points: lengthPoints, max: 20),
-            Part(label: "逐字", points: wordTiming ? 5 : 0, max: 5),
-            Part(label: "自带译文", points: translation ? 5 : 0, max: 5),
+            Part(label: String(localized: "歌名"), points: titlePoints, max: 40),
+            Part(label: String(localized: "歌手"), points: artistPoints, max: 30),
+            Part(label: String(localized: "时长"), points: lengthPoints, max: 20),
+            Part(label: String(localized: "逐字"), points: wordTiming ? 5 : 0, max: 5),
+            Part(label: String(localized: "自带译文"), points: translation ? 5 : 0, max: 5),
         ]
     }
 

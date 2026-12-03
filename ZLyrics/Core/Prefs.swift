@@ -8,9 +8,9 @@ enum DisplayMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .desktop: return "桌面"
-        case .menuBar: return "菜单栏"
-        case .hidden: return "隐藏"
+        case .desktop: return String(localized: "桌面")
+        case .menuBar: return String(localized: "菜单栏")
+        case .hidden: return String(localized: "隐藏")
         }
     }
 }
@@ -25,8 +25,8 @@ enum HighlightMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .karaoke: return "卡拉 OK（随演唱渐变填色）"
-        case .line: return "整句高亮"
+        case .karaoke: return String(localized: "卡拉 OK（随演唱渐变填色）")
+        case .line: return String(localized: "整句高亮")
         }
     }
 }
@@ -36,18 +36,18 @@ enum LyricsStyle: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .simple: return "简洁 · 一行"
-        case .bilingual: return "双语"
-        case .learn: return "学唱 · 逐字 + 注音"
-        case .scroll: return "滚动 · 三行"
+        case .simple: return String(localized: "简洁 · 一行")
+        case .bilingual: return String(localized: "双语")
+        case .learn: return String(localized: "学唱 · 逐字 + 注音")
+        case .scroll: return String(localized: "滚动 · 三行")
         }
     }
     var detail: String {
         switch self {
-        case .simple: return "只有当前一句。"
-        case .bilingual: return "原文 + 中文译文。中文歌自动只显示一行。"
-        case .learn: return "逐字高亮、假名注音、罗马音、译文。"
-        case .scroll: return "上一句、当前句、下一句。"
+        case .simple: return String(localized: "只有当前一句。")
+        case .bilingual: return String(localized: "原文 + 中文译文。中文歌自动只显示一行。")
+        case .learn: return String(localized: "逐字高亮、假名注音、罗马音、译文。")
+        case .scroll: return String(localized: "上一句、当前句、下一句。")
         }
     }
 }
@@ -159,5 +159,5 @@ extension Color {
 
 /// Accent choices offered in settings (from the prototype).
 let accentOptions: [(name: String, hex: String)] = [
-    ("琥珀", "#F2B66D"), ("青绿", "#8FD3C8"), ("淡紫", "#B9A6FF"), ("白", "#FFFFFF"),
+    (String(localized: "琥珀"), "#F2B66D"), (String(localized: "青绿"), "#8FD3C8"), (String(localized: "淡紫"), "#B9A6FF"), (String(localized: "白"), "#FFFFFF"),
 ]

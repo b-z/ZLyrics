@@ -15,17 +15,17 @@ enum PaidConfirmation {
         let model = Prefs.paidModel
         let estimate = await estimateDollars(model: model, title: title, lines: lines)
         let alert = NSAlert()
-        alert.messageText = "免费翻译都用不了，改用付费模型吗？"
-        var info = "「\(title)」\n\(reason)\n\n付费模型：\(model)\n"
+        alert.messageText = String(localized: "免费翻译都用不了，改用付费模型吗？")
+        var info = String(localized: "「\(title)」\n\(reason)\n\n付费模型：\(model)\n")
         if let estimate {
-            info += String(format: "预计费用：不超过约 $%.4f（约 %.2f 日元），从 OpenRouter 余额扣。", estimate, estimate * yenPerDollar)
+            info += String(format: String(localized: "预计费用：不超过约 $%.4f（约 %.2f 日元），从 OpenRouter 余额扣。"), estimate, estimate * yenPerDollar)
         } else {
-            info += "费用：查不到这个模型的价格。"
+            info += String(localized: "费用：查不到这个模型的价格。")
         }
         alert.informativeText = info
-        alert.addButton(withTitle: "付费翻译")
-        if localAvailable { alert.addButton(withTitle: "用本机翻译") }
-        alert.addButton(withTitle: "这次不翻译")
+        alert.addButton(withTitle: String(localized: "付费翻译"))
+        if localAvailable { alert.addButton(withTitle: String(localized: "用本机翻译")) }
+        alert.addButton(withTitle: String(localized: "这次不翻译"))
         NSApp.activate()
         let response = alert.runModal()
         switch response {

@@ -10,6 +10,17 @@ struct SettingsView: View {
     enum Page: String, CaseIterable, Identifiable {
         case appearance = "外观", sources = "歌词来源", translation = "翻译", hiding = "何时隐藏", backup = "导入导出", about = "关于", sponsor = "赞助作者"
         var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .appearance: return String(localized: "外观")
+            case .sources: return String(localized: "歌词来源")
+            case .translation: return String(localized: "翻译")
+            case .hiding: return String(localized: "何时隐藏")
+            case .backup: return String(localized: "导入导出")
+            case .about: return String(localized: "关于")
+            case .sponsor: return String(localized: "赞助作者")
+            }
+        }
         var symbol: String {
             switch self {
             case .appearance: return "textformat.size"
@@ -29,7 +40,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationSplitView {
             List(Page.allCases, selection: page) { p in
-                Label(p.rawValue, systemImage: p.symbol).tag(p)
+                Label(p.title, systemImage: p.symbol).tag(p)
             }
             .navigationSplitViewColumnWidth(170)
             .toolbar(removing: .sidebarToggle)
@@ -46,7 +57,7 @@ struct SettingsView: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(router.page.rawValue)
+            .navigationTitle(router.page.title)
         }
         .frame(width: 760, height: 680)
     }
@@ -71,6 +82,7 @@ private struct AppearanceSettings: View {
     @AppStorage(PrefKey.accentAuto) private var autoAccent = true
 
     var body: some View {
+        InterfaceLanguageSection()
         Section {
             Toggle("在 Dock 显示图标", isOn: $showDockIcon)
                 .onChange(of: showDockIcon) { _, _ in WindowManager.applyDockIcon() }
@@ -187,11 +199,11 @@ private struct SourceSettings: View {
 
     private func name(_ s: LyricsProviders.Service) -> String {
         switch s {
-        case .lrclib: return "LRCLIB（开放歌词库，适合外语歌）"
-        case .netease: return "网易云音乐（目前接口要求验证，基本搜不到）"
-        case .qq: return "QQ 音乐"
-        case .kugou: return "酷狗（常有逐字）"
-        case .gecimi: return "歌词迷"
+        case .lrclib: return String(localized: "LRCLIB（开放歌词库，适合外语歌）")
+        case .netease: return String(localized: "网易云音乐（目前接口要求验证，基本搜不到）")
+        case .qq: return String(localized: "QQ 音乐")
+        case .kugou: return String(localized: "酷狗（常有逐字）")
+        case .gecimi: return String(localized: "歌词迷")
         case .syair: return "Syair"
         }
     }
@@ -210,7 +222,7 @@ private struct TranslationSettings: View {
     var body: some View {
         Section {
             Toggle("外语歌自动显示译文", isOn: $autoTranslate)
-            LabeledContent("翻译成", value: "简体中文")
+            LabeledContent("翻译成", value: String(localized: "简体中文"))
         }
         Section {
             LabeledContent("① 歌词来源自带的") {
@@ -294,7 +306,7 @@ private struct AIProviderFields: View {
         HStack {
             Link("去 \(provider.title) 创建 key", destination: provider.keyPage)
             Spacer()
-            Button(testing ? "测试中…" : "保存并测试") {
+            Button(testing ? String(localized: "测试中…") : String(localized: "保存并测试")) {
                 saveModel(); saveKey(); runTest()
             }
             .disabled(testing || key.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -311,8 +323,8 @@ private struct AIProviderFields: View {
 
     private var note: String {
         switch provider {
-        case .groq: return "默认 Qwen 3.8 27B（预览版）。免费档每天约 1000 次，一首歌一次。不填 key 就跳过。"
-        case .openrouter: return "默认依次试三个免费模型（Nemotron 3 Ultra → ERNIE 5.5 → Gemma 4），一个限流就换下一个。累计充值不到 10 美元每天 50 次，满 10 美元每天 1000 次。多个模型用逗号隔开。"
+        case .groq: return String(localized: "默认 Qwen 3.8 27B（预览版）。免费档每天约 1000 次，一首歌一次。不填 key 就跳过。")
+        case .openrouter: return String(localized: "默认依次试三个免费模型（Nemotron 3 Ultra → ERNIE 5.5 → Gemma 4），一个限流就换下一个。累计充值不到 10 美元每天 50 次，满 10 美元每天 1000 次。多个模型用逗号隔开。")
         }
     }
 
@@ -329,8 +341,8 @@ private struct AIProviderFields: View {
             let start = Date()
             do {
                 let r = try await AITranslator.free(provider)
-                    .translate(title: "测试", artist: "", lines: ["The stars are dancing on the river tonight"], sourceLanguage: "en")
-                test = "✓ \(String(format: "%.1f", Date().timeIntervalSince(start))) 秒（\(r.by)）：\(r.lines[0] ?? "")"
+                    .translate(title: String(localized: "测试"), artist: "", lines: ["The stars are dancing on the river tonight"], sourceLanguage: "en")
+                test = String(localized: "✓ \(String(format: "%.1f", Date().timeIntervalSince(start))) 秒（\(r.by)）：\(r.lines[0] ?? "")")
             } catch {
                 test = "✗ " + ((error as? TranslationFailure)?.message ?? error.localizedDescription)
             }
@@ -360,7 +372,7 @@ private struct HidingSettings: View {
 private struct TextStylePreview: View {
     let style: DesktopTextStyle
     let accent: Color
-    private static let line = LyricsLine(content: "夢が大きすぎて", position: 0)
+    private static let line = LyricsLine(content: String(localized: "夢が大きすぎて"), position: 0)
 
     var body: some View {
         ZStack {
@@ -401,7 +413,7 @@ private struct AboutSettings: View {
     private var version: String {
         let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let b = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
-        return "版本 \(v)（\(b)）"
+        return String(localized: "版本 \(v)（\(b)）")
     }
 
     var body: some View {
@@ -427,10 +439,10 @@ private struct AboutSettings: View {
 
         Section("致谢") {
             VStack(alignment: .leading, spacing: 6) {
-                credit("LyricsKit", "https://github.com/b-z/LyricsKit", "歌词搜索")
-                credit("LyricsX", "https://github.com/ddddxxx/LyricsX", "部分代码改编自它（ddddxxx，MPL-2.0）")
-                credit("mediaremote-adapter", "https://github.com/ungive/mediaremote-adapter", "读取「正在播放」（ungive，BSD-3）")
-                credit("rime-cantonese", "https://github.com/rime/rime-cantonese", "粤拼数据（CanCLID，CC BY 4.0）")
+                credit("LyricsKit", "https://github.com/b-z/LyricsKit", String(localized: "歌词搜索"))
+                credit("LyricsX", "https://github.com/ddddxxx/LyricsX", String(localized: "部分代码改编自它（ddddxxx，MPL-2.0）"))
+                credit("mediaremote-adapter", "https://github.com/ungive/mediaremote-adapter", String(localized: "读取「正在播放」（ungive，BSD-3）"))
+                credit("rime-cantonese", "https://github.com/rime/rime-cantonese", String(localized: "粤拼数据（CanCLID，CC BY 4.0）"))
             }
             .padding(.vertical, 2)
         }
@@ -541,13 +553,13 @@ private struct BackupSettings: View {
     private func export() {
         let panel = NSSavePanel()
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
-        panel.nameFieldStringValue = "ZLyrics 备份 \(f.string(from: Date())).zip"
+        panel.nameFieldStringValue = String(localized: "ZLyrics 备份 \(f.string(from: Date())).zip")
         panel.allowedContentTypes = [.zip]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let n = try Backup.export(to: url)
             failed = false
-            message = "已导出 \(n.lyrics) 首歌词、\(n.translations) 首歌的译文到「\(url.lastPathComponent)」。"
+            message = String(localized: "已导出 \(n.lyrics) 首歌词、\(n.translations) 首歌的译文到「\(url.lastPathComponent)」。")
         } catch {
             failed = true
             message = error.localizedDescription
@@ -562,11 +574,48 @@ private struct BackupSettings: View {
         do {
             let report = try Backup.importArchive(url)
             failed = false
-            message = "导入完成：" + report.summary
+            message = String(localized: "导入完成：") + report.summary
             model.reload()
         } catch {
             failed = true
             message = error.localizedDescription
         }
+    }
+}
+
+/// The app's own interface language, apart from the system's (written to AppleLanguages).
+private struct InterfaceLanguageSection: View {
+    static let options: [(code: String, name: String)] = [("", ""), ("zh-Hans", "简体中文"), ("en", "English"), ("ja", "日本語")]
+    @State private var choice: String = (UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?["AppleLanguages"] as? [String])?.first ?? ""
+    @State private var changed = false
+
+    var body: some View {
+        Section {
+            Picker("界面语言", selection: $choice) {
+                ForEach(Self.options, id: \.code) { o in
+                    if o.code.isEmpty { Text("跟随系统").tag(o.code) } else { Text(verbatim: o.name).tag(o.code) }
+                }
+            }
+            .onChange(of: choice) { _, code in
+                if code.isEmpty { UserDefaults.standard.removeObject(forKey: "AppleLanguages") }
+                else { UserDefaults.standard.set([code], forKey: "AppleLanguages") }
+                changed = true
+            }
+            if changed {
+                HStack {
+                    Text("重新打开 ZLyrics 后生效。").foregroundStyle(.secondary)
+                    Spacer()
+                    Button("现在重新打开") { Self.relaunch() }
+                }
+            }
+        }
+    }
+
+    static func relaunch() {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/bin/sh")
+        task.arguments = ["-c", "sleep 0.6; /usr/bin/open \"$0\"", Bundle.main.bundlePath]
+        try? task.run()
+        NSApp.terminate(nil)
     }
 }

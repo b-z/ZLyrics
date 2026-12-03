@@ -65,7 +65,7 @@ struct AITranslator: LyricsTranslator {
     /// Tried in order; OpenRouter falls back by itself, Groq uses the first.
     let models: [String]
     var paid = false
-    var name: String { paid ? "付费模型 \(models.first ?? "")" : "\(provider.title) 免费模型" }
+    var name: String { paid ? String(localized: "付费模型 \(models.first ?? "")") : String(localized: "\(provider.title) 免费模型") }
 
     /// The user's free models for a provider.
     static func free(_ provider: AIProvider) -> AITranslator {
@@ -97,12 +97,12 @@ struct AITranslator: LyricsTranslator {
         let parsed = Self.align(output, to: lines)
         if parsed.isEmpty {
             let reply = output.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200)
-            throw TranslationFailure(message: reply.isEmpty ? "没有返回译文。" : "没有按格式返回译文：\(reply)")
+            throw TranslationFailure(message: reply.isEmpty ? String(localized: "没有返回译文。") : String(localized: "没有按格式返回译文：\(reply)"))
         }
         // Too few lines line up: the model merged or skipped lines. Better the next model than
         // translations shifted onto the wrong lines.
         if Double(parsed.count) < Double(lines.count) * 0.6 {
-            throw TranslationFailure(message: "译文和原文对不上（\(parsed.count)/\(lines.count) 行），换下一个模型。")
+            throw TranslationFailure(message: String(localized: "译文和原文对不上（\(parsed.count)/\(lines.count) 行），换下一个模型。"))
         }
         return TranslatedLines(lines: parsed, by: "\(provider.title) · \(model)")
     }
@@ -115,7 +115,7 @@ struct AITranslator: LyricsTranslator {
     /// One chat completion; returns the assistant's text and the model that wrote it.
     func completeWithModel(system: String, user: String) async throws -> (text: String, model: String) {
         guard let key = provider.apiKey, !key.isEmpty else {
-            throw TranslationFailure(message: "还没有填 \(provider.title) 的 API key。到「设置 › 翻译」里填。")
+            throw TranslationFailure(message: String(localized: "还没有填 \(provider.title) 的 API key。到「设置 › 翻译」里填。"))
         }
         var body: [String: Any] = [
             "model": models.first ?? provider.defaultModel,
@@ -145,7 +145,7 @@ struct AITranslator: LyricsTranslator {
         do {
             (data, response) = try await URLSession.shared.data(for: request)
         } catch {
-            throw TranslationFailure(message: "连不上 \(provider.title)：\(error.localizedDescription)")
+            throw TranslationFailure(message: String(localized: "连不上 \(provider.title)：\(error.localizedDescription)"))
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
@@ -153,27 +153,27 @@ struct AITranslator: LyricsTranslator {
             ?? String(data: data.prefix(300), encoding: .utf8) ?? ""
         switch status {
         case 200: break
-        case 401, 403: throw TranslationFailure(message: "\(provider.title) 的 API key 无效或没有权限。")
-        case 404: throw TranslationFailure(message: "\(provider.title) 上找不到模型 \((models.joined(separator: ", ")))，可能已下线。到「设置 › 翻译」换一个。")
+        case 401, 403: throw TranslationFailure(message: String(localized: "\(provider.title) 的 API key 无效或没有权限。"))
+        case 404: throw TranslationFailure(message: String(localized: "\(provider.title) 上找不到模型 \((models.joined(separator: ", ")))，可能已下线。到「设置 › 翻译」换一个。"))
         case 429:
             // OpenRouter puts the upstream reason (e.g. a free model's shared pool) in metadata.raw.
             let raw = ((json?["error"] as? [String: Any])?["metadata"] as? [String: Any])?["raw"] as? String
             let shared = raw?.contains("upstream") == true || raw?.contains("rate-limited upstream") == true
             throw TranslationFailure(message: shared
-                ? "免费模型暂时都被限流（共享额度占满，不是你的账号问题）。"
-                : "\(provider.title) 的额度用完或请求太频繁，稍后再试。\(raw.map { "（\($0.prefix(120))）" } ?? "")")
+                ? String(localized: "免费模型暂时都被限流（共享额度占满，不是你的账号问题）。")
+                : String(localized: "\(provider.title) 的额度用完或请求太频繁，稍后再试。\(raw.map { String(localized: "（\($0.prefix(120))）") } ?? "")"))
         case 402: throw TranslationFailure(message: paid
-            ? "\(provider.title) 余额或这个 key 的消费上限不够了。"
-            : "\(provider.title) 余额是负数，连免费模型也用不了；充值后恢复。")
-        default: throw TranslationFailure(message: "\(provider.title) 返回 \(status)：\(apiMessage.prefix(200))")
+            ? String(localized: "\(provider.title) 余额或这个 key 的消费上限不够了。")
+            : String(localized: "\(provider.title) 余额是负数，连免费模型也用不了；充值后恢复。"))
+        default: throw TranslationFailure(message: String(localized: "\(provider.title) 返回 \(status)：\(apiMessage.prefix(200))"))
         }
         guard let choice = (json?["choices"] as? [[String: Any]])?.first,
               let message = choice["message"] as? [String: Any] else {
-            throw TranslationFailure(message: "\(provider.title) 的回复看不懂：\(apiMessage.prefix(200))")
+            throw TranslationFailure(message: String(localized: "\(provider.title) 的回复看不懂：\(apiMessage.prefix(200))"))
         }
         let text = message["content"] as? String ?? ""
         if text.isEmpty, let reason = choice["finish_reason"] as? String {
-            throw TranslationFailure(message: "\(provider.title) 没有给出译文（\(reason)）。")
+            throw TranslationFailure(message: String(localized: "\(provider.title) 没有给出译文（\(reason)）。"))
         }
         // Some models still wrap a hidden chain of thought in <think>…</think>.
         let clean = text.replacingOccurrences(of: #"(?s)<think>.*?</think>"#, with: "", options: .regularExpression)
@@ -264,21 +264,21 @@ enum KeyStore {
 /// macOS Translation framework: offline, free, immediate, more literal.
 /// Needs the language pack to be downloaded (Settings › Translation offers it).
 struct AppleTranslator: LyricsTranslator {
-    let name = "本机翻译"
+    let name = String(localized: "本机翻译")
 
     func translate(title: String, artist: String, lines: [String], sourceLanguage: String?) async throws -> TranslatedLines {
         guard #available(macOS 26.0, *) else {
-            throw TranslationFailure(message: "本机翻译需要 macOS 26。")
+            throw TranslationFailure(message: String(localized: "本机翻译需要 macOS 26。"))
         }
         let code = sourceLanguage ?? NLLanguageRecognizer.dominantLanguage(for: lines.joined(separator: "\n"))?.rawValue
-        guard let code else { throw TranslationFailure(message: "认不出歌词的语言。") }
+        guard let code else { throw TranslationFailure(message: String(localized: "认不出歌词的语言。")) }
         let source = Locale.Language(identifier: code)
         let target = Locale.Language(identifier: "zh-Hans")
         let status = await LanguageAvailability().status(from: source, to: target)
         switch status {
         case .installed: break
-        case .supported: throw TranslationFailure(message: "本机翻译还没有下载这门语言。到「设置 › 翻译」里下载后再试。")
-        default: throw TranslationFailure(message: "本机翻译不支持这门语言（\(code)）。")
+        case .supported: throw TranslationFailure(message: String(localized: "本机翻译还没有下载这门语言。到「设置 › 翻译」里下载后再试。"))
+        default: throw TranslationFailure(message: String(localized: "本机翻译不支持这门语言（\(code)）。"))
         }
         let session = TranslationSession(installedSource: source, target: target)
         let requests = lines.enumerated().map { TranslationSession.Request(sourceText: $0.element, clientIdentifier: String($0.offset)) }

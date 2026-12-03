@@ -91,7 +91,7 @@ struct FixLyricsView: View {
                 Button("用原始歌名重新搜索") { fillSearchFields(); model.searchCandidates() }
                     .disabled(model.searchingCandidates)
                 Spacer()
-                Button(model.lyricsState == .disabled ? "恢复显示这首歌的歌词" : "以后播放这首歌时不显示歌词") {
+                Button(model.lyricsState == .disabled ? String(localized: "恢复显示这首歌的歌词") : String(localized: "以后播放这首歌时不显示歌词")) {
                     if model.lyricsState == .disabled { model.reload() } else { model.markNoLyrics() }
                 }
             }
@@ -107,9 +107,9 @@ struct FixLyricsView: View {
         let inUse = model.lyrics === c
         let lengthNote: String? = {
             guard let l = c.length, l > 0 else { return nil }
-            guard let d = model.track?.duration, d > 0 else { return "时长 \(formatTime(l))" }
+            guard let d = model.track?.duration, d > 0 else { return String(localized: "时长 \(formatTime(l))") }
             let diff = l - d
-            return abs(diff) < 0.05 ? "时长 \(formatTime(l))" : String(format: "时长 %@ (%@%.1fs)", formatTime(l), diff > 0 ? "+" : "−", abs(diff))
+            return abs(diff) < 0.05 ? String(localized: "时长 \(formatTime(l))") : String(format: String(localized: "时长 %@ (%@%.1fs)"), formatTime(l), diff > 0 ? "+" : "−", abs(diff))
         }()
         let firstLine = LyricsLanguage.sungLines(c).first?.content ?? ""
         let isPreviewed = previewed === c
@@ -126,13 +126,13 @@ struct FixLyricsView: View {
                     }
                     ScoreBadge(score: sc.total, accent: accent).help(sc.explanation)
                 }
-                Text([nonEmpty(c.idTags[.artist]) ?? "未知歌手", nonEmpty(c.idTags[.album])].compactMap { $0 }.joined(separator: " · "))
+                Text([nonEmpty(c.idTags[.artist]) ?? String(localized: "未知歌手"), nonEmpty(c.idTags[.album])].compactMap { $0 }.joined(separator: " · "))
                     .font(.system(size: 13)).foregroundStyle(.primary.opacity(0.75)).lineLimit(1)
                 Text(firstLine).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                     .padding(.top, 2)
                 HStack(spacing: 6) {
-                    if c.hasWordTiming { tag("逐字") }
-                    if c.translationTag != nil { tag("自带译文", highlight: true) }
+                    if c.hasWordTiming { tag(String(localized: "逐字")) }
+                    if c.translationTag != nil { tag(String(localized: "自带译文"), highlight: true) }
                     if let lengthNote { tag(lengthNote) }
                     Spacer()
                     Text("来自 \(c.sourceName)").font(.system(size: 11)).foregroundStyle(.tertiary)
@@ -178,11 +178,11 @@ struct FixLyricsView: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(nonEmpty(c.idTags[.title]) ?? model.displayTitle).font(.system(size: 18, weight: .bold)).lineLimit(1)
-                        Text([nonEmpty(c.idTags[.artist]), nonEmpty(c.idTags[.album]), "来自 \(c.sourceName)"].compactMap { $0 }.joined(separator: " · "))
+                        Text([nonEmpty(c.idTags[.artist]), nonEmpty(c.idTags[.album]), String(localized: "来自 \(c.sourceName)")].compactMap { $0 }.joined(separator: " · "))
                             .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                     }
                     Spacer()
-                    Button(inUse ? "正在使用" : "使用此歌词") { model.choose(c) }
+                    Button(inUse ? String(localized: "正在使用") : String(localized: "使用此歌词")) { model.choose(c) }
                         .buttonStyle(.borderedProminent)
                         .tint(accent)
                         .disabled(inUse)
@@ -232,7 +232,7 @@ struct FixLyricsView: View {
                 .id(ObjectIdentifier(c))
             } else {
                 Spacer()
-                Text(model.searchingCandidates ? "正在搜索…" : "点左边的一份歌词，在这里预览").foregroundStyle(.secondary)
+                Text(model.searchingCandidates ? String(localized: "正在搜索…") : String(localized: "点左边的一份歌词，在这里预览")).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
                 Spacer()
             }

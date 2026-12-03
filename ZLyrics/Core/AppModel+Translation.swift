@@ -53,7 +53,7 @@ extension AppModel {
             local = AppleTranslator()
         }
         guard !free.isEmpty || paidAvailable || local != nil else {
-            translationState = .failed("没有可用的翻译方式。到「设置 › 翻译」里填 API key 或打开本机翻译。")
+            translationState = .failed(String(localized: "没有可用的翻译方式。到「设置 › 翻译」里填 API key 或打开本机翻译。"))
             return
         }
         let lang = language
@@ -71,7 +71,7 @@ extension AppModel {
                     self.translationState = .idle
                     return true
                 } catch {
-                    errors.append("\(engine.name)：" + ((error as? TranslationFailure)?.message ?? error.localizedDescription))
+                    errors.append(String(localized: "\(engine.name)：") + ((error as? TranslationFailure)?.message ?? error.localizedDescription))
                     return false
                 }
             }
@@ -80,9 +80,9 @@ extension AppModel {
             }
             var useLocal = local != nil
             if paidAvailable, !Task.isCancelled {
-                self?.translationState = .running("等你确认")
-                let reason = route == .paid ? "你选了用付费模型重新翻译。"
-                    : errors.isEmpty ? "还没有设置免费渠道。" : errors.joined(separator: "\n")
+                self?.translationState = .running(String(localized: "等你确认"))
+                let reason = route == .paid ? String(localized: "你选了用付费模型重新翻译。")
+                    : errors.isEmpty ? String(localized: "还没有设置免费渠道。") : errors.joined(separator: "\n")
                 switch await PaidConfirmation.ask(title: track.title, lines: texts, reason: reason, localAvailable: local != nil) {
                 case .paid:
                     if await attempt(AITranslator.paidModel) { return }
@@ -94,7 +94,7 @@ extension AppModel {
                         self?.translationState = .idle
                         return
                     }
-                    errors.append("没有翻译（你选了这次不翻译）。")
+                    errors.append(String(localized: "没有翻译（你选了这次不翻译）。"))
                 }
             }
             if useLocal, let local, await attempt(local) { return }
@@ -164,7 +164,7 @@ extension AppModel {
                     TranslationStore.save(history, for: track)
                 }
             } else {
-                let version = TranslationVersion(source: lyrics.sourceName == "本地" ? "已有译文" : "已有译文 · \(lyrics.sourceName)", pairs: existing)
+                let version = TranslationVersion(source: lyrics.sourceName == String(localized: "本地") ? String(localized: "已有译文") : String(localized: "已有译文 · \(lyrics.sourceName)"), pairs: existing)
                 history.versions.append(version)
                 history.current = version.id
                 TranslationStore.save(history, for: track)
@@ -203,7 +203,7 @@ extension AppModel {
     /// Reads a chatbot's answer to `manualTranslationPrompt()` and keeps it as a new version.
     /// Numbered lines ("12. …", "12、…") go to their line; without numbers the lines are taken in
     /// order when the count fits. Returns how many lines were filled, or why nothing was.
-    func importManualTranslation(_ text: String, source: String = "手动粘贴") -> Result<Int, ManualImportError> {
+    func importManualTranslation(_ text: String, source: String = String(localized: "手动粘贴")) -> Result<Int, ManualImportError> {
         guard let lyrics, let track else { return .failure(.noLyrics) }
         let indices = translatableIndices(lyrics)
         let parsed: [Int: String]
@@ -322,7 +322,7 @@ extension AppModel {
     func duplicateTranslation(_ id: UUID) -> UUID? {
         guard let lyrics, let track, let version = translations.versions.first(where: { $0.id == id }) else { return nil }
         var history = translations
-        let copy = TranslationVersion(source: "\(version.source)（副本）", edited: version.edited, pairs: version.pairs)
+        let copy = TranslationVersion(source: String(localized: "\(version.source)（副本）"), edited: version.edited, pairs: version.pairs)
         history.versions.append(copy)
         commit(history, lyrics: lyrics, track: track)
         return copy.id

@@ -14,10 +14,10 @@ enum Backup {
         var newVersions = 0
 
         var summary: String {
-            var parts = ["新增 \(newLyrics) 首歌词"]
-            if keptLyrics > 0 { parts.append("\(keptLyrics) 首本机已有、保留本机的") }
-            parts.append("\(songsWithNewTranslations) 首歌合并进 \(newVersions) 个译文版本")
-            return parts.joined(separator: "，") + "。"
+            var parts = [String(localized: "新增 \(newLyrics) 首歌词")]
+            if keptLyrics > 0 { parts.append(String(localized: "\(keptLyrics) 首本机已有、保留本机的")) }
+            parts.append(String(localized: "\(songsWithNewTranslations) 首歌合并进 \(newVersions) 个译文版本"))
+            return parts.joined(separator: String(localized: "，")) + String(localized: "。")
         }
     }
 
@@ -25,7 +25,7 @@ enum Backup {
         case notABackup, tool(String)
         var errorDescription: String? {
             switch self {
-            case .notABackup: return "这不是 ZLyrics 导出的备份文件。"
+            case .notABackup: return String(localized: "这不是 ZLyrics 导出的备份文件。")
             case .tool(let m): return m
             }
         }
@@ -137,7 +137,7 @@ enum Backup {
         p.waitUntilExit()
         guard p.terminationStatus == 0 else {
             let msg = String(data: err.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-            throw Failure.tool("打包或解包失败：\(msg.prefix(200))")
+            throw Failure.tool(String(localized: "打包或解包失败：\(msg.prefix(200))"))
         }
     }
 }

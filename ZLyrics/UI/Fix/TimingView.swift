@@ -16,7 +16,7 @@ struct TimingView: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("歌词对时").font(.system(size: 18, weight: .bold))
-                Text(model.track.map { "\(model.displayTitle) · \($0.artist) · 只对这首歌" } ?? "现在没有在播放")
+                Text(model.track.map { String(localized: "\(model.displayTitle) · \($0.artist) · 只对这首歌") } ?? String(localized: "现在没有在播放"))
                     .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
             }
 
@@ -36,7 +36,7 @@ struct TimingView: View {
                     .tint(accent)
                     .keyboardShortcut(KeyboardShortcut(.space, modifiers: []))
                     .disabled(next == nil)
-                    Text(syncTaps.isEmpty ? "自动算出偏差，可以连按几句取平均" : "已按 \(syncTaps.count) 句，取平均")
+                    Text(syncTaps.isEmpty ? String(localized: "自动算出偏差，可以连按几句取平均") : String(localized: "已按 \(syncTaps.count) 句，取平均"))
                         .font(.system(size: 11)).foregroundStyle(.secondary)
                 }
                 .padding(16)

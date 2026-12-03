@@ -20,7 +20,7 @@ struct OnboardingView: View {
                     .font(.system(size: 14)).foregroundStyle(.secondary)
             }
             HStack(alignment: .top, spacing: 16) {
-                step(1, "放一首歌", "任何 app 都行：音乐 app、Spotify、浏览器里的音乐网站。不需要选播放器。", done: model.track != nil) {
+                step(1, String(localized: "放一首歌"), String(localized: "任何 app 都行：音乐 app、Spotify、浏览器里的音乐网站。不需要选播放器。"), done: model.track != nil) {
                     if let t = model.track {
                         Label("已识别：\(t.appName) · \(t.title)", systemImage: "checkmark.circle.fill")
                             .font(.system(size: 12)).foregroundStyle(.green).lineLimit(2)
@@ -28,10 +28,10 @@ struct OnboardingView: View {
                         Label("等待播放…", systemImage: "hourglass").font(.system(size: 12)).foregroundStyle(.secondary)
                     }
                 }
-                step(2, "把歌词拖到喜欢的位置", "桌面上会出现歌词。按住拖动，停在哪里就留在哪里；字号在设置里调。", done: model.lyrics != nil) {
+                step(2, String(localized: "把歌词拖到喜欢的位置"), String(localized: "桌面上会出现歌词。按住拖动，停在哪里就留在哪里；字号在设置里调。"), done: model.lyrics != nil) {
                     EmptyView()
                 }
-                step(3, "外语歌要译文吗？", "打开后，外语歌原文下面多一行中文。随时可以在菜单栏关掉。", done: false) {
+                step(3, String(localized: "外语歌要译文吗？"), String(localized: "打开后，外语歌原文下面多一行中文。随时可以在菜单栏关掉。"), done: false) {
                     HStack(spacing: 8) {
                         Button("要") { autoTranslate = true; finish() }
                             .buttonStyle(.borderedProminent).tint(accent)

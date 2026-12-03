@@ -19,10 +19,10 @@ enum ManualImportError: Error {
 
     var message: String {
         switch self {
-        case .noLyrics: return "现在没有歌词。"
-        case .empty: return "先把翻译结果贴进来。"
-        case .unreadable(let e, let g): return "认不出编号：这首歌有 \(e) 行，贴进来的是 \(g) 行。请让它按「编号. 译文」的格式重新输出。"
-        case .tooFew(let n, let total): return "只对上了 \(n) / \(total) 行，可能贴错了歌或者回答被截断了。"
+        case .noLyrics: return String(localized: "现在没有歌词。")
+        case .empty: return String(localized: "先把翻译结果贴进来。")
+        case .unreadable(let e, let g): return String(localized: "认不出编号：这首歌有 \(e) 行，贴进来的是 \(g) 行。请让它按「编号. 译文」的格式重新输出。")
+        case .tooFew(let n, let total): return String(localized: "只对上了 \(n) / \(total) 行，可能贴错了歌或者回答被截断了。")
         }
     }
 }

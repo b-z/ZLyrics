@@ -77,9 +77,9 @@ struct MenuBarPanel: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(model.track == nil ? "没有在播放" : model.displayTitle)
+                    Text(model.track == nil ? String(localized: "没有在播放") : model.displayTitle)
                         .font(.system(size: 14, weight: .semibold)).lineLimit(1)
-                    Text(model.track?.artist ?? "在任何 app 里放一首歌")
+                    Text(model.track?.artist ?? String(localized: "在任何 app 里放一首歌"))
                         .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                     if let t = model.track {
                         Text(sourceLine(t)).font(.system(size: 10.5)).foregroundStyle(.tertiary).lineLimit(1)
@@ -91,9 +91,9 @@ struct MenuBarPanel: View {
                 HStack(spacing: 10) {
                     SeekBar(tint: accent, height: 4, showTimes: false)
                     HStack(spacing: 0) {
-                        transport("backward.fill", "上一首") { model.player.previous() }
-                        transport(model.player.clock.isPlaying ? "pause.fill" : "play.fill", "播放/暂停", size: 15) { model.player.playPause() }
-                        transport("forward.fill", "下一首") { model.player.next() }
+                        transport("backward.fill", String(localized: "上一首")) { model.player.previous() }
+                        transport(model.player.clock.isPlaying ? "pause.fill" : "play.fill", String(localized: "播放/暂停"), size: 15) { model.player.playPause() }
+                        transport("forward.fill", String(localized: "下一首")) { model.player.next() }
                     }
                 }
             }
@@ -114,12 +114,12 @@ struct MenuBarPanel: View {
         switch model.lyricsState {
         case .loaded:
             if let l = model.lyrics {
-                parts.append("歌词来自 \(l.sourceName)")
-                if l.hasWordTiming { parts.append("逐字") }
+                parts.append(String(localized: "歌词来自 \(l.sourceName)"))
+                if l.hasWordTiming { parts.append(String(localized: "逐字")) }
             }
-        case .searching: parts.append("正在找歌词…")
-        case .notFound: parts.append("没找到可靠的歌词")
-        case .disabled: parts.append("已设为不显示歌词")
+        case .searching: parts.append(String(localized: "正在找歌词…"))
+        case .notFound: parts.append(String(localized: "没找到可靠的歌词"))
+        case .disabled: parts.append(String(localized: "已设为不显示歌词"))
         case .idle: break
         }
         return parts.joined(separator: " · ")
@@ -171,15 +171,15 @@ struct MenuBarPanel: View {
             .frame(maxWidth: .infinity)
             VStack(spacing: 6) {
                 if model.language != "zh" {
-                    toggle("中文译文", "character.bubble", $showTranslation)
+                    toggle(String(localized: "中文译文"), "character.bubble", $showTranslation)
                         .onChange(of: showTranslation) { _, on in if on { model.translateIfNeeded() } }
                 }
-                if model.language == "ja" { toggle("注音", "textformat.size.smaller", $showFurigana) }
-                if model.language == "ja" || model.language == "ko" { toggle(model.language == "ko" ? "韩语罗马音" : "日语罗马音", "character", romajiOn) }
+                if model.language == "ja" { toggle(String(localized: "注音"), "textformat.size.smaller", $showFurigana) }
+                if model.language == "ja" || model.language == "ko" { toggle(model.language == "ko" ? String(localized: "韩语罗马音") : String(localized: "日语罗马音"), "character", romajiOn) }
                 if model.language == "zh" {
-                    toggle("粤拼", "character.phonetic", Binding(get: { model.isCantonese }, set: { model.setCantonese($0) }))
+                    toggle(String(localized: "粤拼"), "character.phonetic", Binding(get: { model.isCantonese }, set: { model.setCantonese($0) }))
                 }
-                toggle("锁定桌面歌词（鼠标穿透）", "lock", $locked)
+                toggle(String(localized: "锁定桌面歌词（鼠标穿透）"), "lock", $locked)
                 offsetRow
             }
         }
@@ -221,21 +221,21 @@ struct MenuBarPanel: View {
 
     private var actions: some View {
         VStack(spacing: 0) {
-            MenuRow(symbol: "macwindow", title: "打开歌词页", trailing: "⌘L") { WindowManager.shared.showLyrics() }
+            MenuRow(symbol: "macwindow", title: String(localized: "打开歌词页"), trailing: "⌘L") { WindowManager.shared.showLyrics() }
                 .keyboardShortcut("l")
-            MenuRow(symbol: "magnifyingglass", title: "歌词搜索",
-                    trailing: model.candidates.isEmpty ? nil : "\(model.candidates.count) 个候选") { WindowManager.shared.showFixLyrics() }
+            MenuRow(symbol: "magnifyingglass", title: String(localized: "歌词搜索"),
+                    trailing: model.candidates.isEmpty ? nil : String(localized: "\(model.candidates.count) 个候选")) { WindowManager.shared.showFixLyrics() }
                 .disabled(model.track == nil)
             if model.lyrics != nil && model.language != "zh" {
                 if model.hasTranslation {
-                    MenuRow(symbol: "character.bubble", title: "管理译文") { WindowManager.shared.showTranslations() }
+                    MenuRow(symbol: "character.bubble", title: String(localized: "管理译文")) { WindowManager.shared.showTranslations() }
                 } else {
-                    MenuRow(symbol: "sparkles", title: "AI 翻译") { showTranslation = true; model.translate(force: true) }
+                    MenuRow(symbol: "sparkles", title: String(localized: "AI 翻译")) { showTranslation = true; model.translate(force: true) }
                         .disabled({ if case .running = model.translationState { return true }; return false }())
                 }
             }
             if let track = model.track, SourceLauncher.canOpen(track) {
-                MenuRow(symbol: "arrow.up.forward.app", title: "回到 \(track.appName)") { SourceLauncher.open(track) }
+                MenuRow(symbol: "arrow.up.forward.app", title: String(localized: "回到 \(track.appName)")) { SourceLauncher.open(track) }
             }
         }
     }

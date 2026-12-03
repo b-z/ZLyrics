@@ -130,7 +130,7 @@ struct FloatingLyricsView: View {
     /// "下一句 · …" under the lyrics on the plate (bilingual style).
     private var nextLine: some View {
         let text = model.lyrics.flatMap { l in model.nextIndex(after: model.currentIndex).map { l.lines[$0].content } }
-        return Text(text.map { "下一句 · \($0)" } ?? " ")
+        return Text(text.map { String(localized: "下一句 · \($0)") } ?? " ")
             .font(.system(size: 14))
             .foregroundStyle(.white.opacity(0.62))
             .lineLimit(1)
@@ -139,8 +139,8 @@ struct FloatingLyricsView: View {
 
     private func statusText(_ track: NowPlayingTrack) -> String {
         switch model.lyricsState {
-        case .searching: return "♪ \(track.title) · 正在找歌词"
-        case .notFound: return "♪ \(track.title) · 没找到可靠的歌词"
+        case .searching: return String(localized: "♪ \(track.title) · 正在找歌词")
+        case .notFound: return String(localized: "♪ \(track.title) · 没找到可靠的歌词")
         default: return "♪ \(track.title)\(track.artist.isEmpty ? "" : " · \(track.artist)")"
         }
     }
@@ -188,9 +188,9 @@ struct FloatingLyricsView: View {
     private var controls: some View {
         HStack(spacing: 18) {
             HStack(spacing: 2) {
-                IconButton(symbol: "backward.fill", label: "上一首") { model.player.previous() }
-                IconButton(symbol: model.player.clock.isPlaying ? "pause.fill" : "play.fill", label: "播放/暂停", size: 18, filled: true) { model.player.playPause() }
-                IconButton(symbol: "forward.fill", label: "下一首") { model.player.next() }
+                IconButton(symbol: "backward.fill", label: String(localized: "上一首")) { model.player.previous() }
+                IconButton(symbol: model.player.clock.isPlaying ? "pause.fill" : "play.fill", label: String(localized: "播放/暂停"), size: 18, filled: true) { model.player.playPause() }
+                IconButton(symbol: "forward.fill", label: String(localized: "下一首")) { model.player.next() }
             }
             HStack(spacing: 0) {
                 Button { model.setOffset(model.offset - 0.1) } label: { Image(systemName: "minus").frame(width: 30, height: 30).contentShape(Rectangle()) }
@@ -218,15 +218,15 @@ struct FloatingLyricsView: View {
                     }
                 }
                 if model.language == "zh" {
-                    PillButton(title: "粤拼", active: model.isCantonese && showJyutping, accent: accent) {
+                    PillButton(title: String(localized: "粤拼"), active: model.isCantonese && showJyutping, accent: accent) {
                         if model.isCantonese && showJyutping { model.setCantonese(false) } else { showJyutping = true; model.setCantonese(true) }
                     }
                 }
-                PillButton(title: model.candidates.isEmpty ? "歌词搜索" : "歌词搜索 · \(model.candidates.count)") {
+                PillButton(title: model.candidates.isEmpty ? String(localized: "歌词搜索") : String(localized: "歌词搜索 · \(model.candidates.count)")) {
                     WindowManager.shared.showFixLyrics()
                 }
-                IconButton(symbol: "macwindow", label: "打开歌词页（大窗口）") { WindowManager.shared.showLyrics() }
-                IconButton(symbol: "lock", label: "锁定：鼠标穿透歌词，在菜单栏解锁") { locked = true; hovering = false }
+                IconButton(symbol: "macwindow", label: String(localized: "打开歌词页（大窗口）")) { WindowManager.shared.showLyrics() }
+                IconButton(symbol: "lock", label: String(localized: "锁定：鼠标穿透歌词，在菜单栏解锁")) { locked = true; hovering = false }
                 Menu {
                     Picker("显示风格", selection: $styleRaw) {
                         ForEach(LyricsStyle.allCases) { Text($0.title).tag($0.rawValue) }
@@ -256,9 +256,9 @@ struct FloatingLyricsView: View {
 
     private var translationTitle: String {
         switch model.translationState {
-        case .running: return "翻译中…"
-        case .failed: return "译文 ⚠︎"
-        case .idle: return "译文"
+        case .running: return String(localized: "翻译中…")
+        case .failed: return String(localized: "译文 ⚠︎")
+        case .idle: return String(localized: "译文")
         }
     }
 }

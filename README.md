@@ -28,6 +28,8 @@
 
 另外还有：歌词搜索（候选打分、预览）、歌词对时、多种文字样式、导入导出备份。
 
+界面有简体中文、English、日本語，默认跟随系统，也可以在「设置 › 外观 › 界面语言」里换。
+
 ## 安装
 
 需要 macOS 15 或更新版本。
@@ -72,6 +74,7 @@ scripts/build.sh Release
 - `scripts/build.sh [Debug|Release]`：生成 Xcode 工程（xcodegen）、编译 mediaremote-adapter、编译并签名
 - `scripts/release.sh`：发版用。构建 Release，用 Developer ID 签名（hardened runtime），交给 Apple 公证并 staple，产物 `build/release/ZLyrics.zip`。第一次用前的准备写在脚本开头
 - 工程文件由 `project.yml` 生成，不入库
+- 界面文字：代码里写中文（SwiftUI 的字面量，或 `String(localized:)`），中文原文就是键；英文、日文在 `Resources/en.lproj`、`Resources/ja.lproj` 的 `Localizable.strings`。构建后跑 `scripts/l10n-check.py` 列出还没翻译的
 - 网站在 `site/`（https://zlyrics.pages.dev ）：`npx wrangler@4 pages deploy site --project-name zlyrics --branch main`
 - 调试（只编进 Debug 版本，`scripts/build.sh` 不带参数即可）：`ZL_DIAG_DEMO=fr|ja|ko|zh|yue` 播放一首编出来的演示歌（README 和网站截图用，不读写真实歌词库），`ZL_DIAG_DEMO_LINE=<n>` 停在第 n 句（从 0 数）；`ZL_DIAG_HOVER=1` 显示悬停时的面板；`ZL_DIAG_MENU=1` 把菜单栏面板放进普通窗口截图；`ZL_DIAG_DIR=<目录>` 每 3 秒把状态和窗口截图写到该目录；`ZL_DIAG_OPEN=1` 启动时打开所有窗口；`ZL_DIAG_PAGE=翻译` 设置窗口先打开某一页；`ZL_DIAG_PROVIDERS=1` 记录每个歌词来源的结果数；`ZL_DIAG_CANTONESE=1` 把当前中文歌临时当粤语显示；`ZL_DIAG_KARAOKE=1` 渲染卡拉 OK 样例；`ZL_DIAG_ESTIMATE=<lrcx>` 记录付费估价；`ZL_DIAG_STYLES=1` 渲染文字样式对比图；`ZL_DIAG_SEARCH="歌名|歌手"` 用指定歌名搜歌词；`ZL_DIAG_TITLE="歌名|歌手|秒"` 测试原名查找；`ZL_DIAG_VERSIONS=1` 重新翻译后切回最早的版本并改一行再改回（会真的调用翻译）
 

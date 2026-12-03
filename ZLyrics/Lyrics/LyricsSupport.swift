@@ -118,13 +118,13 @@ extension Lyrics {
 
     var sourceName: String {
         switch metadata.service {
-        case .netease?: return "网易云音乐"
-        case .qq?: return "QQ 音乐"
-        case .kugou?: return "酷狗"
+        case .netease?: return String(localized: "网易云音乐")
+        case .qq?: return String(localized: "QQ 音乐")
+        case .kugou?: return String(localized: "酷狗")
         case .lrclib?: return "LRCLIB"
-        case .gecimi?: return "歌词迷"
+        case .gecimi?: return String(localized: "歌词迷")
         case .syair?: return "Syair"
-        case nil: return "本地"
+        case nil: return String(localized: "本地")
         }
     }
 }

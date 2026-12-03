@@ -31,7 +31,7 @@ struct LyricsWindowView: View {
         .frame(minWidth: 880, minHeight: 560)
         // The pin sits alone in the window's top-right corner, level with the traffic lights.
         .overlay(alignment: .topTrailing) {
-            IconButton(symbol: onTop ? "pin.fill" : "pin", label: onTop ? "取消固定在最前" : "固定在最前", size: 13, filled: onTop) {
+            IconButton(symbol: onTop ? "pin.fill" : "pin", label: onTop ? String(localized: "取消固定在最前") : String(localized: "固定在最前"), size: 13, filled: onTop) {
                 onTop.toggle()
                 WindowManager.shared.applyLyricsOnTop()
             }
@@ -68,10 +68,10 @@ struct LyricsWindowView: View {
             .shadow(color: .black.opacity(0.45), radius: 30, y: 16)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(model.track == nil ? "没有在播放" : model.displayTitle).font(.system(size: 22, weight: .bold)).lineLimit(2)
+                Text(model.track == nil ? String(localized: "没有在播放") : model.displayTitle).font(.system(size: 22, weight: .bold)).lineLimit(2)
                 Text(model.track?.artist ?? "").font(.system(size: 15)).foregroundStyle(.white.opacity(0.72)).lineLimit(1)
                 if let track = model.track, SourceLauncher.canOpen(track) {
-                    LinkButton(title: "回到 \(track.appName)", symbol: "arrow.up.forward.app") { SourceLauncher.open(track) }
+                    LinkButton(title: String(localized: "回到 \(track.appName)"), symbol: "arrow.up.forward.app") { SourceLauncher.open(track) }
                         .padding(.top, 4)
                     .help("切到正在放这首歌的 app；浏览器会切到对应的标签页")
                 }
@@ -81,7 +81,7 @@ struct LyricsWindowView: View {
             .frame(width: 260)
 
             HStack(spacing: 10) {
-                IconButton(symbol: "backward.fill", label: "上一首", size: 18) { model.player.previous() }
+                IconButton(symbol: "backward.fill", label: String(localized: "上一首"), size: 18) { model.player.previous() }
                 Button { model.player.playPause() } label: {
                     Image(systemName: model.player.clock.isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 20, weight: .semibold))
@@ -91,7 +91,7 @@ struct LyricsWindowView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("播放/暂停")
-                IconButton(symbol: "forward.fill", label: "下一首", size: 18) { model.player.next() }
+                IconButton(symbol: "forward.fill", label: String(localized: "下一首"), size: 18) { model.player.next() }
             }
             .frame(width: 260) // centred under the artwork and progress bar
             Spacer()
@@ -119,7 +119,7 @@ struct LyricsWindowView: View {
                 }
                 HStack(spacing: 4) {
                     if model.lyrics != nil && model.language != "zh" { translationTool }
-                    ToolButton(symbol: "magnifyingglass", title: "歌词搜索") { WindowManager.shared.showFixLyrics() }
+                    ToolButton(symbol: "magnifyingglass", title: String(localized: "歌词搜索")) { WindowManager.shared.showFixLyrics() }
                         .help("换一份歌词，或者手动搜")
                 }
             }
@@ -139,22 +139,22 @@ struct LyricsWindowView: View {
     private var displaySwitches: [DisplaySwitch] {
         var r: [DisplaySwitch] = []
         if model.language != "zh" {
-            r.append(DisplaySwitch(title: "译文", on: showTranslation && model.hasTranslation, help: "显示中文译文") {
+            r.append(DisplaySwitch(title: String(localized: "译文"), on: showTranslation && model.hasTranslation, help: String(localized: "显示中文译文")) {
                 showTranslation.toggle()
                 if showTranslation { model.translateIfNeeded() }
             })
         }
         if model.language == "ja" {
-            r.append(DisplaySwitch(title: "注音", on: showFurigana, help: "汉字上方标假名") { showFurigana.toggle() })
+            r.append(DisplaySwitch(title: String(localized: "注音"), on: showFurigana, help: String(localized: "汉字上方标假名")) { showFurigana.toggle() })
         }
         if model.language == "ja" || model.language == "ko" {
-            r.append(DisplaySwitch(title: "罗马音", on: romajiOn.wrappedValue) {
+            r.append(DisplaySwitch(title: String(localized: "罗马音"), on: romajiOn.wrappedValue) {
                 romajiOn.wrappedValue.toggle()
             })
         }
         if model.language == "zh" {
-            r.append(DisplaySwitch(title: "粤拼", on: model.isCantonese && showJyutping,
-                                   help: "粤语歌：每个字上面显示粤拼。同一歌手的其他歌会自动打开。") {
+            r.append(DisplaySwitch(title: String(localized: "粤拼"), on: model.isCantonese && showJyutping,
+                                   help: String(localized: "粤语歌：每个字上面显示粤拼。同一歌手的其他歌会自动打开。")) {
                 if model.isCantonese && showJyutping { model.setCantonese(false) } else { showJyutping = true; model.setCantonese(true) }
             })
         }
@@ -178,17 +178,17 @@ struct LyricsWindowView: View {
             .help("\(name)翻译中。点这里打开「管理译文」，可以取消。")
             .onTapGesture { WindowManager.shared.showTranslations() }
         case .failed(let message) where !model.hasTranslation:
-            ToolButton(symbol: "exclamationmark.triangle", title: "翻译失败 · 重试") { model.translate(force: true) }
+            ToolButton(symbol: "exclamationmark.triangle", title: String(localized: "翻译失败 · 重试")) { model.translate(force: true) }
                 .help(message)
         default:
             if !model.hasTranslation {
-                ToolButton(symbol: "sparkles", title: "AI 翻译", tint: accent) {
+                ToolButton(symbol: "sparkles", title: String(localized: "AI 翻译"), tint: accent) {
                     showTranslation = true
                     model.translate(force: true)
                 }
                 .help("把这首歌翻译成中文；也可以在「管理译文」里用 ChatGPT 等自己翻译")
             } else {
-                ToolButton(symbol: "character.bubble", title: "管理译文") { WindowManager.shared.showTranslations() }
+                ToolButton(symbol: "character.bubble", title: String(localized: "管理译文")) { WindowManager.shared.showTranslations() }
                     .help("重新翻译、换回旧版本、逐句修改、贴入 ChatGPT 的翻译")
             }
         }
@@ -244,7 +244,7 @@ struct LyricsWindowView: View {
             VStack(spacing: 12) {
                 Text(emptyText).font(.system(size: 18, weight: .medium)).foregroundStyle(.white.opacity(0.7))
                 if model.lyricsState == .notFound || model.lyricsState == .disabled {
-                    PillButton(title: "歌词搜索") { WindowManager.shared.showFixLyrics() }
+                    PillButton(title: String(localized: "歌词搜索")) { WindowManager.shared.showFixLyrics() }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -253,10 +253,10 @@ struct LyricsWindowView: View {
 
     private var emptyText: String {
         switch model.lyricsState {
-        case .idle: return "放一首歌，歌词会出现在这里"
-        case .searching: return "正在找歌词…"
-        case .notFound: return "没找到可靠的歌词"
-        case .disabled: return "这首歌设为不显示歌词"
+        case .idle: return String(localized: "放一首歌，歌词会出现在这里")
+        case .searching: return String(localized: "正在找歌词…")
+        case .notFound: return String(localized: "没找到可靠的歌词")
+        case .disabled: return String(localized: "这首歌设为不显示歌词")
         case .loaded: return ""
         }
     }

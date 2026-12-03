@@ -66,7 +66,7 @@ final class WindowManager {
     }
 
     func showLyrics() {
-        show("lyrics", title: "歌词", size: NSSize(width: 1100, height: 700), resizable: true, darkTitleBar: true) {
+        show("lyrics", title: String(localized: "歌词"), size: NSSize(width: 1100, height: 700), resizable: true, darkTitleBar: true) {
             LyricsWindowView()
         }
         applyLyricsOnTop()
@@ -81,32 +81,32 @@ final class WindowManager {
     }
 
     func showFixLyrics() {
-        show("fix", title: "歌词搜索", size: NSSize(width: 940, height: 620), resizable: false) {
+        show("fix", title: String(localized: "歌词搜索"), size: NSSize(width: 940, height: 620), resizable: false) {
             FixLyricsView()
         }
     }
 
     func showTiming() {
-        show("timing", title: "歌词对时", size: NSSize(width: 440, height: 430), resizable: false) {
+        show("timing", title: String(localized: "歌词对时"), size: NSSize(width: 440, height: 430), resizable: false) {
             TimingView()
         }
     }
 
     func showTranslations() {
-        show("translations", title: "管理译文", size: NSSize(width: 900, height: 600), resizable: true) {
+        show("translations", title: String(localized: "管理译文"), size: NSSize(width: 900, height: 600), resizable: true) {
             TranslationsView()
         }
     }
 
     func showSettings(_ page: SettingsView.Page? = nil) {
         if let page { SettingsRouter.shared.page = page }
-        show("settings", title: "ZLyrics 设置", size: NSSize(width: 760, height: 680), resizable: false) {
+        show("settings", title: String(localized: "ZLyrics 设置"), size: NSSize(width: 760, height: 680), resizable: false) {
             SettingsView()
         }
     }
 
     func showOnboarding() {
-        show("welcome", title: "欢迎使用 ZLyrics", size: NSSize(width: 860, height: 420), resizable: false) {
+        show("welcome", title: String(localized: "欢迎使用 ZLyrics"), size: NSSize(width: 860, height: 420), resizable: false) {
             OnboardingView(close: { [weak self] in self?.windows["welcome"]?.close() })
         }
     }

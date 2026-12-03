@@ -10,23 +10,23 @@ enum DesktopTextStyle: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .outline: return "粗描边"
-        case .glow: return "柔光投影"
-        case .thin: return "细描边 + 柔光"
-        case .glass: return "毛玻璃底"
-        case .subtitle: return "字幕条"
-        case .accentEdge: return "主题色描边"
+        case .outline: return String(localized: "粗描边")
+        case .glow: return String(localized: "柔光投影")
+        case .thin: return String(localized: "细描边 + 柔光")
+        case .glass: return String(localized: "毛玻璃底")
+        case .subtitle: return String(localized: "字幕条")
+        case .accentEdge: return String(localized: "主题色描边")
         }
     }
 
     var note: String {
         switch self {
-        case .outline: return "最清楚，边缘偏黑"
-        case .glow: return "没有描边，白色背景上偏弱"
-        case .thin: return "粗描边和柔光的折中"
-        case .glass: return "文字后面一块模糊底板，在哪都清楚"
-        case .subtitle: return "半透明黑条，像视频字幕"
-        case .accentEdge: return "深色细边加主题色光晕"
+        case .outline: return String(localized: "最清楚，边缘偏黑")
+        case .glow: return String(localized: "没有描边，白色背景上偏弱")
+        case .thin: return String(localized: "粗描边和柔光的折中")
+        case .glass: return String(localized: "文字后面一块模糊底板，在哪都清楚")
+        case .subtitle: return String(localized: "半透明黑条，像视频字幕")
+        case .accentEdge: return String(localized: "深色细边加主题色光晕")
         }
     }
 

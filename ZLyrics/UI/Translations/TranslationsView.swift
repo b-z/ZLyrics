@@ -58,16 +58,16 @@ struct TranslationsView: View {
                 }
             }
             Spacer(minLength: 0)
-            Button(model.translations.current == nil ? "现在不显示译文" : "不显示译文") { model.useTranslation(nil) }
+            Button(model.translations.current == nil ? String(localized: "现在不显示译文") : String(localized: "不显示译文")) { model.useTranslation(nil) }
                 .disabled(model.translations.current == nil)
                 .help("保留所有版本，只是不显示")
         }
     }
 
     private var emptyText: String {
-        if model.lyrics == nil { return "现在没有歌词。" }
-        if model.language == "zh" { return "中文歌不需要翻译。" }
-        return "还没有译文。点上面的「重新翻译」。"
+        if model.lyrics == nil { return String(localized: "现在没有歌词。") }
+        if model.language == "zh" { return String(localized: "中文歌不需要翻译。") }
+        return String(localized: "还没有译文。点上面的「重新翻译」。")
     }
 
     private var retranslateBar: some View {
@@ -158,14 +158,14 @@ struct TranslationsView: View {
 
     private static let dateFormat: DateFormatter = {
         let f = DateFormatter()
-        f.dateFormat = "M月d日 HH:mm"
+        f.setLocalizedDateFormatFromTemplate("MMMd HH:mm")
         return f
     }()
 
     private func detail(_ v: TranslationVersion) -> String {
         var parts = [Self.dateFormat.string(from: v.date), "\(v.pairs.count) 行"]
-        if v.edited { parts.append("改过") }
-        if model.translations.current == v.id { parts.append("使用中") }
+        if v.edited { parts.append(String(localized: "改过")) }
+        if model.translations.current == v.id { parts.append(String(localized: "使用中")) }
         return parts.joined(separator: " · ")
     }
 
@@ -183,7 +183,7 @@ struct TranslationsView: View {
                     Spacer()
                     Button("删除") { model.deleteTranslation(v.id) }
                     Button("复制一份") { selection = model.duplicateTranslation(v.id) }
-                    Button(model.translations.current == v.id ? "使用中" : "使用这个版本") { model.useTranslation(v.id) }
+                    Button(model.translations.current == v.id ? String(localized: "使用中") : String(localized: "使用这个版本")) { model.useTranslation(v.id) }
                         .keyboardShortcut(.defaultAction)
                         .disabled(model.translations.current == v.id)
                 }
@@ -256,7 +256,7 @@ private struct ManualTranslationSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("用 ChatGPT 等自己翻译").font(.system(size: 17, weight: .bold))
-            step(1, "复制 prompt，贴给 ChatGPT、Claude、Gemini 等任意一个") {
+            step(1, String(localized: "复制 prompt，贴给 ChatGPT、Claude、Gemini 等任意一个")) {
                 HStack(spacing: 8) {
                     Button {
                         guard let prompt = model.manualTranslationPrompt() else { return }
@@ -264,7 +264,7 @@ private struct ManualTranslationSheet: View {
                         NSPasteboard.general.setString(prompt, forType: .string)
                         copied = true
                     } label: {
-                        Label(copied ? "已复制" : "复制 prompt", systemImage: copied ? "checkmark" : "doc.on.doc")
+                        Label(copied ? String(localized: "已复制") : String(localized: "复制 prompt"), systemImage: copied ? "checkmark" : "doc.on.doc")
                     }
                     .controlSize(.large)
                     Link("打开 ChatGPT", destination: URL(string: "https://chatgpt.com/")!)
@@ -273,7 +273,7 @@ private struct ManualTranslationSheet: View {
                     Spacer()
                 }
             }
-            step(2, "把它的回答整段贴到下面") {
+            step(2, String(localized: "把它的回答整段贴到下面")) {
                 TextEditor(text: $answer)
                     .font(.system(size: 13))
                     .scrollContentBackground(.hidden)
