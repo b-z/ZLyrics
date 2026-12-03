@@ -37,7 +37,7 @@ codesign --verify --strict --deep --verbose=2 "$APP"
 OUT=build/release
 mkdir -p "$OUT"
 rm -f "$OUT/ZLyrics.zip"
-ditto -c -k --keepParent "$APP" "$OUT/ZLyrics.zip"
+ditto -c -k --norsrc --noextattr --noacl --keepParent "$APP" "$OUT/ZLyrics.zip"
 if [ "$SKIP_NOTARIZE" = 1 ]; then
   echo "已签名（未公证）：$OUT/ZLyrics.zip"
   exit 0
@@ -47,5 +47,5 @@ xcrun notarytool submit "$OUT/ZLyrics.zip" --keychain-profile "$PROFILE" --wait
 xcrun stapler staple "$APP"
 spctl --assess --type execute --verbose=2 "$APP"
 rm -f "$OUT/ZLyrics.zip"
-ditto -c -k --keepParent "$APP" "$OUT/ZLyrics.zip"
+ditto -c -k --norsrc --noextattr --noacl --keepParent "$APP" "$OUT/ZLyrics.zip"
 echo "完成：$OUT/ZLyrics.zip（已公证）"

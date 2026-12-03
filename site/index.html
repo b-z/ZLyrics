@@ -26,7 +26,19 @@
   nav { display: flex; align-items: center; gap: 28px; height: 64px; }
   nav .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; margin-right: auto; }
   nav .brand img { width: 28px; height: 28px; }
-  nav a.link { color: var(--dim); text-decoration: none; font-size: 14px; }
+  nav a.link { color: var(--dim); text-decoration: none; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  nav a.link .ic { width: 15px; height: 15px; flex: none; }
+  nav a.link[href="#sponsor"] .ic { color: var(--pink); }
+  dialog.thanks { border: 1px solid var(--line); border-radius: 20px; padding: 28px 28px 22px; max-width: 420px; width: calc(100% - 40px);
+                  background: #1d1924; color: var(--text); box-shadow: 0 30px 80px rgba(0,0,0,.6); text-align: center; }
+  dialog.thanks::backdrop { background: rgba(8,6,12,.6); backdrop-filter: blur(4px); }
+  dialog.thanks h3 { margin: 0 0 6px; font-size: 20px; }
+  dialog.thanks p { margin: 0 0 18px; color: var(--dim); font-size: 15px; line-height: 1.6; }
+  dialog.thanks .opts { display: flex; gap: 16px; align-items: center; justify-content: center; }
+  dialog.thanks .qr { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); }
+  dialog.thanks .qr img { width: 120px; height: 120px; border-radius: 10px; }
+  dialog.thanks .close { margin-top: 18px; background: none; border: 0; color: var(--dim); font: inherit; font-size: 14px; cursor: pointer; }
+  dialog.thanks .close:hover { color: var(--text); }
   nav a.link:hover { color: var(--text); }
 
   .hero { text-align: center; padding: 72px 0 40px;
@@ -149,10 +161,10 @@
 <div class="wrap">
   <nav>
     <a class="brand" href="#"><img src="img/icon.png" alt="">ZLyrics</a>
-    <a class="link opt" href="#features">功能</a>
-    <a class="link opt" href="#install">安装</a>
-    <a class="link" href="#sponsor">赞助</a>
-    <a class="link" href="https://github.com/b-z/ZLyrics">GitHub</a>
+    <a class="link opt" href="#features"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></svg>功能</a>
+    <a class="link opt" href="#install"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>安装</a>
+    <a class="link" href="#sponsor"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.5.8-1.3 2.3-2.5 4.4-2.5 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg>赞助</a>
+    <a class="link" href="https://github.com/b-z/ZLyrics"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub</a>
   </nav>
 </div>
 
@@ -162,11 +174,11 @@
     <h1>桌面上的歌词，<span>随歌而动</span></h1>
     <p class="lead">免费、开源的 Mac 桌面歌词软件。不管用什么播放器，都能检索、匹配对应的歌词。外语歌还能配上中文翻译。</p>
     <div class="buttons">
-      <a class="btn primary" href="https://github.com/b-z/ZLyrics/releases/latest/download/ZLyrics.zip">
+      <a class="btn primary dl" href="https://github.com/b-z/ZLyrics/releases/latest/download/ZLyrics.zip">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
         下载 ZLyrics
       </a>
-      <a class="btn ghost" href="https://github.com/b-z/ZLyrics">GitHub</a>
+      <a class="btn ghost" href="https://github.com/b-z/ZLyrics"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub</a>
     </div>
     <div class="meta">1.0.4 · macOS 15+ · Apple 芯片 / Intel</div>
     <div class="shot"><img src="img/desktop.jpg" alt="歌词和中文翻译浮在桌面窗口上方"></div>
@@ -245,7 +257,7 @@
   <div class="wrap">
     <h2>安装</h2>
     <ol class="steps">
-      <li><a href="https://github.com/b-z/ZLyrics/releases/latest/download/ZLyrics.zip">下载</a>、解压，拖进「应用程序」。</li>
+      <li><a class="dl" href="https://github.com/b-z/ZLyrics/releases/latest/download/ZLyrics.zip">下载</a>、解压，拖进「应用程序」。</li>
       <li>打开 ZLyrics，菜单栏会出现它的图标，按引导完成设置。</li>
     </ol>
   </div>
@@ -275,5 +287,26 @@
     <p>致谢 <a href="https://github.com/b-z/LyricsKit">LyricsKit</a> · <a href="https://github.com/ddddxxx/LyricsX">LyricsX</a> · <a href="https://github.com/ungive/mediaremote-adapter">mediaremote-adapter</a> · <a href="https://github.com/rime/rime-cantonese">rime-cantonese</a></p>
   </div>
 </footer>
+<dialog class="thanks" id="thanks" aria-labelledby="thanks-title">
+  <h3 id="thanks-title">下载开始了</h3>
+  <p>解压后把 ZLyrics 拖进「应用程序」就能用。<br>觉得好用的话，可以请我喝杯咖啡。</p>
+  <div class="opts">
+    <a class="btn pink" href="https://github.com/sponsors/b-z" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.5.8-1.3 2.3-2.5 4.4-2.5 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg>GitHub Sponsors</a>
+    <div class="qr"><img src="img/wechat-reward.jpg" alt="微信赞赏码">微信赞赏</div>
+  </div>
+  <button class="close" type="button">以后再说</button>
+</dialog>
+<script>
+  // The download starts as usual; the thank-you box opens on top a moment later.
+  const thanks = document.getElementById('thanks');
+  document.querySelectorAll('a.dl').forEach(a => a.addEventListener('click', () => {
+    setTimeout(() => { if (!thanks.open) thanks.showModal(); }, 400);
+  }));
+  thanks.querySelector('.close').addEventListener('click', () => thanks.close());
+  thanks.addEventListener('click', e => {   // a click on the dimmed backdrop closes it
+    const r = thanks.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) thanks.close();
+  });
+</script>
 </body>
 </html>
