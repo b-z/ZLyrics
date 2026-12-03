@@ -149,7 +149,7 @@ struct MenuBarPanel: View {
             WindowManager.shared.showFixLyrics()
         } label: {
             HStack {
-                Text(model.lyricsState == .notFound ? "没找到歌词？挑一份" : "歌词不对？换一份")
+                Text(model.lyricsState == .notFound ? "没找到歌词？歌词搜索" : "歌词不对？歌词搜索")
                 Spacer()
                 Text(model.candidates.isEmpty ? "›" : "\(model.candidates.count) 个候选 ›").foregroundStyle(.secondary)
             }

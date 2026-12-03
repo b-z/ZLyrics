@@ -51,6 +51,7 @@ private struct AppearanceSettings: View {
     @AppStorage(PrefKey.showDockIcon) private var showDockIcon = true
     @AppStorage(PrefKey.showJyutping) private var showJyutping = true
     @AppStorage(PrefKey.highlight) private var highlightRaw = HighlightMode.karaoke.rawValue
+    @AppStorage(PrefKey.lyricsBackdrop) private var backdrop = false
 
     var body: some View {
         Section {
@@ -66,6 +67,11 @@ private struct AppearanceSettings: View {
             .pickerStyle(.radioGroup)
         } header: {
             Text("高亮")
+        }
+        Section {
+            Toggle("桌面歌词背后加半透明深色底", isOn: $backdrop)
+        } footer: {
+            Text("文字已有深色描边；常在白色窗口上看歌词时再打开。").font(.caption).foregroundStyle(.secondary)
         }
         Section {
             Toggle("粤语歌显示粤拼", isOn: $showJyutping)

@@ -22,6 +22,8 @@ struct LyricLineText: View {
     var accent: Color
     var base: Color = .white
     var ruby: RubyKind? = nil
+    /// Overrides the user's highlight setting (diagnostic samples).
+    var mode: HighlightMode? = nil
     @AppStorage(PrefKey.highlight) private var highlightRaw = HighlightMode.karaoke.rawValue
 
     private var segments: [(text: String, ruby: String?)] {
@@ -36,45 +38,68 @@ struct LyricLineText: View {
         let segments = self.segments
         let lead = leadingSpaces
         if segments.count == 1 && segments[0].1 == nil {
-            colored(String(line.content.dropFirst(lead)), from: lead)
+            colored(String(line.content.dropFirst(lead)), from: lead, wraps: true)
                 .font(.system(size: size, weight: weight))
-        } else {
-            if ruby == .jyutping {
-                // Romanisation is wider than its character: give each character the room it needs.
-                HStack(alignment: .lastTextBaseline, spacing: size * 0.08) {
-                    ForEach(Array(segmentStarts(segments).enumerated()), id: \.offset) { _, item in
-                        VStack(spacing: size * 0.04) {
-                            Text(item.ruby ?? " ")
-                                .font(.system(size: size * 0.36, weight: .medium))
-                                .foregroundStyle(base.opacity(item.ruby == nil ? 0 : 0.85))
-                            colored(item.text, from: item.start)
-                                .font(.system(size: size, weight: weight))
-                        }
-                        .fixedSize()
-                    }
-                }
-            } else {
-                // Furigana sits above its base without widening it (it may overhang the neighbours),
-                // so the line keeps its normal spacing.
-                HStack(alignment: .lastTextBaseline, spacing: 0) {
-                    ForEach(Array(segmentStarts(segments).enumerated()), id: \.offset) { _, item in
-                        colored(item.text, from: item.start)
+        } else if ruby == .jyutping {
+            // Romanisation is wider than its character: give each character the room it needs.
+            // Rows wrap when the line is wider than the space offered (the lyrics page).
+            FlowLayout(spacing: size * 0.08, rowSpacing: size * 0.25) {
+                ForEach(Array(pieces(segments).enumerated()), id: \.offset) { _, item in
+                    VStack(spacing: size * 0.04) {
+                        Text(item.ruby ?? " ")
+                            .font(.system(size: size * 0.36, weight: .medium))
+                            .foregroundStyle(base.opacity(item.ruby == nil ? 0 : 0.85))
+                        colored(item.text, from: item.start, wraps: false)
                             .font(.system(size: size, weight: weight))
-                            .fixedSize()
-                            .overlay(alignment: .top) {
-                                if let ruby = item.ruby {
-                                    Text(ruby)
-                                        .font(.system(size: size * 0.42, weight: .medium))
-                                        .foregroundStyle(base.opacity(0.85))
-                                        .fixedSize()
-                                        .offset(y: -size * 0.5)
-                                }
-                            }
                     }
+                    .fixedSize()
                 }
-                .padding(.top, size * 0.42)
             }
+        } else {
+            // Furigana sits above its base without widening it (it may overhang the neighbours),
+            // so the line keeps its normal spacing.
+            FlowLayout(spacing: 0, rowSpacing: size * 0.42) {
+                ForEach(Array(pieces(segments).enumerated()), id: \.offset) { _, item in
+                    colored(item.text, from: item.start, wraps: false)
+                        .font(.system(size: size, weight: weight))
+                        .fixedSize()
+                        .overlay(alignment: .top) {
+                            if let ruby = item.ruby {
+                                Text(ruby)
+                                    .font(.system(size: size * 0.42, weight: .medium))
+                                    .foregroundStyle(base.opacity(0.85))
+                                    .fixedSize()
+                                    .offset(y: -size * 0.5)
+                            }
+                        }
+                }
+            }
+            .padding(.top, size * 0.42)
         }
+    }
+
+    /// Segments cut into the pieces a wrapped line may break between: a word with its reading
+    /// stays whole, plain text breaks after each East Asian character or Latin word.
+    private func pieces(_ segments: [(text: String, ruby: String?)]) -> [(text: String, ruby: String?, start: Int)] {
+        var result: [(text: String, ruby: String?, start: Int)] = []
+        for seg in segmentStarts(segments) {
+            if seg.ruby != nil { result.append(seg); continue }
+            var piece = ""
+            var pieceStart = seg.start
+            var offset = seg.start
+            for c in seg.text {
+                let breaksAfter = !(c.isASCII && (c.isLetter || c.isNumber || c.isPunctuation))
+                piece.append(c)
+                offset += 1
+                if breaksAfter {
+                    result.append((piece, nil, pieceStart))
+                    piece = ""
+                    pieceStart = offset
+                }
+            }
+            if !piece.isEmpty { result.append((piece, nil, pieceStart)) }
+        }
+        return result
     }
 
     private var leadingSpaces: Int {
@@ -101,11 +126,12 @@ struct LyricLineText: View {
 
     /// `text` begins at character `start` of the line. Base colour underneath, the accent colour
     /// on top clipped to the sung width, so the fill can stop partway through a character.
+    /// `wraps`: the text may break into several rows, so the fill follows each row.
     @ViewBuilder
-    private func colored(_ text: String, from start: Int) -> some View {
+    private func colored(_ text: String, from start: Int, wraps: Bool) -> some View {
         let plain = Text(text).foregroundColor(base)
         if let sung {
-            if HighlightMode(rawValue: highlightRaw) == .line {
+            if (mode ?? HighlightMode(rawValue: highlightRaw)) == .line {
                 Text(text).foregroundColor(accent)
             } else {
                 let local = sung - Double(start)
@@ -113,6 +139,15 @@ struct LyricLineText: View {
                     plain
                 } else if local >= Double(text.count) {
                     Text(text).foregroundColor(accent)
+                } else if wraps {
+                    plain.overlay {
+                        Text(text).foregroundColor(accent)
+                            .mask {
+                                GeometryReader { geo in
+                                    KaraokeMask(rows: TextWidths.rowFills(text, characters: local, width: geo.size.width, size: size, weight: weight))
+                                }
+                            }
+                    }
                 } else {
                     plain.overlay(alignment: .leading) {
                         Text(text).foregroundColor(accent)
@@ -126,6 +161,68 @@ struct LyricLineText: View {
         } else {
             plain
         }
+    }
+}
+
+/// Fills each row of wrapped text up to its sung width (rows split the height evenly).
+private struct KaraokeMask: View {
+    let rows: [CGFloat]
+
+    var body: some View {
+        GeometryReader { geo in
+            let h = geo.size.height / CGFloat(max(rows.count, 1))
+            Path { p in
+                for (i, w) in rows.enumerated() where w > 0 {
+                    p.addRect(CGRect(x: 0, y: CGFloat(i) * h, width: w, height: h))
+                }
+            }
+        }
+    }
+}
+
+/// Lays children left to right and starts a new row when the next one would not fit.
+/// Offered no width (the desktop lyrics), it keeps one row.
+struct FlowLayout: Layout {
+    var spacing: CGFloat
+    var rowSpacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(width: proposal.width, subviews: subviews)
+        let width = rows.map(\.width).max() ?? 0
+        let height = rows.map(\.height).reduce(0, +) + rowSpacing * CGFloat(max(rows.count - 1, 0))
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(width: bounds.width, subviews: subviews) {
+            var x = bounds.minX
+            for i in row.items {
+                let size = subviews[i].sizeThatFits(.unspecified)
+                // Bottom-align so mixed heights share a baseline-ish line.
+                subviews[i].place(at: CGPoint(x: x, y: y + row.height - size.height), proposal: .unspecified)
+                x += size.width + spacing
+            }
+            y += row.height + rowSpacing
+        }
+    }
+
+    private func arrange(width: CGFloat?, subviews: Subviews) -> [(items: [Int], width: CGFloat, height: CGFloat)] {
+        let limit = (width ?? .infinity).isFinite ? width! : .infinity
+        var rows: [(items: [Int], width: CGFloat, height: CGFloat)] = []
+        var current: (items: [Int], width: CGFloat, height: CGFloat) = ([], 0, 0)
+        for i in subviews.indices {
+            let size = subviews[i].sizeThatFits(.unspecified)
+            let needed = current.items.isEmpty ? size.width : current.width + spacing + size.width
+            if !current.items.isEmpty && needed > limit + 0.5 {
+                rows.append(current)
+                current = ([i], size.width, size.height)
+            } else {
+                current = (current.items + [i], needed, max(current.height, size.height))
+            }
+        }
+        if !current.items.isEmpty { rows.append(current) }
+        return rows
     }
 }
 
@@ -143,6 +240,52 @@ enum TextWidths {
         let fraction = CGFloat(characters - Double(whole))
         return edges[whole] + (edges[whole + 1] - edges[whole]) * fraction
     }
+
+    /// For text wrapped to `width`: how far the fill reaches in each row after `characters` are sung.
+    static func rowFills(_ text: String, characters: Double, width: CGFloat, size: CGFloat, weight: Font.Weight) -> [CGFloat] {
+        guard width > 0 else { return [] }
+        let key = "\(size)|\(weight)|\(width)|\(text)"
+        let rows: [(start: Int, edges: [CGFloat])]
+        if let hit = rowCache[key] {
+            rows = hit
+        } else {
+            let font = NSFont.systemFont(ofSize: size, weight: nsWeight(weight))
+            let attributed = NSAttributedString(string: text, attributes: [.font: font])
+            let setter = CTFramesetterCreateWithAttributedString(attributed)
+            let frame = CTFramesetterCreateFrame(setter, CFRange(location: 0, length: 0),
+                                                 CGPath(rect: CGRect(x: 0, y: 0, width: width + 1, height: 100_000), transform: nil), nil)
+            let ns = text as NSString
+            // UTF-16 offset of each character start, to map row ranges back to characters.
+            var starts: [Int] = []
+            var u = 0
+            for ch in text { starts.append(u); u += String(ch).utf16.count }
+            var built: [(Int, [CGFloat])] = []
+            for case let line as CTLine in (CTFrameGetLines(frame) as NSArray) {
+                let range = CTLineGetStringRange(line)
+                let first = starts.firstIndex { $0 >= range.location } ?? starts.count
+                let last = starts.lastIndex { $0 < range.location + range.length }.map { $0 + 1 } ?? first
+                var edges: [CGFloat] = [0]
+                for k in first..<max(first, last) {
+                    let end = k + 1 < starts.count ? starts[k + 1] : ns.length
+                    edges.append(CTLineGetOffsetForStringIndex(line, end, nil))
+                }
+                built.append((first, edges))
+            }
+            rows = built.map { (start: $0.0, edges: $0.1) }
+            if rowCache.count > 200 { rowCache.removeAll() }
+            rowCache[key] = rows
+        }
+        return rows.map { row in
+            let local = characters - Double(row.start)
+            let count = row.edges.count - 1
+            if local <= 0 { return 0 }
+            if local >= Double(count) { return width + 2 }
+            let whole = Int(local)
+            return row.edges[whole] + (row.edges[whole + 1] - row.edges[whole]) * CGFloat(local - Double(whole))
+        }
+    }
+
+    private static var rowCache: [String: [(start: Int, edges: [CGFloat])]] = [:]
 
     /// Edge positions: 0, width of 1 character, of 2 characters, …, of the whole string.
     private static func cumulative(_ text: String, size: CGFloat, weight: Font.Weight) -> [CGFloat] {

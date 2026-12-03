@@ -10,6 +10,8 @@ struct PanelDrag {
     var ended: () -> Void
     /// The content's natural size; the panel follows it.
     var resized: (CGSize) -> Void
+    /// Where the lyrics text itself is, in the content's coordinates (top-left origin).
+    var lyricsMoved: (CGRect) -> Void
 }
 
 /// Whether the mouse is over the lyrics. The controller tracks it (the window ignores the mouse
@@ -75,6 +77,9 @@ final class FloatingPanelController: NSObject {
                              resized: { [weak self] size in
                                  // Outside the current layout pass, or AppKit recurses.
                                  DispatchQueue.main.async { self?.contentSize = size }
+                             },
+                             lyricsMoved: { [weak self] rect in
+                                 DispatchQueue.main.async { self?.lyricsFrame = rect }
                              })
         let host = NSHostingView(rootView: FloatingLyricsView(drag: drag, hover: hover).environmentObject(model))
         host.sizingOptions = []
@@ -149,18 +154,34 @@ final class FloatingPanelController: NSObject {
         }
     }
 
-    /// Where the lyrics (or the hover plate) are on screen.
-    private var lyricsRect: NSRect {
+    /// The lyrics text in the hosting view (top-left origin); the plate is larger.
+    private var lyricsFrame: CGRect?
+    /// The plate stays up a moment after the mouse leaves; it still catches the mouse till then.
+    private var plateUntil = Date.distantPast
+
+    /// Where the hover plate (controls included) is on screen.
+    private var plateRect: NSRect {
         NSRect(x: anchor.x - contentSize.width / 2 + 30, y: anchor.y,
                width: max(0, contentSize.width - 60), height: max(0, contentSize.height - 60))
     }
 
-    /// Catch the mouse only over the lyrics; let it through to the windows below elsewhere.
+    /// Where the lyrics text is on screen.
+    private var textRect: NSRect {
+        guard let r = lyricsFrame else { return plateRect }
+        let f = panel.frame
+        return NSRect(x: f.minX + r.minX, y: f.maxY - r.maxY, width: r.width, height: r.height)
+    }
+
+    /// Catch the mouse only over the lyrics (over the whole plate while it shows); let it through
+    /// to the windows below elsewhere.
     private func updateMousePassThrough() {
-        let inside = panel.isVisible && lyricsRect.insetBy(dx: -4, dy: -4).contains(NSEvent.mouseLocation)
+        let plateUp = hover.inside || Date() < plateUntil
+        let target = plateUp ? plateRect : textRect
+        let inside = panel.isVisible && target.insetBy(dx: -4, dy: -4).contains(NSEvent.mouseLocation)
+        if hover.inside && !inside && !dragging { plateUntil = Date().addingTimeInterval(1.2) }
         let ignore = Prefs.locked || (!dragging && !inside)
         if panel.ignoresMouseEvents != ignore { panel.ignoresMouseEvents = ignore }
-        let hovering = !Prefs.locked && (inside || dragging)
+        let hovering = !Prefs.locked && (inside || dragging || ProcessInfo.processInfo.environment["ZL_DIAG_HOVER"] == "1")
         if hover.inside != hovering { hover.inside = hovering }
     }
 

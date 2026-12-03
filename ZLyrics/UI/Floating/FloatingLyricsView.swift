@@ -17,6 +17,7 @@ struct FloatingLyricsView: View {
     @AppStorage(PrefKey.locked) private var locked = false
     @AppStorage(PrefKey.fontSize) private var fontSize = 34.0
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
+    @AppStorage(PrefKey.lyricsBackdrop) private var backdrop = false
 
     @State private var hovering = false
     @State private var hideTask: Task<Void, Never>?
@@ -26,22 +27,39 @@ struct FloatingLyricsView: View {
     private var expanded: Bool { hovering && !locked }
 
     var body: some View {
+        // The controls always take their space (invisible at rest), so the lyrics stay exactly
+        // where they are when the plate appears around them.
         VStack(spacing: 0) {
-            if expanded { progressBar.padding(.bottom, 10) }
+            progressBar.padding(.bottom, 10)
+                .opacity(expanded ? 1 : 0)
+                .allowsHitTesting(expanded)
             TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !model.player.clock.isPlaying)) { context in
                 lyricsBlock(position: model.position(at: context.date))
             }
-            if expanded { controls.padding(.top, 14) }
-        }
-        .padding(.horizontal, expanded ? 28 : 16)
-        .padding(.vertical, expanded ? 16 : 8)
-        .background {
-            if expanded {
-                RoundedRectangle(cornerRadius: 22)
-                    .fill(Color(red: 0.11, green: 0.125, blue: 0.16).opacity(0.82))
-                    .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.12)))
-                    .shadow(color: .black.opacity(0.4), radius: 24, y: 12)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            .background {
+                if backdrop {
+                    RoundedRectangle(cornerRadius: 14)
+                        .fill(.black.opacity(expanded ? 0 : 0.38))
+                }
             }
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { drag.lyricsMoved($0) }
+            VStack(spacing: 0) {
+                if style == .bilingual { nextLine.padding(.top, 4) }
+                controls.padding(.top, 12)
+            }
+            .opacity(expanded ? 1 : 0)
+            .allowsHitTesting(expanded)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background {
+            RoundedRectangle(cornerRadius: 22)
+                .fill(Color(red: 0.11, green: 0.125, blue: 0.16).opacity(0.82))
+                .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.12)))
+                .shadow(color: .black.opacity(0.4), radius: 24, y: 12)
+                .opacity(expanded ? 1 : 0)
         }
         .padding(30) // room for the shadow
         .fixedSize()
@@ -80,12 +98,6 @@ struct FloatingLyricsView: View {
                 VStack(spacing: 8) {
                     main(lyrics.lines[index], sung: sung, ruby: model.ruby(furigana: false, jyutping: showJyutping))
                     if let translation { sub(translation) }
-                    if expanded, let n = model.nextIndex(after: index) {
-                        Text("下一句 · \(lyrics.lines[n].content)")
-                            .font(.system(size: 14))
-                            .foregroundStyle(.white.opacity(0.62))
-                            .padding(.top, 2)
-                    }
                 }
             case .learn:
                 VStack(spacing: 6) {
@@ -111,6 +123,15 @@ struct FloatingLyricsView: View {
         }
     }
 
+    /// "下一句 · …" under the lyrics on the plate (bilingual style).
+    private var nextLine: some View {
+        let text = model.lyrics.flatMap { l in model.nextIndex(after: model.currentIndex).map { l.lines[$0].content } }
+        return Text(text.map { "下一句 · \($0)" } ?? " ")
+            .font(.system(size: 14))
+            .foregroundStyle(.white.opacity(0.62))
+            .lineLimit(1)
+    }
+
     private func statusText(_ track: NowPlayingTrack) -> String {
         switch model.lyricsState {
         case .searching: return "♪ \(track.title) · 正在找歌词"
@@ -126,15 +147,15 @@ struct FloatingLyricsView: View {
 
     private func sub(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: fontSize * 0.52))
-            .foregroundStyle(.white.opacity(0.88))
+            .font(.system(size: fontSize * 0.52, weight: .medium))
+            .foregroundStyle(.white.opacity(0.95))
             .shadowed()
     }
 
     private func side(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: fontSize * 0.6))
-            .foregroundStyle(.white.opacity(0.55))
+            .font(.system(size: fontSize * 0.6, weight: .medium))
+            .foregroundStyle(.white.opacity(0.7))
             .shadowed()
     }
 
@@ -180,7 +201,7 @@ struct FloatingLyricsView: View {
                         if model.isCantonese && showJyutping { model.setCantonese(false) } else { showJyutping = true; model.setCantonese(true) }
                     }
                 }
-                PillButton(title: model.candidates.isEmpty ? "换一份" : "换一份 · \(model.candidates.count)") {
+                PillButton(title: model.candidates.isEmpty ? "歌词搜索" : "歌词搜索 · \(model.candidates.count)") {
                     WindowManager.shared.showFixLyrics()
                 }
                 IconButton(symbol: "lock", label: "锁定：鼠标穿透歌词，在菜单栏解锁") { locked = true; hovering = false }
@@ -214,8 +235,15 @@ struct FloatingLyricsView: View {
     }
 }
 
-private extension View {
+extension View {
+    /// A thin dark edge plus a soft shadow, so white text reads on white windows too.
+    /// Composited first: otherwise every layer (the karaoke fill over the base text) casts its
+    /// own shadow and they stack.
     func shadowed() -> some View {
-        shadow(color: .black.opacity(0.55), radius: 7, y: 1)
+        compositingGroup()
+            .shadow(color: .black, radius: 0.6)
+            .shadow(color: .black.opacity(0.9), radius: 0.9)
+            .shadow(color: .black.opacity(0.75), radius: 1.6)
+            .shadow(color: .black.opacity(0.35), radius: 6, y: 1)
     }
 }

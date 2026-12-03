@@ -20,8 +20,14 @@ enum Diagnostics {
             WindowManager.shared.showSettings()
             WindowManager.shared.showTranslations()
         }
-        if ProcessInfo.processInfo.environment["ZL_DIAG_SEARCH"] == "1" {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { MainActor.assumeIsolated { AppModel.shared.searchCandidates() } }
+        if let search = ProcessInfo.processInfo.environment["ZL_DIAG_SEARCH"] {
+            // "1": search for the playing track; "歌名|歌手": search those words.
+            let p = search.split(separator: "|").map(String.init)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                MainActor.assumeIsolated {
+                    if p.count == 2 { AppModel.shared.searchCandidates(title: p[0], artist: p[1]) } else { AppModel.shared.searchCandidates() }
+                }
+            }
         }
         if ProcessInfo.processInfo.environment["ZL_DIAG_PROVIDERS"] == "1" { probeProviders() }
         if ProcessInfo.processInfo.environment["ZL_DIAG_CANTONESE"] == "1" {
@@ -50,6 +56,7 @@ enum Diagnostics {
             }
         }
         if ProcessInfo.processInfo.environment["ZL_DIAG_KARAOKE"] == "1" { renderKaraokeSamples(to: url) }
+        if ProcessInfo.processInfo.environment["ZL_DIAG_STYLES"] == "1" { StyleSheet.render(to: url) }
         if let spec = ProcessInfo.processInfo.environment["ZL_DIAG_TITLE"] {
             // "title|artist|seconds;title|artist|seconds": logs what TitleLookup recovers.
             Task {
@@ -78,9 +85,21 @@ enum Diagnostics {
     /// Renders a sample line at a few fractional progress values (karaoke fill check).
     private static func renderKaraokeSamples(to dir: URL) {
         let line = LyricsLine(content: "Take me to your heart 带我走进你心里", position: 0)
+        let long = LyricsLine(content: "Take me to your heart, take me to your soul, give me your hand before I'm old", position: 0)
+        var ja = LyricsLine(content: "夢が大きすぎて寝た子を起こす子守唄を今夜も歌っている", position: 0)
+        ja.attachments.furigana = nil
+        let accent = Color(hex: "#F2B66D")
         let view = VStack(alignment: .leading, spacing: 12) {
             ForEach([2.3, 5.5, 8.8, 23.4, 25.7], id: \.self) { sung in
-                LyricLineText(line: line, sung: sung, size: 34, accent: Color(hex: "#F2B66D"))
+                LyricLineText(line: line, sung: sung, size: 34, accent: accent, mode: .karaoke)
+            }
+            // Wrapped (lyrics page): fill follows each row.
+            LyricLineText(line: long, sung: 52.5, size: 34, weight: .bold, accent: accent, mode: .karaoke).frame(width: 520, alignment: .leading)
+            LyricLineText(line: ja, sung: 16.5, size: 34, weight: .bold, accent: accent, ruby: .furigana, mode: .karaoke).frame(width: 520, alignment: .leading)
+            // Desktop text style on white and on a busy light background.
+            HStack(spacing: 0) {
+                LyricLineText(line: line, sung: 8.8, size: 34, accent: accent, mode: .karaoke).shadowed().padding(16).background(.white)
+                LyricLineText(line: line, sung: 8.8, size: 34, accent: accent, mode: .karaoke).shadowed().padding(16).background(Color(white: 0.85))
             }
         }
         .padding(20)
@@ -140,3 +159,165 @@ enum Diagnostics {
         }
     }
 }
+
+/// Design sheet for the desktop lyrics text style: every option over several backgrounds.
+@MainActor
+private enum StyleSheet {
+    static let accent = Color(hex: UserDefaults.standard.string(forKey: PrefKey.accent) ?? "#8FD3C8")
+    static let cell = CGSize(width: 500, height: 132)
+    static let line = LyricsLine(content: "夢が大きすぎて 眠れない夜", position: 0)
+
+    static let options: [(name: String, note: String)] = [
+        ("A 现在：粗描边", "最清楚，但边缘发黑、显脏"),
+        ("B 柔光投影", "无描边，大范围柔和暗光；白底上偏弱"),
+        ("C 细描边 + 柔光", "半透明细边勾轮廓，柔光托底；A 与 B 的折中"),
+        ("D 毛玻璃底", "跟随文字的模糊底板，像系统通知"),
+        ("E 字幕条", "半透明黑色圆角条，最稳，像视频字幕"),
+        ("F 主题色描边", "白字 + 主题色深色细边，偏装饰"),
+    ]
+
+    static let backgrounds = ["白色文档", "浅灰界面", "深色编辑器", "明亮天空", "海岸照片"]
+
+    static func render(to dir: URL) {
+        let sheet = VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) {
+                Color.clear.frame(width: 190, height: 34)
+                ForEach(backgrounds, id: \.self) { Text($0).font(.system(size: 15, weight: .semibold)).frame(width: cell.width, height: 34) }
+            }
+            ForEach(Array(options.enumerated()), id: \.offset) { i, option in
+                HStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(option.name).font(.system(size: 15, weight: .bold))
+                        Text(option.note).font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(width: 190, alignment: .leading)
+                    ForEach(backgrounds.indices, id: \.self) { b in
+                        sample(option: i, background: b)
+                    }
+                }
+            }
+        }
+        .padding(16)
+        .background(Color(white: 0.96))
+        .environment(\.colorScheme, .light)
+        let renderer = ImageRenderer(content: sheet)
+        renderer.scale = 2
+        if let image = renderer.nsImage, let tiff = image.tiffRepresentation,
+           let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+            try? png.write(to: dir.appendingPathComponent("styles.png"))
+        }
+    }
+
+    private static func sample(option: Int, background: Int) -> some View {
+        ZStack {
+            backdrop(background)
+            lyrics(option: option, background: background)
+        }
+        .frame(width: cell.width, height: cell.height)
+        .clipped()
+        .overlay(Rectangle().stroke(Color.black.opacity(0.08)))
+    }
+
+    @ViewBuilder
+    private static func lyrics(option: Int, background: Int) -> some View {
+        let main = LyricLineText(line: line, sung: 6.4, size: 30, accent: accent, mode: .karaoke)
+        let sub = Text("梦想太过宏大，夜里睡不着").font(.system(size: 16, weight: .medium)).foregroundStyle(.white.opacity(0.95))
+        let text = VStack(spacing: 6) { main; sub }
+        switch option {
+        case 0:
+            text.shadowed()
+        case 1:
+            text.compositingGroup()
+                .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
+                .shadow(color: .black.opacity(0.55), radius: 12)
+                .shadow(color: .black.opacity(0.3), radius: 24)
+        case 2:
+            text.compositingGroup()
+                .shadow(color: .black.opacity(0.55), radius: 0.5)
+                .shadow(color: .black.opacity(0.35), radius: 1)
+                .shadow(color: .black.opacity(0.4), radius: 9, y: 1)
+        case 3:
+            let plate = text.padding(.horizontal, 18).padding(.vertical, 10).hidden()
+                .background(RoundedRectangle(cornerRadius: 16))
+            ZStack {
+                backdrop(background).frame(width: cell.width, height: cell.height).blur(radius: 14).mask(plate)
+                text.padding(.horizontal, 18).padding(.vertical, 10).hidden()
+                    .background(Color(red: 0.08, green: 0.09, blue: 0.12).opacity(0.32), in: RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.2), lineWidth: 0.8))
+                text.compositingGroup().shadow(color: .black.opacity(0.3), radius: 2, y: 1)
+            }
+        case 4:
+            text
+                .padding(.horizontal, 16).padding(.vertical, 8)
+                .background(.black.opacity(0.58), in: RoundedRectangle(cornerRadius: 10))
+        default:
+            let edge = Color(red: 0.05, green: 0.22, blue: 0.24)
+            text.compositingGroup()
+                .shadow(color: edge, radius: 0.6)
+                .shadow(color: edge.opacity(0.9), radius: 1.2)
+                .shadow(color: accent.opacity(0.45), radius: 10)
+        }
+    }
+
+    @ViewBuilder
+    private static func backdrop(_ i: Int) -> some View {
+        switch i {
+        case 0:
+            ZStack(alignment: .topLeading) {
+                Color.white
+                VStack(alignment: .leading, spacing: 9) {
+                    ForEach(0..<9, id: \.self) { k in
+                        RoundedRectangle(cornerRadius: 2).fill(Color.black.opacity(k == 0 ? 0.7 : 0.18))
+                            .frame(width: [300, 460, 430, 470, 380, 450, 410, 460, 300][k], height: k == 0 ? 12 : 7)
+                    }
+                }
+                .padding(14)
+            }
+        case 1:
+            ZStack(alignment: .topLeading) {
+                Color(white: 0.92)
+                HStack(spacing: 10) {
+                    ForEach(0..<6, id: \.self) { k in
+                        VStack(spacing: 6) {
+                            RoundedRectangle(cornerRadius: 8).fill([Color.blue, .orange, .green, .pink, .purple, .gray][k].opacity(0.55)).frame(width: 64, height: 64)
+                            RoundedRectangle(cornerRadius: 2).fill(.black.opacity(0.3)).frame(width: 50, height: 6)
+                        }
+                    }
+                }
+                .padding(16)
+            }
+        case 2:
+            ZStack(alignment: .topLeading) {
+                Color(red: 0.12, green: 0.13, blue: 0.16)
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(0..<9, id: \.self) { k in
+                        HStack(spacing: 6) {
+                            RoundedRectangle(cornerRadius: 2).fill(Color.purple.opacity(0.7)).frame(width: CGFloat(30 + k * 7 % 40), height: 7)
+                            RoundedRectangle(cornerRadius: 2).fill(Color.green.opacity(0.55)).frame(width: CGFloat(80 + k * 37 % 200), height: 7)
+                            RoundedRectangle(cornerRadius: 2).fill(Color.white.opacity(0.4)).frame(width: CGFloat(40 + k * 53 % 160), height: 7)
+                        }
+                    }
+                }
+                .padding(14)
+            }
+        default:
+            if i == 3 {
+                ZStack {
+                    LinearGradient(colors: [Color(red: 0.55, green: 0.78, blue: 0.97), Color(red: 0.86, green: 0.93, blue: 0.99)], startPoint: .top, endPoint: .bottom)
+                    ForEach(0..<7, id: \.self) { k in
+                        Ellipse().fill(.white.opacity(0.95))
+                            .frame(width: CGFloat(110 + k * 23 % 90), height: CGFloat(40 + k * 17 % 30))
+                            .offset(x: CGFloat(k * 83 % 460) - 230, y: CGFloat(k * 29 % 90) - 40)
+                            .blur(radius: 9)
+                    }
+                }
+            } else if let img = NSImage(contentsOfFile: "/System/Library/Desktop Pictures/.thumbnails/Big Sur Coastline.heic") {
+                Image(nsImage: img).resizable().aspectRatio(contentMode: .fill).frame(width: cell.width, height: cell.height).clipped()
+            } else {
+                LinearGradient(colors: [.cyan, .white, .orange], startPoint: .leading, endPoint: .trailing)
+            }
+        }
+    }
+}
+

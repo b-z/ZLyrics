@@ -20,7 +20,7 @@ struct ZLyricsApp: App {
             }
             CommandGroup(before: .windowList) {
                 Button("歌词") { WindowManager.shared.showLyrics() }.keyboardShortcut("l")
-                Button("换一份歌词…") { WindowManager.shared.showFixLyrics() }
+                Button("歌词搜索…") { WindowManager.shared.showFixLyrics() }
                 Button("管理译文…") { WindowManager.shared.showTranslations() }.keyboardShortcut("t", modifiers: [.command, .shift])
                 Divider()
             }
@@ -66,10 +66,19 @@ final class WindowManager {
         show("lyrics", title: "歌词", size: NSSize(width: 1100, height: 700), resizable: true, darkTitleBar: true) {
             LyricsWindowView()
         }
+        applyLyricsOnTop()
+    }
+
+    /// The lyrics window floats above other windows (and follows to every Space) when pinned.
+    func applyLyricsOnTop() {
+        guard let w = windows["lyrics"] else { return }
+        let on = UserDefaults.standard.bool(forKey: PrefKey.lyricsOnTop)
+        w.level = on ? .floating : .normal
+        w.collectionBehavior = on ? [.canJoinAllSpaces, .fullScreenAuxiliary] : []
     }
 
     func showFixLyrics() {
-        show("fix", title: "换一份歌词", size: NSSize(width: 900, height: 600), resizable: false) {
+        show("fix", title: "歌词搜索", size: NSSize(width: 900, height: 600), resizable: false) {
             FixLyricsView()
         }
     }

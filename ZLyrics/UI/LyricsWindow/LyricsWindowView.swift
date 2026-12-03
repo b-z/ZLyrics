@@ -11,6 +11,7 @@ struct LyricsWindowView: View {
     @AppStorage(PrefKey.showRomaji) private var showRomaji = false
     @AppStorage(PrefKey.showJyutping) private var showJyutping = true
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
+    @AppStorage(PrefKey.lyricsOnTop) private var onTop = false
 
     @State private var userScrolledAt: Date?
     @State private var tint = Color(red: 0.35, green: 0.24, blue: 0.45)
@@ -101,7 +102,11 @@ struct LyricsWindowView: View {
                     PillButton(title: "管理译文") { WindowManager.shared.showTranslations() }
                         .help("重新翻译、换回旧版本译文、逐句修改")
                 }
-                PillButton(title: "换一份") { WindowManager.shared.showFixLyrics() }
+                PillButton(title: "歌词搜索") { WindowManager.shared.showFixLyrics() }
+                IconButton(symbol: onTop ? "pin.fill" : "pin", label: onTop ? "取消固定在最前" : "固定在最前", size: 14, filled: onTop) {
+                    onTop.toggle()
+                    WindowManager.shared.applyLyricsOnTop()
+                }
             }
             .padding(.top, 16)
             .padding(.trailing, 24)
@@ -113,7 +118,8 @@ struct LyricsWindowView: View {
         if let lyrics = model.lyrics {
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 26) {
+                    // Not lazy: the scroll position must be exact to centre the current line.
+                    VStack(alignment: .leading, spacing: 14) {
                         Color.clear.frame(height: 140)
                         ForEach(Array(lyrics.lines.enumerated()), id: \.offset) { index, line in
                             if line.enabled && !line.content.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -132,7 +138,7 @@ struct LyricsWindowView: View {
                 .onChange(of: model.currentIndex) { _, index in
                     guard let index else { return }
                     if let t = userScrolledAt, Date().timeIntervalSince(t) < 3 { return }
-                    withAnimation(.easeInOut(duration: 0.45)) { proxy.scrollTo(index, anchor: UnitPoint(x: 0, y: 0.35)) }
+                    withAnimation(.spring(duration: 0.6, bounce: 0.1)) { proxy.scrollTo(index, anchor: UnitPoint(x: 0, y: 0.35)) }
                 }
                 .onAppear {
                     if let i = model.currentIndex { proxy.scrollTo(i, anchor: UnitPoint(x: 0, y: 0.35)) }
@@ -143,7 +149,7 @@ struct LyricsWindowView: View {
             VStack(spacing: 12) {
                 Text(emptyText).font(.system(size: 18, weight: .medium)).foregroundStyle(.white.opacity(0.7))
                 if model.lyricsState == .notFound || model.lyricsState == .disabled {
-                    PillButton(title: "挑一份歌词") { WindowManager.shared.showFixLyrics() }
+                    PillButton(title: "歌词搜索") { WindowManager.shared.showFixLyrics() }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -161,27 +167,55 @@ struct LyricsWindowView: View {
     }
 
     private func row(lyrics: Lyrics, index: Int, line: LyricsLine) -> some View {
-        let isCurrent = model.currentIndex == index
-        let distance = abs(index - (model.currentIndex ?? index))
-        return VStack(alignment: .leading, spacing: 6) {
-            if isCurrent {
-                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !model.player.clock.isPlaying)) { context in
-                    LyricLineText(line: line, sung: lyrics.sungCharacters(line: index, at: model.position(at: context.date)),
-                                  size: 36, weight: .bold, accent: .white, base: .white.opacity(0.45),
-                                  ruby: model.ruby(furigana: showFurigana, jyutping: showJyutping))
-                }
-            } else {
-                LyricLineText(line: line, sung: nil, size: 24, accent: .white, ruby: model.ruby(furigana: showFurigana, jyutping: showJyutping))
+        WindowLyricRow(lyrics: lyrics, index: index, line: line,
+                       isCurrent: model.currentIndex == index,
+                       distance: abs(index - (model.currentIndex ?? index)),
+                       accent: Color(hex: accentHex),
+                       ruby: model.ruby(furigana: showFurigana, jyutping: showJyutping),
+                       romaji: showRomaji && model.language == "ja" ? model.romaji(of: index) : nil,
+                       translation: showTranslation ? model.translation(of: index) : nil)
+    }
+}
+
+/// One line on the lyrics page. Every line is laid out at the current line's size and the others
+/// are drawn smaller, so moving to the next line animates (scale, colour) instead of re-flowing.
+private struct WindowLyricRow: View {
+    @EnvironmentObject var model: AppModel
+    let lyrics: Lyrics
+    let index: Int
+    let line: LyricsLine
+    let isCurrent: Bool
+    let distance: Int
+    let accent: Color
+    let ruby: RubyKind?
+    let romaji: String?
+    let translation: String?
+
+    private static let restScale: CGFloat = 0.72
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isCurrent || !model.player.clock.isPlaying)) { context in
+                LyricLineText(line: line,
+                              sung: isCurrent ? lyrics.sungCharacters(line: index, at: model.position(at: context.date)) : nil,
+                              size: 34, weight: .bold,
+                              accent: accent,
+                              base: isCurrent ? .white : .white.opacity(0.85),
+                              ruby: ruby)
             }
-            if showRomaji, model.language == "ja", let r = model.romaji(of: index) {
-                Text(r).font(.system(size: isCurrent ? 15 : 13)).foregroundStyle(.white.opacity(0.7))
+            if let romaji {
+                Text(romaji).font(.system(size: 15)).foregroundStyle(isCurrent ? accent.opacity(0.85) : .white.opacity(0.7))
             }
-            if showTranslation, let tr = model.translation(of: index) {
-                Text(tr).font(.system(size: isCurrent ? 19 : 15)).foregroundStyle(.white.opacity(0.9))
+            if let translation {
+                Text(translation).font(.system(size: 20, weight: isCurrent ? .medium : .regular))
+                    .foregroundStyle(isCurrent ? accent : .white.opacity(0.9))
             }
         }
-        .opacity(isCurrent ? 1 : max(0.3, 0.6 - Double(distance) * 0.06))
         .frame(maxWidth: .infinity, alignment: .leading)
+        .scaleEffect(isCurrent ? 1 : Self.restScale, anchor: .leading)
+        .opacity(isCurrent ? 1 : max(0.3, 0.62 - Double(distance) * 0.06))
+        .blur(radius: isCurrent ? 0 : min(Double(distance) * 0.35, 1.5))
+        .animation(.spring(duration: 0.55, bounce: 0.12), value: isCurrent)
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { model.player.seek(to: line.position - model.offset) }
         .help("双击跳到这一句")

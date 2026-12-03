@@ -53,6 +53,8 @@ final class NowPlayingService: ObservableObject {
     private var buffer = Data()
     /// Right after a seek the player can still push the old position; ignore those for a moment.
     private var pendingSeek: (time: TimeInterval, date: Date)?
+    /// For a moment after play/pause, small corrections from the player are ignored.
+    private var settleUntil = Date.distantPast
 
     init() {
         let dir = Bundle.main.resourceURL
@@ -139,9 +141,22 @@ final class NowPlayingService: ObservableObject {
             duration: seconds("durationMicros"), bundleID: bundleID)
 
         let playing = (p["playing"] as? Bool) ?? false
-        var elapsed = seconds("elapsedTimeMicros") ?? 0
+        let reported = seconds("elapsedTimeMicros") ?? 0
+        var elapsed = reported
         if playing, let ts = seconds("timestampEpochMicros") {
             elapsed += Date().timeIntervalSince1970 - ts
+        }
+        let sameTrack = new.id == track?.id
+        if sameTrack && playing != clock.isPlaying {
+            // Play/pause: browsers often resend the elapsed time with the old timestamp (so it
+            // runs ahead by the length of the pause) or a stale one. The position we were
+            // showing is right unless the report is clearly elsewhere (a seek).
+            let ours = clock.position()
+            if abs(reported - ours) < 2 || abs(elapsed - ours) < 2 { elapsed = ours }
+            settleUntil = Date().addingTimeInterval(2.5)
+        } else if sameTrack, Date() < settleUntil, abs(elapsed - clock.position()) < 2 {
+            // Follow-up reports right after play/pause wobble by a second or so; keep ours.
+            elapsed = clock.position()
         }
         let state = PlaybackClock(isPlaying: playing, time: elapsed, date: Date())
 

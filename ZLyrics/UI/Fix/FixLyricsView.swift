@@ -40,7 +40,7 @@ struct FixLyricsView: View {
     private var candidatesColumn: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("换一份歌词").font(.system(size: 18, weight: .bold))
+                Text("歌词搜索").font(.system(size: 18, weight: .bold))
                 if let t = model.track {
                     Text("\(model.displayTitle) · \(t.artist)\(t.duration.map { " · " + formatTime($0) } ?? "")")
                         .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
@@ -98,20 +98,27 @@ struct FixLyricsView: View {
         return Button {
             model.choose(c)
         } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text(c.sourceName).font(.system(size: 13, weight: .semibold))
+            // Song first, then singer; where it came from matters least.
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(nonEmpty(c.idTags[.title]) ?? model.displayTitle)
+                        .font(.system(size: 15, weight: .semibold)).lineLimit(1)
                     Spacer()
                     Text(inUse ? "正在使用" : "匹配 \(Int((min(1, c.quality) * 100).rounded()))%")
                         .font(.system(size: 12)).foregroundStyle(inUse ? accent : .secondary)
                 }
+                Text([nonEmpty(c.idTags[.artist]) ?? "未知歌手", nonEmpty(c.idTags[.album])].compactMap { $0 }.joined(separator: " · "))
+                    .font(.system(size: 13)).foregroundStyle(.primary.opacity(0.75)).lineLimit(1)
+                Text(firstLine).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                    .padding(.top, 2)
                 HStack(spacing: 6) {
                     if c.hasWordTiming { tag("逐字") }
                     if c.translationTag != nil { tag("自带译文", highlight: true) }
                     if let d = durationDiff { tag(String(format: "时长差 %.1fs", d)) }
-                    if let t = c.idTags[.title], !t.isEmpty { tag(t).lineLimit(1) }
+                    Spacer()
+                    Text("来自 \(c.sourceName)").font(.system(size: 11)).foregroundStyle(.tertiary)
                 }
-                Text(firstLine).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                .padding(.top, 2)
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -120,6 +127,11 @@ struct FixLyricsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    private func nonEmpty(_ s: String?) -> String? {
+        guard let t = s?.trimmingCharacters(in: .whitespaces), !t.isEmpty else { return nil }
+        return t
     }
 
     private func tag(_ text: String, highlight: Bool = false) -> some View {
