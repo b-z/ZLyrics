@@ -56,6 +56,7 @@ enum PrefKey {
     static let hideWhenPaused = "hideWhenPaused"
     static let hideInFullScreen = "hideInFullScreen"
     static let onboarded = "onboarded"
+    static let showDockIcon = "showDockIcon"
     static let disabledServices = "disabledServices"
 }
 
@@ -79,11 +80,13 @@ enum Prefs {
             PrefKey.hideWhenPaused: false,
             PrefKey.hideInFullScreen: true,
             PrefKey.onboarded: false,
+            PrefKey.showDockIcon: true,
             PrefKey.disabledServices: "163,Gecimi,Syair",
         ])
     }
 
     static var displayMode: DisplayMode { DisplayMode(rawValue: defaults.string(forKey: PrefKey.displayMode) ?? "") ?? .desktop }
+    static var showDockIcon: Bool { defaults.bool(forKey: PrefKey.showDockIcon) }
     static var locked: Bool { defaults.bool(forKey: PrefKey.locked) }
     static var autoTranslate: Bool { defaults.bool(forKey: PrefKey.autoTranslate) }
     static var useAI: Bool { defaults.bool(forKey: PrefKey.useAI) }

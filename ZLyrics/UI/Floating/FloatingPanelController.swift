@@ -12,13 +12,22 @@ struct PanelDrag {
     var resized: (CGSize) -> Void
 }
 
+/// Whether the mouse is over the lyrics. The controller tracks it (the window ignores the mouse
+/// elsewhere, so SwiftUI's own hover tracking would miss the exit).
+final class PanelHover: ObservableObject {
+    @Published var inside = false
+}
+
 private final class LyricsPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 }
 
-/// Owns the floating panel: a borderless, non-activating, click-through-when-locked window that
-/// sizes itself to the lyrics and stays anchored at its bottom centre.
+/// Owns the floating panel: a borderless, non-activating window anchored at its bottom centre.
+///
+/// The window keeps a fixed size and only moves when dragged: resizing it for every lyric line made
+/// AppKit's update-constraints pass loop on the hosting view and crash. Instead the mouse passes
+/// through everywhere except over the lyrics themselves (and everywhere when locked).
 @MainActor
 final class FloatingPanelController: NSObject {
 
@@ -26,6 +35,10 @@ final class FloatingPanelController: NSObject {
     private let model: AppModel
     private var cancellables = Set<AnyCancellable>()
     private var dragStart: (mouse: NSPoint, anchor: NSPoint)?
+    private var dragging = false
+    private let hover = PanelHover()
+    /// Transparent canvas the lyrics are drawn in; grows (never shrinks) if a line is wider.
+    private var canvas = CGSize(width: 1600, height: 520)
     private var fullScreenHidden = false
 
     /// Bottom centre of the lyrics, in screen coordinates.
@@ -58,12 +71,12 @@ final class FloatingPanelController: NSObject {
         panel.isMovable = false
 
         let drag = PanelDrag(changed: { [weak self] in self?.dragChanged() },
-                             ended: { [weak self] in self?.dragStart = nil },
+                             ended: { [weak self] in self?.dragStart = nil; self?.dragging = false },
                              resized: { [weak self] size in
                                  // Outside the current layout pass, or AppKit recurses.
                                  DispatchQueue.main.async { self?.contentSize = size }
                              })
-        let host = NSHostingView(rootView: FloatingLyricsView(drag: drag).environmentObject(model))
+        let host = NSHostingView(rootView: FloatingLyricsView(drag: drag, hover: hover).environmentObject(model))
         host.sizingOptions = []
         host.wantsLayer = true
         host.layer?.backgroundColor = .clear
@@ -77,6 +90,9 @@ final class FloatingPanelController: NSObject {
         Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()
             .sink { [weak self] _ in self?.checkFullScreen() }
             .store(in: &cancellables)
+        Timer.publish(every: 0.05, on: .main, in: .common).autoconnect()
+            .sink { [weak self] _ in self?.updateMousePassThrough() }
+            .store(in: &cancellables)
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.keepOnScreen() }
         }
@@ -85,7 +101,7 @@ final class FloatingPanelController: NSObject {
     // MARK: Visibility
 
     private func updateVisibility() {
-        panel.ignoresMouseEvents = Prefs.locked
+        updateMousePassThrough()
         let shouldShow = Prefs.displayMode == .desktop
             && model.track != nil
             && model.lyricsState != .disabled
@@ -121,20 +137,43 @@ final class FloatingPanelController: NSObject {
 
     // MARK: Position
 
+    /// The lyrics' natural size, including the 30pt shadow margin.
     private var contentSize = CGSize(width: 400, height: 80) {
-        didSet { if contentSize != oldValue { place() } }
+        didSet {
+            guard contentSize != oldValue else { return }
+            if contentSize.width > canvas.width || contentSize.height > canvas.height {
+                canvas = CGSize(width: max(canvas.width, ceil(contentSize.width) + 200), height: max(canvas.height, ceil(contentSize.height) + 100))
+                place()
+            }
+            updateMousePassThrough()
+        }
     }
 
-    /// Sizes the panel to the content, its bottom centre on the anchor (30pt shadow margin).
+    /// Where the lyrics (or the hover plate) are on screen.
+    private var lyricsRect: NSRect {
+        NSRect(x: anchor.x - contentSize.width / 2 + 30, y: anchor.y,
+               width: max(0, contentSize.width - 60), height: max(0, contentSize.height - 60))
+    }
+
+    /// Catch the mouse only over the lyrics; let it through to the windows below elsewhere.
+    private func updateMousePassThrough() {
+        let inside = panel.isVisible && lyricsRect.insetBy(dx: -4, dy: -4).contains(NSEvent.mouseLocation)
+        let ignore = Prefs.locked || (!dragging && !inside)
+        if panel.ignoresMouseEvents != ignore { panel.ignoresMouseEvents = ignore }
+        let hovering = !Prefs.locked && (inside || dragging)
+        if hover.inside != hovering { hover.inside = hovering }
+    }
+
+    /// Puts the fixed-size canvas so its bottom centre (minus the shadow margin) is on the anchor.
     private func place() {
-        let size = CGSize(width: ceil(contentSize.width), height: ceil(contentSize.height))
-        let frame = NSRect(x: (anchor.x - size.width / 2).rounded(), y: (anchor.y - 30).rounded(), width: size.width, height: size.height)
+        let frame = NSRect(x: (anchor.x - canvas.width / 2).rounded(), y: (anchor.y - 30).rounded(),
+                           width: canvas.width, height: canvas.height)
         if frame != panel.frame { panel.setFrame(frame, display: true) }
     }
 
     private func dragChanged() {
         let mouse = NSEvent.mouseLocation
-        if dragStart == nil { dragStart = (mouse, anchor) }
+        if dragStart == nil { dragStart = (mouse, anchor); dragging = true }
         guard let start = dragStart else { return }
         anchor = NSPoint(x: start.anchor.x + mouse.x - start.mouse.x, y: start.anchor.y + mouse.y - start.mouse.y)
         place()

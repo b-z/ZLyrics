@@ -48,8 +48,15 @@ private struct AppearanceSettings: View {
     @AppStorage(PrefKey.style) private var styleRaw = LyricsStyle.bilingual.rawValue
     @AppStorage(PrefKey.fontSize) private var fontSize = 34.0
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
+    @AppStorage(PrefKey.showDockIcon) private var showDockIcon = true
 
     var body: some View {
+        Section {
+            Toggle("在 Dock 显示图标", isOn: $showDockIcon)
+                .onChange(of: showDockIcon) { _, _ in WindowManager.applyDockIcon() }
+        } footer: {
+            Text("菜单栏图标总是在。点 Dock 图标打开歌词页。").font(.caption).foregroundStyle(.secondary)
+        }
         Section("显示风格") {
             Picker("风格", selection: $styleRaw) {
                 ForEach(LyricsStyle.allCases) { s in

@@ -7,6 +7,7 @@ import LyricsService
 struct FloatingLyricsView: View {
     @EnvironmentObject var model: AppModel
     let drag: PanelDrag
+    @ObservedObject var hover: PanelHover
 
     @AppStorage(PrefKey.style) private var styleRaw = LyricsStyle.bilingual.rawValue
     @AppStorage(PrefKey.showTranslation) private var showTranslation = true
@@ -43,10 +44,13 @@ struct FloatingLyricsView: View {
         }
         .padding(30) // room for the shadow
         .fixedSize()
+        .contentShape(Rectangle().inset(by: 30))
+        .gesture(DragGesture(minimumDistance: 3)
+            .onChanged { _ in drag.changed() }
+            .onEnded { _ in drag.ended() })
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { drag.resized($0) }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-        .contentShape(Rectangle().inset(by: 30))
-        .onHover { inside in
+        .onChange(of: hover.inside) { _, inside in
             hideTask?.cancel()
             if inside {
                 withAnimation(.easeOut(duration: 0.15)) { hovering = true }
@@ -58,9 +62,6 @@ struct FloatingLyricsView: View {
                 }
             }
         }
-        .gesture(DragGesture(minimumDistance: 3)
-            .onChanged { _ in drag.changed() }
-            .onEnded { _ in drag.ended() })
     }
 
     // MARK: Lyrics

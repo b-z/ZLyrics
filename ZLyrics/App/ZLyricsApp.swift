@@ -14,14 +14,35 @@ struct ZLyricsApp: App {
             MenuBarLabel().environmentObject(model)
         }
         .menuBarExtraStyle(.window)
+        .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("设置…") { WindowManager.shared.showSettings() }.keyboardShortcut(",")
+            }
+            CommandGroup(before: .windowList) {
+                Button("歌词") { WindowManager.shared.showLyrics() }.keyboardShortcut("l")
+                Button("换一份歌词…") { WindowManager.shared.showFixLyrics() }
+                Divider()
+            }
+        }
     }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         MainActor.assumeIsolated {
+            Prefs.register()
+            WindowManager.applyDockIcon()
             WindowManager.shared.start()
         }
+    }
+
+    /// Clicking the Dock icon, or opening the app again from Finder/Spotlight while it runs,
+    /// brings up the lyrics window — so the app is never "lost" when no lyrics are showing.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        MainActor.assumeIsolated {
+            if !flag { WindowManager.shared.showLyrics() }
+        }
+        return true
     }
 }
 
@@ -65,6 +86,12 @@ final class WindowManager {
     }
 
     func resetPanelPosition() { panel?.resetPosition() }
+
+    /// Dock icon on (regular app) or off (menu bar only).
+    static func applyDockIcon() {
+        let policy: NSApplication.ActivationPolicy = Prefs.showDockIcon ? .regular : .accessory
+        if NSApp.activationPolicy() != policy { NSApp.setActivationPolicy(policy) }
+    }
 
     private func show<Content: View>(_ key: String, title: String, size: NSSize, resizable: Bool, darkTitleBar: Bool = false,
                                      @ViewBuilder content: () -> Content) {
