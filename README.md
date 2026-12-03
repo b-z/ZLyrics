@@ -1,93 +1,97 @@
 # ZLyrics
 
+**English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
+
 [![License: MPL-2.0](https://img.shields.io/badge/License-MPL_2.0-brightgreen.svg)](LICENSE) [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/b-z)
 
-免费、开源的 Mac 桌面歌词软件。不管用什么播放器，都能检索、匹配对应的歌词。外语歌还能配上中文翻译。
+Free, open-source desktop lyrics for the Mac. Whatever player you use, ZLyrics finds the lyrics and shows the line being sung above your windows. Songs in other languages can be translated into yours.
 
-**[下载 ZLyrics.zip](https://github.com/b-z/ZLyrics/releases/latest/download/ZLyrics.zip)** · [网站](https://zlyrics.pages.dev) · [赞助作者](#赞助)
+**[Download ZLyrics.zip](https://github.com/b-z/ZLyrics/releases/latest/download/ZLyrics.zip)** · [Website](https://zlyrics.pages.dev/en/) · [Sponsor](#sponsor)
 
-![歌词和中文翻译浮在桌面的窗口上方](docs/images/desktop.jpg)
+![A lyric line and its English translation floating above the windows on the desktop](docs/images/en/desktop.jpg)
 
-## 功能
+## Features
 
-**任意播放器**：Apple Music、Spotify、浏览器里的 YouTube Music……读取 macOS「正在播放」里的歌名和进度，自动找歌词。不录音，不碰音频。
+**Any player**: Apple Music, Spotify, YouTube Music in a browser… ZLyrics reads the song title and position from macOS's Now Playing and looks up the lyrics. It doesn't record or touch the audio.
 
-**AI 歌词翻译**：接入 Groq、OpenRouter 的免费模型，外语歌词自动翻成中文；也可以在设置里改成英语、日语、韩语、西班牙语等二十多种语言。
+**AI lyrics translation**: uses free models on Groq and OpenRouter. Choose from more than twenty target languages, including English, Japanese, Korean, Spanish, French, German and Chinese.
 
-<img src="docs/images/float-fr.png" width="461" alt="法语歌词和中文翻译">
+<img src="docs/images/en/float-fr.png" width="461" alt="French lyrics with an English translation">
 
-**注音、罗马音、拼音、粤拼**：不会读的歌，也能跟着唱。中文歌按普通话标拼音，粤语歌标粤拼。
+**Readings to sing along**: furigana and romaji for Japanese, romanization for Korean, pinyin for Mandarin and Jyutping for Cantonese.
 
-<img src="docs/images/float-ja.png" width="308" alt="日文注音和罗马音"> <img src="docs/images/float-ko.png" width="310" alt="韩文罗马音"> <img src="docs/images/float-yue.png" width="315" alt="粤语粤拼">
+<img src="docs/images/en/float-ja.png" width="317" alt="Japanese with furigana, romaji and an English translation"> <img src="docs/images/en/float-ko.png" width="310" alt="Korean with romanization"> <img src="docs/images/en/float-yue.png" width="321" alt="Cantonese with Jyutping">
 
-**歌词页和菜单栏**
+**Lyrics page and menu bar**
 
-| 歌词页 | 菜单栏 |
+| Lyrics page | Menu bar |
 |---|---|
-| ![歌词页](docs/images/lyrics-window.jpg) | ![菜单栏](docs/images/menu.jpg) |
+| ![Lyrics page](docs/images/en/lyrics-window.jpg) | ![Menu bar](docs/images/en/menu.jpg) |
 
-另外还有：歌词搜索（候选打分、预览）、歌词对时、多种文字样式、导入导出备份。
+Also: lyrics search (scored candidates with preview), timing adjustment, several text styles, and backup export and import.
 
-界面有简体中文、English、日本語，默认跟随系统，也可以在「设置 › 外观 › 界面语言」里换。
+The interface is in English, Simplified Chinese and Japanese. It follows your system language; change it in Settings › Appearance › Language.
 
-## 安装
+The songs, lyrics and covers in these screenshots were made up for the demo.
 
-需要 macOS 15 或更新版本。
+## Install
 
-1. 下载 [ZLyrics.zip](https://github.com/b-z/ZLyrics/releases/latest/download/ZLyrics.zip)，解压，把 ZLyrics 拖进「应用程序」。
-2. 打开 ZLyrics（已经过 Apple 公证，可以直接打开），菜单栏会出现它的图标，按引导完成设置。
+Requires macOS 15 or later.
 
-自己编译：
+1. Download [ZLyrics.zip](https://github.com/b-z/ZLyrics/releases/latest/download/ZLyrics.zip), unzip it, and drag ZLyrics into Applications.
+2. Open ZLyrics (it is notarized by Apple, so it opens normally). Its icon appears in the menu bar; follow the short setup.
+
+To build it yourself:
 
 ```bash
 brew install xcodegen cmake
 scripts/build.sh Release
 ```
 
-生成的 `build/Build/Products/Release/ZLyrics.app` 拖进「应用程序」即可。
+Then drag `build/Build/Products/Release/ZLyrics.app` into Applications.
 
-## AI 翻译
+## AI translation
 
-到「设置 › 翻译」填自己的 API key（Groq、OpenRouter 都填或只填一个），点「保存并测试」。
+Go to Settings › Translation, enter your own API key (Groq, OpenRouter, or both) and click Save and Test. Pick the language under Translate into. Songs already in that language aren't translated.
 
-先用免费渠道，按顺序试：
+Free providers are tried first, in this order:
 
-| 渠道 | 默认模型 | 额度 |
+| Provider | Default models | Free quota |
 |---|---|---|
-| Groq | `qwen/qwen3.8-27b` | 免费档每天约 1000 次，一首歌一次 |
-| OpenRouter | `nvidia/nemotron-3-ultra-550b-a55b:free` → `baidu/ernie-5.5-flash-preview:free` → `google/gemma-4-31b-it:free` | 累计充值不到 10 美元每天 50 次，满 10 美元每天 1000 次 |
+| Groq | `qwen/qwen3.8-27b` | About 1,000 requests a day on the free tier; one song is one request |
+| OpenRouter | `nvidia/nemotron-3-ultra-550b-a55b:free` → `baidu/ernie-5.5-flash-preview:free` → `google/gemma-4-31b-it:free` | 50 a day until you've added $10 in credit in total, then 1,000 a day |
 
-免费的都失败时，弹窗问你是否用付费模型（默认 OpenRouter 的 `google/gemma-4-31b-it`），写明预计费用（偏高估，实际一首约 0.05 日元）；也可以选本机翻译或这次不翻译。
+If all the free ones fail, ZLyrics asks whether to use a paid model (by default OpenRouter's `google/gemma-4-31b-it`) and shows the estimated cost (on the high side; a song actually costs about ¥0.05, a fraction of a US cent). You can also choose on-device translation, or skip it this time.
 
-模型名可以改，多个用逗号隔开作为备选。key 存在 `~/Library/Application Support/ZLyrics/keys.json`（只有本人可读）。
+You can change the model names; separate several with commas to use them as fallbacks. Keys are stored in `~/Library/Application Support/ZLyrics/keys.json`, readable only by you.
 
-## 换电脑
+Without an API key, you can copy a prompt into ChatGPT or any chatbot and paste the answer back.
 
-设置 →「导入导出」：导出一个 zip（全部歌词、所有译文版本、「不显示歌词」「粤语歌」标记），在新 Mac 上导入。导入是合并：本机没有的歌词加进来，已有的不动；译文版本两边都保留，同一版本只留一份，正在使用的仍是本机选的那个。API key 不会导出。
+## Moving to a new Mac
 
-## 歌词存在哪
+Settings › Backup: export a zip (all lyrics, every translation version, and the "don't show lyrics" and "Cantonese" marks), then import it on the new Mac. Importing merges: lyrics you don't have are added, existing ones stay; translation versions from both sides are kept, duplicates once, and the version in use stays the one this Mac chose. API keys aren't exported.
 
-`~/Music/ZLyrics/歌名 - 歌手.lrcx`（里面是正在用的译文）；所有译文版本在 `~/Library/Application Support/ZLyrics/translations/歌名 - 歌手.json`。LyricsX 留在 `~/Music/LyricsX` 里的歌词和译文会直接读取，不用迁移。
+## Where lyrics are stored
 
-## 开发
+`~/Music/ZLyrics/<title> - <artist>.lrcx` (with the translation in use); every translation version is in `~/Library/Application Support/ZLyrics/translations/<title> - <artist>.json`. Lyrics and translations that LyricsX left in `~/Music/LyricsX` are read directly, no migration needed.
 
-- `scripts/build.sh [Debug|Release]`：生成 Xcode 工程（xcodegen）、编译 mediaremote-adapter、编译并签名
-- `scripts/release.sh`：发版用。构建 Release，用 Developer ID 签名（hardened runtime），交给 Apple 公证并 staple，产物 `build/release/ZLyrics.zip`。第一次用前的准备写在脚本开头
-- 工程文件由 `project.yml` 生成，不入库
-- 界面文字：代码里写中文（SwiftUI 的字面量，或 `String(localized:)`），中文原文就是键；英文、日文在 `Resources/en.lproj`、`Resources/ja.lproj` 的 `Localizable.strings`。构建后跑 `scripts/l10n-check.py` 列出还没翻译的
-- 网站在 `site/`（https://zlyrics.pages.dev ）：`npx wrangler@4 pages deploy site --project-name zlyrics --branch main`
-- 调试（只编进 Debug 版本，`scripts/build.sh` 不带参数即可）：`ZL_DIAG_DEMO=fr|ja|ko|zh|yue` 播放一首编出来的演示歌（README 和网站截图用，不读写真实歌词库），`ZL_DIAG_DEMO_LINE=<n>` 停在第 n 句（从 0 数）；`ZL_DIAG_HOVER=1` 显示悬停时的面板；`ZL_DIAG_MENU=1` 把菜单栏面板放进普通窗口截图；`ZL_DIAG_DIR=<目录>` 每 3 秒把状态和窗口截图写到该目录；`ZL_DIAG_OPEN=1` 启动时打开所有窗口；`ZL_DIAG_PAGE=翻译` 设置窗口先打开某一页；`ZL_DIAG_PROVIDERS=1` 记录每个歌词来源的结果数；`ZL_DIAG_CANTONESE=1` 把当前中文歌临时当粤语显示；`ZL_DIAG_KARAOKE=1` 渲染卡拉 OK 样例；`ZL_DIAG_ESTIMATE=<lrcx>` 记录付费估价；`ZL_DIAG_STYLES=1` 渲染文字样式对比图；`ZL_DIAG_SEARCH="歌名|歌手"` 用指定歌名搜歌词；`ZL_DIAG_TITLE="歌名|歌手|秒"` 测试原名查找；`ZL_DIAG_VERSIONS=1` 重新翻译后切回最早的版本并改一行再改回（会真的调用翻译）
+## Development
 
-## 测试
+- `scripts/build.sh [Debug|Release]`: generates the Xcode project (xcodegen), builds mediaremote-adapter, builds and signs the app
+- `scripts/release.sh`: for releases. Builds Release, signs with Developer ID (hardened runtime), notarizes and staples, and writes `build/release/ZLyrics.zip`. One-time setup is described at the top of the script
+- The Xcode project is generated from `project.yml` and isn't checked in
+- Interface text: write it in Chinese in the code (SwiftUI literals or `String(localized:)`); the Chinese text is the key. English and Japanese live in `Localizable.strings` under `Resources/en.lproj` and `Resources/ja.lproj`. After a build, `scripts/l10n-check.py` lists strings still untranslated
+- The website is in `site/` (https://zlyrics.pages.dev). The English and Japanese pages (`site/en/`, `site/ja/`) are generated from the Chinese page by `scripts/site-i18n.py`; after changing the Chinese page, update the matching text in the script and run it. Deploy: `npx wrangler@4 pages deploy site --project-name zlyrics --branch main`
+- Debug hooks (Debug builds only; `scripts/build.sh` with no argument): `ZL_DIAG_DEMO=fr|ja|ko|zh|yue` plays a made-up demo song (used for the README and website screenshots; never reads or writes the real lyrics library), `ZL_DIAG_DEMO_LINE=<n>` stops at line n (from 0); `ZL_DIAG_HOVER=1` shows the hover controls; `ZL_DIAG_MENU=1` puts the menu bar panel in an ordinary window for screenshots; `ZL_DIAG_DIR=<dir>` writes the state and window snapshots there every 3 seconds; `ZL_DIAG_OPEN=1` opens all windows at launch; `ZL_DIAG_PAGE=翻译` opens a given settings page; `ZL_DIAG_PROVIDERS=1` logs the result count of each lyrics source; `ZL_DIAG_CANTONESE=1` treats the current Chinese song as Cantonese; `ZL_DIAG_KARAOKE=1` renders karaoke samples; `ZL_DIAG_ESTIMATE=<lrcx>` logs the paid cost estimate; `ZL_DIAG_STYLES=1` renders a text style sheet; `ZL_DIAG_SEARCH="title|artist"` searches with the given words; `ZL_DIAG_TITLE="title|artist|seconds"` tests original-title lookup; `ZL_DIAG_VERSIONS=1` retranslates, switches back to the oldest version, edits a line and restores it; `ZL_DIAG_TARGETS=en,ja` switches the translation target to each language in turn, waits for the translation and logs it, then restores your setting (both of these really call the translator)
 
-`scripts/test.sh`：韩语发音规则、日文罗马字与注音、译文版本对行、ChatGPT 回答解析、译文平移、备份合并、搜索打分、封面比对、标题行识别。
+## Tests
 
-## 赞助
+`scripts/test.sh`: Korean pronunciation rules, Japanese romaji and furigana, pinyin, translation version line matching, chatbot answer parsing, translation shifting, backup merging, search scoring, cover matching, title line detection.
 
-ZLyrics 是我业余时间做的。如果它让你听歌更开心，欢迎通过 [GitHub Sponsors](https://github.com/sponsors/b-z) 或微信赞赏请我喝杯咖啡。
+## Sponsor
 
-<img src="Resources/wechat-reward.jpg" width="180" alt="微信赞赏码">
+I make ZLyrics in my spare time. If it makes listening to music more fun, you can buy me a coffee through [GitHub Sponsors](https://github.com/sponsors/b-z).
 
-## 致谢与许可
+## Credits and license
 
-MPL-2.0。歌词搜索用 [LyricsKit](https://github.com/b-z/LyricsKit)，部分代码改编自 [LyricsX](https://github.com/ddddxxx/LyricsX)（ddddxxx，MPL-2.0）；读取「正在播放」用 [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter)（BSD-3）；粤拼数据来自 [rime-cantonese](https://github.com/rime/rime-cantonese)（CanCLID，CC BY 4.0），由 `scripts/make-jyutping.py` 生成 `Resources/jyutping.tsv`。
+MPL-2.0. Lyrics search uses [LyricsKit](https://github.com/b-z/LyricsKit), and some code is adapted from [LyricsX](https://github.com/ddddxxx/LyricsX) (ddddxxx, MPL-2.0); Now Playing is read with [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) (BSD-3); Jyutping data comes from [rime-cantonese](https://github.com/rime/rime-cantonese) (CanCLID, CC BY 4.0), turned into `Resources/jyutping.tsv` by `scripts/make-jyutping.py`.

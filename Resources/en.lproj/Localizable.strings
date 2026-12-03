@@ -14,7 +14,7 @@
 "%@翻译中。点这里打开「管理译文」，可以取消。" = "%@ is translating. Click to open Translations, where you can cancel.";
 "%@（副本）" = "%@ (copy)";
 "%@：" = "%@: ";
-"%lld 个候选" = "%lld results";
+"%lld 个候选" = "%lld found";
 "%lld 首本机已有、保留本机的" = "%lld already on this Mac, kept as they are";
 "%lld 首歌合并进 %lld 个译文版本" = "%lld songs got %lld translation versions";
 "1. 第一句的译文\n2. 第二句的译文\n…" = "1. translation of line one\n2. translation of line two\n…";
@@ -185,7 +185,7 @@
 "更多" = "More";
 "最清楚，边缘偏黑" = "Clearest, dark edges";
 "未知歌手" = "Unknown artist";
-"本地" = "Local";
+"本地" = "Local file";
 "本机翻译" = "On-device translation";
 "本机翻译不支持这门语言（%@）。" = "On-device translation doesn't support this language (%@).";
 "本机翻译还没有下载这门语言。到「设置 › 翻译」里下载后再试。" = "This language isn't downloaded for on-device translation. Download it in Settings › Translation and try again.";
@@ -210,7 +210,7 @@
 "歌词搜索…" = "Find Lyrics…";
 "歌词显示在" = "Show lyrics on";
 "歌词来源" = "Lyrics Sources";
-"歌词来自 %@" = "Lyrics from %@";
+"歌词来自 %@" = "Lyrics: %@";
 "歌词迷" = "Gecimi";
 "正在使用" = "In use";
 "正在找歌词…" = "Finding lyrics…";
@@ -321,7 +321,7 @@
 "重新翻译" = "Translate Again";
 "重新翻译、换回旧版本、逐句修改、贴入 ChatGPT 的翻译" = "Translate again, switch back to an older version, edit line by line, paste a ChatGPT translation";
 "锁定后，鼠标移到歌词上不再出现控件；在菜单栏面板里解锁。" = "When locked, hovering the lyrics shows no controls; unlock from the menu bar panel.";
-"锁定桌面歌词（鼠标穿透）" = "Lock desktop lyrics (click-through)";
+"锁定桌面歌词（鼠标穿透）" = "Lock lyrics (click-through)";
 "锁定：鼠标穿透歌词" = "Lock: click through the lyrics";
 "锁定：鼠标穿透歌词，在菜单栏解锁" = "Lock: clicks pass through the lyrics; unlock from the menu bar";
 "隐藏" = "Hidden";
