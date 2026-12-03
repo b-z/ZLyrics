@@ -9,6 +9,9 @@ struct FixLyricsView: View {
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
     @State private var syncTaps: [TimeInterval] = []
     @State private var originalOffset: TimeInterval?
+    @State private var searchTitle = ""
+    @State private var searchArtist = ""
+    @FocusState private var typing: Bool
 
     private var accent: Color { Color(hex: accentHex) }
 
@@ -21,11 +24,18 @@ struct FixLyricsView: View {
         .frame(width: 900, height: 600)
         .onAppear {
             originalOffset = model.offset
+            fillSearchFields()
             if model.candidates.isEmpty { model.searchCandidates() }
         }
+        .onChange(of: model.track?.id) { _, _ in fillSearchFields() }
     }
 
     // MARK: Versions
+
+    private func fillSearchFields() {
+        searchTitle = model.autoSearchInfo?.title ?? ""
+        searchArtist = model.autoSearchInfo?.artist ?? ""
+    }
 
     private var candidatesColumn: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -36,6 +46,20 @@ struct FixLyricsView: View {
                         .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
+            HStack(spacing: 6) {
+                TextField("歌名", text: $searchTitle)
+                    .frame(maxWidth: .infinity)
+                    .focused($typing)
+                TextField("歌手", text: $searchArtist)
+                    .frame(width: 130)
+                    .focused($typing)
+                Button("搜索") { model.searchCandidates(title: searchTitle, artist: searchArtist) }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(model.searchingCandidates || searchTitle.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            .textFieldStyle(.roundedBorder)
+            .font(.system(size: 12))
+            .onSubmit { model.searchCandidates(title: searchTitle, artist: searchArtist) }
             ScrollView {
                 VStack(spacing: 8) {
                     if model.searchingCandidates && model.candidates.isEmpty {
@@ -49,7 +73,7 @@ struct FixLyricsView: View {
                 }
             }
             HStack {
-                Button(model.searchingCandidates ? "搜索中…" : "重新搜索") { model.searchCandidates() }
+                Button("用原始歌名重新搜索") { fillSearchFields(); model.searchCandidates() }
                     .disabled(model.searchingCandidates)
                 Spacer()
                 Button(model.lyricsState == .disabled ? "恢复显示歌词" : "这首歌不显示歌词") {
@@ -78,7 +102,7 @@ struct FixLyricsView: View {
                 HStack {
                     Text(c.sourceName).font(.system(size: 13, weight: .semibold))
                     Spacer()
-                    Text(inUse ? "正在使用" : "匹配 \(Int((c.quality * 100).rounded()))%")
+                    Text(inUse ? "正在使用" : "匹配 \(Int((min(1, c.quality) * 100).rounded()))%")
                         .font(.system(size: 12)).foregroundStyle(inUse ? accent : .secondary)
                 }
                 HStack(spacing: 6) {
@@ -128,7 +152,8 @@ struct FixLyricsView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(accent)
-                    .keyboardShortcut(.space, modifiers: [])
+                    // Not while typing in the search fields, or spaces would tap instead.
+                    .keyboardShortcut(typing ? nil : KeyboardShortcut(.space, modifiers: []))
                     .disabled(next == nil)
                     Text(syncTaps.isEmpty ? "自动算出偏差，可以连按几句取平均" : "已按 \(syncTaps.count) 句，取平均")
                         .font(.system(size: 11)).foregroundStyle(.secondary)

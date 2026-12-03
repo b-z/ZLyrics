@@ -156,7 +156,11 @@ enum LyricsSearch {
                     box.cancellable = nil
                     continuation.resume(returning: sorted)
                 }, receiveValue: { lyrics in
-                    box.results.append(lyrics)
+                    // The same lyrics often come back several times (one source, several search hits).
+                    let text = lyrics.lines.map(\.content).joined(separator: "\n")
+                    if !box.results.contains(where: { $0.lines.map(\.content).joined(separator: "\n") == text }) {
+                        box.results.append(lyrics)
+                    }
                 })
         }
     }

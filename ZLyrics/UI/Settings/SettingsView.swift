@@ -49,6 +49,7 @@ private struct AppearanceSettings: View {
     @AppStorage(PrefKey.fontSize) private var fontSize = 34.0
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
     @AppStorage(PrefKey.showDockIcon) private var showDockIcon = true
+    @AppStorage(PrefKey.showJyutping) private var showJyutping = true
 
     var body: some View {
         Section {
@@ -56,6 +57,12 @@ private struct AppearanceSettings: View {
                 .onChange(of: showDockIcon) { _, _ in WindowManager.applyDockIcon() }
         } footer: {
             Text("菜单栏图标总是在。点 Dock 图标打开歌词页。").font(.caption).foregroundStyle(.secondary)
+        }
+        Section {
+            Toggle("粤语歌显示粤拼", isOn: $showJyutping)
+        } footer: {
+            Text("写成书面语的粤语歌认不出来：在歌词上点「粤拼」标记一次，同一歌手的歌以后自动显示。粤拼数据来自 rime-cantonese（CC BY 4.0）。")
+                .font(.caption).foregroundStyle(.secondary)
         }
         Section("显示风格") {
             Picker("风格", selection: $styleRaw) {
@@ -213,7 +220,7 @@ private struct AIProviderFields: View {
     @State private var testing = false
 
     var body: some View {
-        TextField("模型", text: $model, prompt: Text(provider.defaultModel))
+        TextField("模型", text: $model, prompt: Text(provider.defaultModel), axis: .vertical)
             .onSubmit(saveModel)
         SecureField("API key", text: $key)
             .onSubmit(saveKey)
@@ -238,7 +245,7 @@ private struct AIProviderFields: View {
     private var note: String {
         switch provider {
         case .groq: return "默认 Qwen 3.8 27B（预览版）。免费档每天约 1000 次，一首歌一次。"
-        case .openrouter: return "默认 Gemma 4 31B 付费版，一首歌约 0.1 日元。模型名后加 :free 可用免费版，但常被限流。"
+        case .openrouter: return "默认依次试三个免费模型（Nemotron 3 Ultra → ERNIE 5.5 → Gemma 4），一个限流就换下一个；余额为 0 也能用，每天约 50 次。充值后可改成付费模型，如 google/gemma-4-31b-it（一首约 0.05 日元）。多个模型用逗号隔开。"
         }
     }
 

@@ -43,6 +43,10 @@ enum PrefKey {
     static let style = "style"
     static let showTranslation = "showTranslation"
     static let showFurigana = "showFurigana"
+    static let showJyutping = "showJyutping"
+    /// [track id: Bool] and [artist: Bool]: songs and singers marked (or unmarked) as Cantonese.
+    static let cantoneseSongs = "cantoneseSongs"
+    static let cantoneseArtists = "cantoneseArtists"
     static let showRomaji = "showRomaji"
     static let locked = "locked"
     static let fontSize = "fontSize"
@@ -69,6 +73,7 @@ enum Prefs {
             PrefKey.style: LyricsStyle.bilingual.rawValue,
             PrefKey.showTranslation: true,
             PrefKey.showFurigana: true,
+            PrefKey.showJyutping: true,
             PrefKey.showRomaji: false,
             PrefKey.locked: false,
             PrefKey.fontSize: 34.0,

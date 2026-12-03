@@ -121,6 +121,9 @@ struct MenuBarPanel: View {
             Toggle("中文译文", isOn: $showTranslation)
                 .onChange(of: showTranslation) { _, on in if on { model.translateIfNeeded() } }
             if model.language == "ja" { Toggle("日文注音", isOn: $showFurigana) }
+            if model.language == "zh" {
+                Toggle("粤语歌（显示粤拼）", isOn: Binding(get: { model.isCantonese }, set: { model.setCantonese($0) }))
+            }
             Toggle("锁定（鼠标穿透）", isOn: $locked)
         }
         .toggleStyle(.switch)

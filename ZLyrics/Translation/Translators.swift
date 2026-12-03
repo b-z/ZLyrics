@@ -37,7 +37,7 @@ enum AIProvider: String, CaseIterable, Identifiable {
     var defaultModel: String {
         switch self {
         case .groq: return "qwen/qwen3.8-27b"
-        case .openrouter: return "google/gemma-4-31b-it"
+        case .openrouter: return "nvidia/nemotron-3-ultra-550b-a55b:free, baidu/ernie-5.5-flash-preview:free, google/gemma-4-31b-it:free"
         }
     }
     /// Where to create an API key.
@@ -56,10 +56,14 @@ struct AITranslator: LyricsTranslator {
     var name: String { "AI（\(provider.title)）" }
 
     static let systemPrompt = """
-    你是歌词翻译。用户会给出一首歌的歌名、歌手，以及「行号<TAB>原文」格式的歌词。把每一行翻译成简体中文，规则：
-    - 逐行对应：一行原文对应一行译文，不合并、不拆分、不调换顺序。
-    - 简短自然，有中文歌词的感觉，不逐词硬译，也不添加原文没有的意思，不加括号注释。
-    - 重复的行用同一个译文。
+    你是资深歌词译者。用户会给出一首歌的歌名、歌手，以及「行号<TAB>原文」格式的歌词，请译成简体中文。
+
+    先通读整首歌，弄清它在讲什么、谁在对谁说话、情绪是什么，再逐行翻译：
+    - 按意思翻，不按字面翻。俚语、习语、固定搭配、双关、文化典故，要译出它在这里的真实含义，用中文里自然的说法表达；字面直译读起来奇怪的，一定是理解错了。
+      例：let the cat out of the bag → 说漏了嘴；break a leg → 祝你好运；over the moon → 高兴极了；it's raining cats and dogs → 下着倾盆大雨。
+    - 前后文连贯：同一个人称、称呼、意象前后一致；一句话被拆成两行时，两行合起来读要通顺。
+    - 简短自然，有中文歌词的感觉，不添加原文没有的意思，不加括号注释。
+    - 逐行对应：一行原文对应一行译文，不合并、不拆分、不调换顺序。重复的行用同一个译文。
     - 纯拟声词（la la、oh、na na 等）、本身已是中文的行：不输出这一行。
     只输出「行号<TAB>译文」，每行一条，不要任何其他文字。
     """
@@ -81,8 +85,11 @@ struct AITranslator: LyricsTranslator {
         guard let key = provider.apiKey, !key.isEmpty else {
             throw TranslationFailure(message: "还没有填 \(provider.title) 的 API key。到「设置 › 翻译」里填。")
         }
+        // Several models, comma-separated, are fallbacks: OpenRouter tries the next one when a
+        // model is rate-limited or down (handy with the free models); Groq takes the first.
+        let models = Prefs.aiModel(provider).split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         var body: [String: Any] = [
-            "model": Prefs.aiModel(provider),
+            "model": models.first ?? provider.defaultModel,
             "messages": [["role": "system", "content": system], ["role": "user", "content": user]],
             "temperature": 0.3,
             "max_tokens": 8000,
@@ -93,6 +100,7 @@ struct AITranslator: LyricsTranslator {
             if Prefs.aiModel(provider).contains("qwen") { body["reasoning_effort"] = "none" }
         case .openrouter:
             body["reasoning"] = ["enabled": false]
+            if models.count > 1 { body["models"] = models }
         }
         var request = URLRequest(url: provider.endpoint, timeoutInterval: 90)
         request.httpMethod = "POST"

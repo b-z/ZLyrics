@@ -22,6 +22,9 @@ enum Diagnostics {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { MainActor.assumeIsolated { AppModel.shared.searchCandidates() } }
         }
         if ProcessInfo.processInfo.environment["ZL_DIAG_PROVIDERS"] == "1" { probeProviders() }
+        if ProcessInfo.processInfo.environment["ZL_DIAG_CANTONESE"] == "1" {
+            Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in MainActor.assumeIsolated { AppModel.shared.previewCantonese() } }
+        }
         if ProcessInfo.processInfo.environment["ZL_DIAG_TRANSLATE"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { MainActor.assumeIsolated { AppModel.shared.translate(force: true) } }
         }

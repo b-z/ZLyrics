@@ -3,7 +3,15 @@
 import SwiftUI
 import LyricsService
 
-/// One lyric line with karaoke progress (sung part in the accent colour) and optional furigana.
+/// What to write above the characters.
+enum RubyKind {
+    /// Japanese readings, small and tight above the kanji.
+    case furigana
+    /// Cantonese romanisation above every character; characters spread out to make room.
+    case jyutping
+}
+
+/// One lyric line with karaoke progress (sung part in the accent colour) and optional ruby.
 struct LyricLineText: View {
     let line: LyricsLine
     /// Characters sung so far; nil = not the current line (all in `base`).
@@ -12,34 +20,58 @@ struct LyricLineText: View {
     var weight: Font.Weight = .semibold
     var accent: Color
     var base: Color = .white
-    var showRuby = false
+    var ruby: RubyKind? = nil
+
+    private var segments: [(text: String, ruby: String?)] {
+        switch ruby {
+        case .furigana: return Reading.segments(line)
+        case .jyutping: return Jyutping.segments(line.content)
+        case nil: return [(line.content, nil)]
+        }
+    }
 
     var body: some View {
-        let segments = showRuby ? Reading.segments(line) : [(line.content, nil)]
+        let segments = self.segments
         let lead = leadingSpaces
         if segments.count == 1 && segments[0].1 == nil {
             colored(String(line.content.dropFirst(lead)), from: lead)
                 .font(.system(size: size, weight: weight))
         } else {
-            // Ruby sits above its base without widening it (it may overhang the neighbours),
-            // so the line keeps its normal spacing.
-            HStack(alignment: .lastTextBaseline, spacing: 0) {
-                ForEach(Array(segmentStarts(segments).enumerated()), id: \.offset) { _, item in
-                    colored(item.text, from: item.start)
-                        .font(.system(size: size, weight: weight))
-                        .fixedSize()
-                        .overlay(alignment: .top) {
-                            if let ruby = item.ruby {
-                                Text(ruby)
-                                    .font(.system(size: size * 0.42, weight: .medium))
-                                    .foregroundStyle(base.opacity(0.85))
-                                    .fixedSize()
-                                    .offset(y: -size * 0.5)
-                            }
+            if ruby == .jyutping {
+                // Romanisation is wider than its character: give each character the room it needs.
+                HStack(alignment: .lastTextBaseline, spacing: size * 0.08) {
+                    ForEach(Array(segmentStarts(segments).enumerated()), id: \.offset) { _, item in
+                        VStack(spacing: size * 0.04) {
+                            Text(item.ruby ?? " ")
+                                .font(.system(size: size * 0.36, weight: .medium))
+                                .foregroundStyle(base.opacity(item.ruby == nil ? 0 : 0.85))
+                            colored(item.text, from: item.start)
+                                .font(.system(size: size, weight: weight))
                         }
+                        .fixedSize()
+                    }
                 }
+            } else {
+                // Furigana sits above its base without widening it (it may overhang the neighbours),
+                // so the line keeps its normal spacing.
+                HStack(alignment: .lastTextBaseline, spacing: 0) {
+                    ForEach(Array(segmentStarts(segments).enumerated()), id: \.offset) { _, item in
+                        colored(item.text, from: item.start)
+                            .font(.system(size: size, weight: weight))
+                            .fixedSize()
+                            .overlay(alignment: .top) {
+                                if let ruby = item.ruby {
+                                    Text(ruby)
+                                        .font(.system(size: size * 0.42, weight: .medium))
+                                        .foregroundStyle(base.opacity(0.85))
+                                        .fixedSize()
+                                        .offset(y: -size * 0.5)
+                                }
+                            }
+                    }
+                }
+                .padding(.top, size * 0.42)
             }
-            .padding(.top, size * 0.42)
         }
     }
 

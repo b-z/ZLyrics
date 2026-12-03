@@ -9,6 +9,7 @@ struct LyricsWindowView: View {
     @AppStorage(PrefKey.showTranslation) private var showTranslation = true
     @AppStorage(PrefKey.showFurigana) private var showFurigana = true
     @AppStorage(PrefKey.showRomaji) private var showRomaji = false
+    @AppStorage(PrefKey.showJyutping) private var showJyutping = true
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
 
     @State private var userScrolledAt: Date?
@@ -103,6 +104,12 @@ struct LyricsWindowView: View {
                     PillButton(title: "注音", active: showFurigana) { showFurigana.toggle() }
                     PillButton(title: "罗马音", active: showRomaji) { showRomaji.toggle() }
                 }
+                if model.language == "zh" {
+                    PillButton(title: "粤拼", active: model.isCantonese && showJyutping) {
+                        if model.isCantonese && showJyutping { model.setCantonese(false) } else { showJyutping = true; model.setCantonese(true) }
+                    }
+                    .help("这首是粤语歌：每个字上面显示粤拼。同一歌手的其他歌会自动打开。")
+                }
                 PillButton(title: "换一份") { WindowManager.shared.showFixLyrics() }
             }
             .padding(.top, 16)
@@ -170,12 +177,12 @@ struct LyricsWindowView: View {
                 TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !model.player.clock.isPlaying)) { context in
                     LyricLineText(line: line, sung: lyrics.sungCharacters(line: index, at: model.position(at: context.date)),
                                   size: 36, weight: .bold, accent: .white, base: .white.opacity(0.45),
-                                  showRuby: showFurigana && model.language == "ja")
+                                  ruby: model.ruby(furigana: showFurigana, jyutping: showJyutping))
                 }
             } else {
-                LyricLineText(line: line, sung: nil, size: 24, accent: .white, showRuby: showFurigana && model.language == "ja")
+                LyricLineText(line: line, sung: nil, size: 24, accent: .white, ruby: model.ruby(furigana: showFurigana, jyutping: showJyutping))
             }
-            if showRomaji, let r = model.romaji(of: index) {
+            if showRomaji, model.language == "ja", let r = model.romaji(of: index) {
                 Text(r).font(.system(size: isCurrent ? 15 : 13)).foregroundStyle(.white.opacity(0.7))
             }
             if showTranslation, let tr = model.translation(of: index) {

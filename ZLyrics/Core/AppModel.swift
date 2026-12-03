@@ -36,6 +36,8 @@ final class AppModel: ObservableObject {
     /// Bumped whenever the lyrics object is changed in place (translation, offset).
     @Published private(set) var revision = 0
     @Published private(set) var language: String?
+    /// The current song is sung in Cantonese (show 粤拼 instead of nothing for Chinese lyrics).
+    @Published private(set) var isCantonese = false
 
     private var cancellables = Set<AnyCancellable>()
     private var loadTask: Task<Void, Never>?
@@ -82,6 +84,7 @@ final class AppModel: ObservableObject {
         currentIndex = nil
         romajiCache = [:]
         language = nil
+        isCantonese = false
         translationState = .idle
         guard let track else { lyricsState = .idle; return }
         if LyricsStore.isMarkedNoLyrics(track) { lyricsState = .disabled; return }
@@ -113,6 +116,7 @@ final class AppModel: ObservableObject {
         }
         lyrics = new
         language = lang
+        isCantonese = Self.cantonese(lang, new, track)
         lyricsState = .loaded
         romajiCache = [:]
         revision += 1
@@ -120,12 +124,20 @@ final class AppModel: ObservableObject {
         if Prefs.autoTranslate { translateIfNeeded() }
     }
 
-    /// Looks for candidates again (the fix-lyrics window).
-    func searchCandidates() {
-        guard let track, !searchingCandidates else { return }
+    /// The title and artist the automatic search used for the current track.
+    var autoSearchInfo: SearchInfo? {
+        track.map { searchInfo(title: $0.title, artist: $0.artist) }
+    }
+
+    /// Looks for candidates again (the fix-lyrics window), optionally with the user's own words.
+    func searchCandidates(title: String? = nil, artist: String? = nil) {
+        guard let track, var info = autoSearchInfo, !searchingCandidates else { return }
+        if let title, !title.trimmingCharacters(in: .whitespaces).isEmpty { info.title = title.trimmingCharacters(in: .whitespaces) }
+        if let artist { info.artist = artist.trimmingCharacters(in: .whitespaces) }
         searchingCandidates = true
+        candidates = []
         Task {
-            let results = await LyricsSearch.search(searchInfo(title: track.title, artist: track.artist), duration: track.duration)
+            let results = await LyricsSearch.search(info, duration: track.duration)
             guard self.track?.id == track.id else { return }
             self.candidates = results
             self.searchingCandidates = false
@@ -248,10 +260,61 @@ final class AppModel: ObservableObject {
         return line.attachments.translation(languageCodeCandidate: ["zh-Hans", "zh", nil]).flatMap { $0.isEmpty ? nil : $0 }
     }
 
+    // MARK: Cantonese
+
+    /// Marked per song, else remembered per singer, else guessed from colloquial characters.
+    /// Titles that say they are the Mandarin version are never Cantonese.
+    private static func cantonese(_ lang: String?, _ lyrics: Lyrics, _ track: NowPlayingTrack) -> Bool {
+        guard lang == "zh" else { return false }
+        let d = UserDefaults.standard
+        if let marked = (d.dictionary(forKey: PrefKey.cantoneseSongs) as? [String: Bool])?[track.id] { return marked }
+        if track.title.range(of: "國語|国语|普通話|普通话|Mandarin", options: [.regularExpression, .caseInsensitive]) != nil { return false }
+        if let singer = (d.dictionary(forKey: PrefKey.cantoneseArtists) as? [String: Bool])?[artistKey(track)] { return singer }
+        return Jyutping.looksCantonese(lyrics.lines.map(\.content))
+    }
+
+    private static func artistKey(_ track: NowPlayingTrack) -> String {
+        searchInfo(title: track.title, artist: track.artist).artist.lowercased().trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Marks the current song as Cantonese or not; the singer's other songs follow.
+    func setCantonese(_ on: Bool) {
+        guard let track, language == "zh" else { return }
+        let d = UserDefaults.standard
+        var songs = d.dictionary(forKey: PrefKey.cantoneseSongs) as? [String: Bool] ?? [:]
+        songs[track.id] = on
+        d.set(songs, forKey: PrefKey.cantoneseSongs)
+        let key = Self.artistKey(track)
+        if !key.isEmpty {
+            var artists = d.dictionary(forKey: PrefKey.cantoneseArtists) as? [String: Bool] ?? [:]
+            artists[key] = on
+            d.set(artists, forKey: PrefKey.cantoneseArtists)
+        }
+        isCantonese = on
+        romajiCache = [:]
+        revision += 1
+    }
+
+    /// Diagnostics only: treat the current Chinese song as Cantonese without remembering it.
+    func previewCantonese() {
+        guard language == "zh" else { return }
+        isCantonese = true
+        revision += 1
+    }
+
+    /// Which reading to draw above the characters, given the user's toggles.
+    func ruby(furigana: Bool, jyutping: Bool) -> RubyKind? {
+        if language == "ja" && furigana { return .furigana }
+        if isCantonese && jyutping { return .jyutping }
+        return nil
+    }
+
+    /// A romanised line: romaji for Japanese, 粤拼 for Cantonese.
     func romaji(of index: Int) -> String? {
-        guard language == "ja", let lyrics, lyrics.lines.indices.contains(index) else { return nil }
+        guard language == "ja" || isCantonese, let lyrics, lyrics.lines.indices.contains(index) else { return nil }
         if let cached = romajiCache[index] { return cached }
-        let r = Reading.romaji(lyrics.lines[index].content)
+        let content = lyrics.lines[index].content
+        let r = language == "ja" ? Reading.romaji(content) : Jyutping.line(content)
         romajiCache[index] = r
         return r
     }

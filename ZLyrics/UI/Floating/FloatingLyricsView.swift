@@ -13,6 +13,7 @@ struct FloatingLyricsView: View {
     @AppStorage(PrefKey.showTranslation) private var showTranslation = true
     @AppStorage(PrefKey.showFurigana) private var showFurigana = true
     @AppStorage(PrefKey.showRomaji) private var showRomaji = false
+    @AppStorage(PrefKey.showJyutping) private var showJyutping = true
     @AppStorage(PrefKey.locked) private var locked = false
     @AppStorage(PrefKey.fontSize) private var fontSize = 34.0
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
@@ -74,10 +75,10 @@ struct FloatingLyricsView: View {
             let translation = showTranslation ? model.translation(of: index) : nil
             switch style {
             case .simple:
-                main(lyrics.lines[index], sung: sung, ruby: false)
+                main(lyrics.lines[index], sung: sung, ruby: model.ruby(furigana: false, jyutping: showJyutping))
             case .bilingual:
                 VStack(spacing: 8) {
-                    main(lyrics.lines[index], sung: sung, ruby: false)
+                    main(lyrics.lines[index], sung: sung, ruby: model.ruby(furigana: false, jyutping: showJyutping))
                     if let translation { sub(translation) }
                     if expanded, let n = model.nextIndex(after: index) {
                         Text("下一句 · \(lyrics.lines[n].content)")
@@ -88,8 +89,8 @@ struct FloatingLyricsView: View {
                 }
             case .learn:
                 VStack(spacing: 6) {
-                    main(lyrics.lines[index], sung: sung, ruby: showFurigana && model.language == "ja")
-                    if showRomaji, let r = model.romaji(of: index) {
+                    main(lyrics.lines[index], sung: sung, ruby: model.ruby(furigana: showFurigana, jyutping: showJyutping))
+                    if showRomaji, model.language == "ja", let r = model.romaji(of: index) {
                         Text(r).font(.system(size: fontSize * 0.42)).foregroundStyle(.white.opacity(0.75)).shadowed()
                     }
                     if let translation { sub(translation) }
@@ -97,7 +98,7 @@ struct FloatingLyricsView: View {
             case .scroll:
                 VStack(alignment: .leading, spacing: 8) {
                     if let p = model.previousIndex(before: index) { side(lyrics.lines[p].content) }
-                    main(lyrics.lines[index], sung: sung, ruby: false)
+                    main(lyrics.lines[index], sung: sung, ruby: model.ruby(furigana: false, jyutping: showJyutping))
                     if let translation { sub(translation) }
                     if let n = model.nextIndex(after: index) { side(lyrics.lines[n].content) }
                 }
@@ -118,8 +119,8 @@ struct FloatingLyricsView: View {
         }
     }
 
-    private func main(_ line: LyricsLine, sung: Double, ruby: Bool) -> some View {
-        LyricLineText(line: line, sung: sung, size: fontSize, accent: accent, showRuby: ruby)
+    private func main(_ line: LyricsLine, sung: Double, ruby: RubyKind?) -> some View {
+        LyricLineText(line: line, sung: sung, size: fontSize, accent: accent, ruby: ruby)
             .shadowed()
     }
 
@@ -185,6 +186,11 @@ struct FloatingLyricsView: View {
                     } else {
                         showTranslation = true
                         model.translate(force: false)
+                    }
+                }
+                if model.language == "zh" {
+                    PillButton(title: "粤拼", active: model.isCantonese && showJyutping, accent: accent) {
+                        if model.isCantonese && showJyutping { model.setCantonese(false) } else { showJyutping = true; model.setCantonese(true) }
                     }
                 }
                 PillButton(title: model.candidates.isEmpty ? "换一份" : "换一份 · \(model.candidates.count)") {
