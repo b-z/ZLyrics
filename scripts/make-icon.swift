@@ -1,47 +1,49 @@
-// Draws the ZLyrics app icon: two lyric lines floating on a dark rounded square,
-// the first half-sung in the accent colour. Run: swift scripts/make-icon.swift
+// Draws the ZLyrics app icon: a note (with lyric lines beside it) on a dark rounded square,
+// filled halfway in teal like a karaoke line being sung. Run: swift scripts/make-icon.swift
+import SwiftUI
 import AppKit
 
 let out = URL(fileURLWithPath: "Resources/Assets.xcassets/AppIcon.appiconset")
-let accent = NSColor(srgbRed: 0.949, green: 0.714, blue: 0.427, alpha: 1)
+let teal = Color(red: 0.56, green: 0.83, blue: 0.78)
 
-func draw(_ px: Int) -> Data {
-    let s = CGFloat(px)
-    let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px, bitsPerSample: 8,
-                               samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
-                               bytesPerRow: 0, bitsPerPixel: 0)!
-    NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    // macOS icon grid: 824/1024 body, 185 corner radius.
-    let inset = s * 100 / 1024
-    let body = NSRect(x: inset, y: inset, width: s - 2 * inset, height: s - 2 * inset)
-    let path = NSBezierPath(roundedRect: body, xRadius: s * 185 / 1024, yRadius: s * 185 / 1024)
-    NSGradient(colors: [NSColor(srgbRed: 0.16, green: 0.18, blue: 0.24, alpha: 1),
-                        NSColor(srgbRed: 0.07, green: 0.08, blue: 0.11, alpha: 1)])!.draw(in: path, angle: -90)
-    // Main line: sung part in accent, rest white.
-    let h = s * 0.085, y1 = s * 0.50, x0 = s * 0.24, x1 = s * 0.76
-    let split = s * 0.53
-    func bar(_ x: CGFloat, _ w: CGFloat, _ y: CGFloat, _ height: CGFloat, _ c: NSColor) {
-        c.setFill()
-        NSBezierPath(roundedRect: NSRect(x: x, y: y, width: w, height: height), xRadius: height / 2, yRadius: height / 2).fill()
-    }
-    bar(x0, split - x0, y1, h, accent)
-    bar(split + s * 0.02, x1 - split - s * 0.02, y1, h, .white)
-    // Translation line, smaller and dimmer, centred below.
-    bar(s * 0.33, s * 0.34, y1 - s * 0.13, h * 0.55, NSColor.white.withAlphaComponent(0.55))
-    NSGraphicsContext.restoreGraphicsState()
-    return rep.representation(using: .png, properties: [:])!
-}
-
-var images: [[String: String]] = []
-for pt in [16, 32, 128, 256, 512] {
-    for scale in [1, 2] {
-        let name = "icon_\(pt)x\(pt)\(scale == 2 ? "@2x" : "").png"
-        try! draw(pt * scale).write(to: out.appendingPathComponent(name))
-        images.append(["idiom": "mac", "size": "\(pt)x\(pt)", "scale": "\(scale)x", "filename": name])
+struct Icon: View {
+    let size: CGFloat
+    var body: some View {
+        // macOS icon grid: the body is 824/1024 of the canvas, continuous corners.
+        let s = size * 0.805
+        let note = Image(systemName: "music.note.list").font(.system(size: s * 0.52, weight: .bold))
+        ZStack {
+            RoundedRectangle(cornerRadius: s * 0.225, style: .continuous)
+                .fill(LinearGradient(colors: [Color(red: 0.17, green: 0.19, blue: 0.25), Color(red: 0.06, green: 0.07, blue: 0.10)],
+                                     startPoint: .top, endPoint: .bottom))
+                .shadow(color: .black.opacity(0.25), radius: size * 0.02, y: size * 0.01)
+            ZStack {
+                note.foregroundStyle(.white)
+                note.foregroundStyle(teal).mask(alignment: .leading) { Rectangle().frame(width: s * 0.36) }
+            }
+            .frame(width: s, height: s)
+        }
+        .frame(width: s, height: s)
+        .frame(width: size, height: size)
     }
 }
-let json: [String: Any] = ["images": images, "info": ["author": "xcode", "version": 1]]
-try! JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted, .sortedKeys])
-    .write(to: out.appendingPathComponent("Contents.json"))
-print("ok")
+
+MainActor.assumeIsolated {
+    var images: [[String: String]] = []
+    for pt in [16, 32, 128, 256, 512] {
+        for scale in [1, 2] {
+            let px = pt * scale
+            let name = "icon_\(pt)x\(pt)\(scale == 2 ? "@2x" : "").png"
+            let r = ImageRenderer(content: Icon(size: CGFloat(px)))
+            r.scale = 1
+            guard let cg = r.cgImage else { fatalError("render failed") }
+            let png = NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:])!
+            try! png.write(to: out.appendingPathComponent(name))
+            images.append(["idiom": "mac", "size": "\(pt)x\(pt)", "scale": "\(scale)x", "filename": name])
+        }
+    }
+    let json: [String: Any] = ["images": images, "info": ["author": "xcode", "version": 1]]
+    try! JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted, .sortedKeys])
+        .write(to: out.appendingPathComponent("Contents.json"))
+    print("ok")
+}
