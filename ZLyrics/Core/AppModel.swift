@@ -217,7 +217,7 @@ final class AppModel: ObservableObject {
         searchingCandidates = true
         candidates = []
         Task {
-            let results = await LyricsSearch.search(info, duration: track.duration)
+            let results = await LyricsSearch.search(info, duration: track.duration, titleOnly: true)
             guard self.track?.id == track.id else { return }
             self.candidates = results
             self.searchingCandidates = false

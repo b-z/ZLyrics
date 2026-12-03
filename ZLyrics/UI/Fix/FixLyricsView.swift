@@ -91,7 +91,7 @@ struct FixLyricsView: View {
                 Button("用原始歌名重新搜索") { fillSearchFields(); model.searchCandidates() }
                     .disabled(model.searchingCandidates)
                 Spacer()
-                Button(model.lyricsState == .disabled ? "恢复显示歌词" : "这首歌不显示歌词") {
+                Button(model.lyricsState == .disabled ? "恢复显示这首歌的歌词" : "以后播放这首歌时不显示歌词") {
                     if model.lyricsState == .disabled { model.reload() } else { model.markNoLyrics() }
                 }
             }
@@ -114,9 +114,7 @@ struct FixLyricsView: View {
         let firstLine = LyricsLanguage.sungLines(c).first?.content ?? ""
         let isPreviewed = previewed === c
         let sc = score(c)
-        return Button {
-            selected = ObjectIdentifier(c)
-        } label: {
+        return Group {
             // Song first, then singer; where it came from matters least.
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline) {
@@ -138,6 +136,11 @@ struct FixLyricsView: View {
                     if let lengthNote { tag(lengthNote) }
                     Spacer()
                     Text("来自 \(c.sourceName)").font(.system(size: 11)).foregroundStyle(.tertiary)
+                    if !inUse {
+                        Button("使用此歌词") { model.choose(c) }
+                            .controlSize(.small)
+                            .pointerStyle(.link)
+                    }
                 }
                 .padding(.top, 2)
             }
@@ -147,7 +150,7 @@ struct FixLyricsView: View {
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(isPreviewed ? accent : Color.primary.opacity(0.1), lineWidth: isPreviewed ? 2 : 1))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .simultaneousGesture(TapGesture().onEnded { selected = ObjectIdentifier(c) })
         .simultaneousGesture(TapGesture(count: 2).onEnded { model.choose(c) })
         .help("单击预览，双击直接使用")
     }
@@ -179,7 +182,7 @@ struct FixLyricsView: View {
                             .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                     }
                     Spacer()
-                    Button(inUse ? "正在使用" : "使用这份歌词") { model.choose(c) }
+                    Button(inUse ? "正在使用" : "使用此歌词") { model.choose(c) }
                         .buttonStyle(.borderedProminent)
                         .tint(accent)
                         .disabled(inUse)

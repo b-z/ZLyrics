@@ -531,7 +531,7 @@ private struct BackupSettings: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("• 本机没有的歌词加进来；本机已有的歌词保持不变。")
                 Text("• 译文版本两边都保留，同一个版本只留一份；正在使用的仍是本机选的那个。")
-                Text("• 「这首不显示歌词」「粤语歌」等标记合并进来。")
+                Text("• 「不显示歌词」「粤语歌」等标记合并进来。")
                 Text("• 不包含 API key。")
             }
             .font(.system(size: 12)).foregroundStyle(.secondary)

@@ -8,24 +8,24 @@ import AppKit
 import LyricsService
 
 enum Demo {
-    /// `ZL_DIAG_DEMO=1` (or `en`): an English song; `ja`, `ko`, `zh`, `yue`: Japanese, Korean, Mandarin, Cantonese.
+    /// `ZL_DIAG_DEMO=1` (or `fr`): a French song; `ja`, `ko`, `zh`, `yue`: Japanese, Korean, Mandarin, Cantonese.
     static let variant = ProcessInfo.processInfo.environment["ZL_DIAG_DEMO"]
     static let enabled = variant != nil
 
-    private struct Song { let title: String; let lines: [(String, String)] }
+    private struct Song { let title: String; var hue: CGFloat = 0.72; let lines: [(String, String)] }
 
     /// Original words written for the demo, with a Chinese translation.
     private static let songs: [String: Song] = [
-        "en": Song(title: "Porch Light", lines: [
-            ("We left the porch light on for you", "我们为你留着门廊的灯"),
-            ("The radio still hums our song", "收音机还在哼着我们的歌"),
-            ("Hold on, the night is almost through", "再等等，夜晚就快过去"),
-            ("Somewhere the morning sings along", "远处的清晨也在跟着唱"),
-            ("Every road leads back to here", "每一条路都通回这里"),
-            ("Every word I meant to say", "每一句我想说的话"),
-            ("Is waiting on the window, clear", "都清清楚楚等在窗前"),
+        "fr": Song(title: "Sous la même lune", hue: 0.06, lines: [
+            ("Les fenêtres s'allument une à une", "窗户一扇接一扇亮起来"),
+            ("La ville respire encore un peu", "城市还在轻轻呼吸"),
+            ("On danse sous la même lune", "我们在同一轮月亮下跳舞"),
+            ("Sans rien se dire, juste nous deux", "什么也不说，只有我们两个"),
+            ("Demain viendra bien assez tôt", "明天很快就会来"),
+            ("Garde ta main contre la mienne", "把你的手贴着我的手"),
+            ("Encore un mot, encore un écho", "再说一句，再响一声"),
         ]),
-        "ja": Song(title: "夜明けの窓", lines: [
+        "ja": Song(title: "夜明けの窓", hue: 0.93, lines: [
             ("夜明けの窓に 小さな光", "黎明的窗边 有一束小小的光"),
             ("眠れない街を そっと照らした", "悄悄照亮了无眠的街道"),
             ("君の声が 遠くで響く", "你的声音 在远方回响"),
@@ -34,7 +34,7 @@ enum Demo {
             ("明日の空は まだ白いまま", "明天的天空 依然一片空白"),
             ("ここから 始めよう", "就从这里 开始吧"),
         ]),
-        "zh": Song(title: "路灯", lines: [
+        "zh": Song(title: "路灯", hue: 0.11, lines: [
             ("窗外的风 吹过了整个夏天", ""),
             ("我把没说完的话 写在信里面", ""),
             ("路灯一盏一盏 亮到你的门前", ""),
@@ -43,7 +43,7 @@ enum Demo {
             ("那首我们的歌", ""),
             ("一直唱到天亮", ""),
         ]),
-        "yue": Song(title: "落雨天", lines: [
+        "yue": Song(title: "落雨天", hue: 0.58, lines: [
             ("落雨嘅街角 我等緊你", ""),
             ("唔使講太多 我都明白", ""),
             ("燈光照住我哋嘅影", ""),
@@ -52,7 +52,7 @@ enum Demo {
             ("你話過 會返嚟", ""),
             ("我喺度等", ""),
         ]),
-        "ko": Song(title: "밤의 정원", lines: [
+        "ko": Song(title: "밤의 정원", hue: 0.47, lines: [
             ("창문 너머로 별이 내려와", "星星从窗外落下来"),
             ("작은 정원에 불을 밝혀", "点亮了小小的花园"),
             ("우리 같이 걸었던 길이", "我们一起走过的那条路"),
@@ -63,7 +63,7 @@ enum Demo {
         ]),
     ]
 
-    private static var song: Song { songs[variant ?? ""] ?? songs["en"]! }
+    private static var song: Song { songs[variant ?? ""] ?? songs["fr"]! }
 
     static var track: NowPlayingTrack {
         NowPlayingTrack(id: "zlyrics-demo", title: song.title, artist: "ZLyrics", album: "Demo",
@@ -84,18 +84,17 @@ enum Demo {
         return Lyrics(text)
     }
 
-    /// A dawn sky over the sea, drawn here.
+    /// A sky over the sea, drawn here, in the song's own colour (the lyrics' highlight follows it).
     static func artwork() -> NSImage {
-        let size = NSSize(width: 600, height: 600)
-        return NSImage(size: size, flipped: false) { rect in
-            NSGradient(colors: [NSColor(red: 0.98, green: 0.72, blue: 0.52, alpha: 1),
-                                NSColor(red: 0.80, green: 0.50, blue: 0.62, alpha: 1),
-                                NSColor(red: 0.30, green: 0.27, blue: 0.50, alpha: 1)])!
-                .draw(in: rect, angle: 90)
-            NSColor(red: 1, green: 0.93, blue: 0.80, alpha: 0.95).setFill()
+        let h = song.hue
+        func c(_ dh: CGFloat, _ s: CGFloat, _ b: CGFloat) -> NSColor {
+            NSColor(hue: (h + dh + 1).truncatingRemainder(dividingBy: 1), saturation: s, brightness: b, alpha: 1)
+        }
+        return NSImage(size: NSSize(width: 600, height: 600), flipped: false) { rect in
+            NSGradient(colors: [c(0.04, 0.35, 0.98), c(0, 0.55, 0.85), c(-0.04, 0.6, 0.55)])!.draw(in: rect, angle: 90)
+            NSColor(hue: h, saturation: 0.12, brightness: 1, alpha: 0.95).setFill()
             NSBezierPath(ovalIn: NSRect(x: 220, y: 230, width: 160, height: 160)).fill()
-            NSGradient(colors: [NSColor(red: 0.20, green: 0.22, blue: 0.40, alpha: 1),
-                                NSColor(red: 0.42, green: 0.38, blue: 0.60, alpha: 1)])!
+            NSGradient(colors: [c(-0.03, 0.6, 0.3), c(-0.02, 0.5, 0.55)])!
                 .draw(in: NSRect(x: 0, y: 0, width: 600, height: 250), angle: 90)
             NSColor(white: 1, alpha: 0.35).setFill()
             for (k, w) in [180.0, 120, 70, 36].enumerated() {

@@ -157,13 +157,22 @@ enum LyricsStore {
 
 enum LyricsSearch {
     /// Searches every enabled source and returns candidates, best first. If the full title finds
-    /// nothing, tries once more without its subtitle and bracketed notes.
-    static func search(_ info: SearchInfo, duration: TimeInterval?) async -> [Lyrics] {
-        let results = await searchOnce(info, duration: duration)
-        guard results.isEmpty, let short = info.shortTitle else { return results }
-        var retry = info
-        retry.title = short
-        return await searchOnce(retry, duration: duration)
+    /// nothing, tries once more without its subtitle and bracketed notes. `titleOnly`: if that
+    /// still finds nothing, search by the title alone (a wrong or differently written artist name
+    /// makes some sources return nothing); the scores then show which candidates fit.
+    static func search(_ info: SearchInfo, duration: TimeInterval?, titleOnly: Bool = false) async -> [Lyrics] {
+        var results = await searchOnce(info, duration: duration)
+        if results.isEmpty, let short = info.shortTitle {
+            var retry = info
+            retry.title = short
+            results = await searchOnce(retry, duration: duration)
+        }
+        if results.isEmpty, titleOnly, !info.artist.isEmpty {
+            var retry = info
+            retry.artist = ""
+            results = await searchOnce(retry, duration: duration)
+        }
+        return results
     }
 
     private static func searchOnce(_ info: SearchInfo, duration: TimeInterval?) async -> [Lyrics] {

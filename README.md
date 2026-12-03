@@ -2,7 +2,7 @@
 
 [![License: MPL-2.0](https://img.shields.io/badge/License-MPL_2.0-brightgreen.svg)](LICENSE) [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/b-z)
 
-免费、开源的 Mac 桌面歌词。不管用哪个播放器，正在唱的那一句都会浮在所有窗口上方；外语歌还能配上中文翻译。
+免费、开源的 Mac 桌面歌词软件。不管用什么播放器，都能检索、匹配对应的歌词。外语歌还能配上中文翻译。
 
 **[下载 ZLyrics.zip](https://github.com/b-z/ZLyrics/releases/latest/download/ZLyrics.zip)** · [网站](https://zlyrics.pages.dev) · [赞助作者](#赞助)
 
@@ -10,35 +10,23 @@
 
 ## 功能
 
-### 不挑播放器
+**不挑播放器**：Apple Music、Spotify、浏览器里的 YouTube Music……读取 macOS「正在播放」里的歌名和进度，自动找歌词。不录音，不碰音频。
 
-Apple Music、Spotify、浏览器里的 YouTube Music 都能用。播放器放歌时会把歌名、歌手和进度交给 macOS（控制中心里的「正在播放」），ZLyrics 读这份信息，去网上找歌词，再按进度一句句显示。不用为每个播放器单独适配，也不录音、不读音频。
+**AI 歌词翻译**：接入 Groq、OpenRouter 的免费模型，外语歌词自动翻成中文。
 
-### AI 歌词翻译
+<img src="docs/images/float-fr.png" width="461" alt="法语歌词和中文翻译">
 
-在设置里填上 Groq 或 OpenRouter 的 API key（都能免费注册），外语歌词会自动翻成中文，和原文一起显示。歌词自带人工翻译时优先用人工翻译；每次翻译都存成一个版本，可以换回旧的或逐句修改。不想注册的话，可以复制一段提示词给 ChatGPT，再把回答贴回来。
+**注音、罗马音、粤拼**：不会读的歌，也能跟着唱。
 
-<img src="docs/images/float-en.png" width="565" alt="英文歌词下方显示中文翻译">
+<img src="docs/images/float-ja.png" width="308" alt="日文注音和罗马音"> <img src="docs/images/float-ko.png" width="310" alt="韩文罗马音"> <img src="docs/images/float-yue.png" width="315" alt="粤语粤拼">
 
-### 注音、罗马音和粤拼
-
-日文歌可以在汉字上方标假名，日语和韩语歌可以显示罗马音，粤语歌可以在每个字上方标粤拼。每一项都能单独开关。
-
-<img src="docs/images/float-ja.png" width="308" alt="日文注音和罗马音"> <img src="docs/images/float-ko.png" width="310" alt="韩文罗马音"> <img src="docs/images/float-yue.png" width="315" alt="粤拼">
-
-### 歌词页和菜单栏
-
-想看整首歌时打开歌词页；菜单栏里可以切换显示方式、调整歌词快慢、换一份歌词。
+**歌词页和菜单栏**
 
 | 歌词页 | 菜单栏 |
 |---|---|
 | ![歌词页](docs/images/lyrics-window.jpg) | ![菜单栏](docs/images/menu.jpg) |
 
-### 其他
-
-- 歌词不对时，「歌词搜索」列出候选和匹配分，点一下预览，双击换上；「歌词对时」（⇧⌘J）按空格跟唱就能对齐
-- 桌面歌词有几种文字样式（毛玻璃底、字幕条、描边等），主题色可以跟随专辑封面；可以锁定，让鼠标穿透
-- 设置里可以导出歌词和全部译文，换电脑后导入（合并，不覆盖）
+另外还有：歌词搜索（候选打分、预览）、歌词对时、多种文字样式、导入导出备份。
 
 ## 安装
 
@@ -90,7 +78,7 @@ scripts/build.sh Release
 - `scripts/build.sh [Debug|Release]`：生成 Xcode 工程（xcodegen）、编译 mediaremote-adapter、编译并签名
 - 工程文件由 `project.yml` 生成，不入库
 - 网站在 `site/`（https://zlyrics.pages.dev ）：`npx wrangler@4 pages deploy site --project-name zlyrics --branch main`
-- 调试（只编进 Debug 版本，`scripts/build.sh` 不带参数即可）：`ZL_DIAG_DEMO=en|ja|ko|zh|yue` 播放一首编出来的演示歌（README 和网站截图用，不读写真实歌词库）；`ZL_DIAG_MENU=1` 把菜单栏面板放进普通窗口截图；`ZL_DIAG_DIR=<目录>` 每 3 秒把状态和窗口截图写到该目录；`ZL_DIAG_OPEN=1` 启动时打开所有窗口；`ZL_DIAG_PAGE=翻译` 设置窗口先打开某一页；`ZL_DIAG_PROVIDERS=1` 记录每个歌词来源的结果数；`ZL_DIAG_CANTONESE=1` 把当前中文歌临时当粤语显示；`ZL_DIAG_KARAOKE=1` 渲染卡拉 OK 样例；`ZL_DIAG_ESTIMATE=<lrcx>` 记录付费估价；`ZL_DIAG_STYLES=1` 渲染文字样式对比图；`ZL_DIAG_SEARCH="歌名|歌手"` 用指定歌名搜歌词；`ZL_DIAG_TITLE="歌名|歌手|秒"` 测试原名查找；`ZL_DIAG_VERSIONS=1` 重新翻译后切回最早的版本并改一行再改回（会真的调用翻译）
+- 调试（只编进 Debug 版本，`scripts/build.sh` 不带参数即可）：`ZL_DIAG_DEMO=fr|ja|ko|zh|yue` 播放一首编出来的演示歌（README 和网站截图用，不读写真实歌词库）；`ZL_DIAG_MENU=1` 把菜单栏面板放进普通窗口截图；`ZL_DIAG_DIR=<目录>` 每 3 秒把状态和窗口截图写到该目录；`ZL_DIAG_OPEN=1` 启动时打开所有窗口；`ZL_DIAG_PAGE=翻译` 设置窗口先打开某一页；`ZL_DIAG_PROVIDERS=1` 记录每个歌词来源的结果数；`ZL_DIAG_CANTONESE=1` 把当前中文歌临时当粤语显示；`ZL_DIAG_KARAOKE=1` 渲染卡拉 OK 样例；`ZL_DIAG_ESTIMATE=<lrcx>` 记录付费估价；`ZL_DIAG_STYLES=1` 渲染文字样式对比图；`ZL_DIAG_SEARCH="歌名|歌手"` 用指定歌名搜歌词；`ZL_DIAG_TITLE="歌名|歌手|秒"` 测试原名查找；`ZL_DIAG_VERSIONS=1` 重新翻译后切回最早的版本并改一行再改回（会真的调用翻译）
 
 ## 测试
 
