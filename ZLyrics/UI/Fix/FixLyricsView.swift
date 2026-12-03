@@ -91,9 +91,11 @@ struct FixLyricsView: View {
 
     private func candidateRow(_ c: Lyrics) -> some View {
         let inUse = model.lyrics === c
-        let durationDiff: TimeInterval? = {
-            guard let d = model.track?.duration, d > 0, let l = c.length else { return nil }
-            return abs(d - l)
+        let lengthNote: String? = {
+            guard let l = c.length, l > 0 else { return nil }
+            guard let d = model.track?.duration, d > 0 else { return "时长 \(formatTime(l))" }
+            let diff = l - d
+            return abs(diff) < 0.05 ? "时长 \(formatTime(l))" : String(format: "时长 %@ (%@%.1fs)", formatTime(l), diff > 0 ? "+" : "−", abs(diff))
         }()
         let firstLine = LyricsLanguage.sungLines(c).first?.content ?? ""
         return Button {
@@ -115,7 +117,7 @@ struct FixLyricsView: View {
                 HStack(spacing: 6) {
                     if c.hasWordTiming { tag("逐字") }
                     if c.translationTag != nil { tag("自带译文", highlight: true) }
-                    if let d = durationDiff { tag(String(format: "时长差 %.1fs", d)) }
+                    if let lengthNote { tag(lengthNote) }
                     Spacer()
                     Text("来自 \(c.sourceName)").font(.system(size: 11)).foregroundStyle(.tertiary)
                 }

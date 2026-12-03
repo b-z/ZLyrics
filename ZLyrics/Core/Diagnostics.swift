@@ -1,5 +1,8 @@
 // ZLyrics · MPL-2.0
 
+// Debug builds only: the hooks below never ship in a release.
+#if DEBUG
+
 import AppKit
 import SwiftUI
 import Combine
@@ -323,3 +326,5 @@ private enum StyleSheet {
     }
 }
 
+
+#endif

@@ -45,6 +45,32 @@ enum LyricsLanguage {
         }
     }
 
+    /// Removes a heading such as "JEWEL - 濱崎步 (浜崎あゆみ)" from the top of the lyrics: among
+    /// the first lines, one that names the song and also the singer (or is "<song> - <someone>").
+    /// It is not sung, so it should not be highlighted, read out or translated.
+    static func dropTitleLines(_ lyrics: Lyrics, title: String, artist: String) {
+        let t = normalized(title), a = normalized(artist)
+        guard !t.isEmpty else { return }
+        var checked = 0
+        lyrics.lines.removeAll { line in
+            let text = line.content.trimmingCharacters(in: .whitespaces)
+            guard !text.isEmpty, checked < 4 else { return false }
+            checked += 1
+            let n = normalized(text)
+            guard n.contains(t) else { return false }
+            let namesSinger = !a.isEmpty && n.contains(a)
+            let isHeading = text.range(of: #"\S\s+[-–—]\s+\S"#, options: .regularExpression) != nil
+            return namesSinger || (isHeading && n.count > t.count)
+        }
+    }
+
+    /// Letters and digits only, lowercased, Simplified folded to Traditional.
+    static func normalized(_ s: String) -> String {
+        let t = s.applyingTransform(StringTransform(rawValue: "Hans-Hant"), reverse: false) ?? s
+        return t.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+            .lowercased().filter { $0.isLetter || $0.isNumber }
+    }
+
     static func isCredit(_ text: String) -> Bool {
         text.range(of: #"^(作词|作曲|编曲|词|曲|作詞|編曲|制作人|監督|Lyrics|Composer|Arranger|Producer)\s*[：:]"#,
                    options: [.regularExpression, .caseInsensitive]) != nil
@@ -203,28 +229,7 @@ extension Lyrics {
 
 enum Reading {
     /// Romaji for a Japanese line ("kimi no namae wo …").
-    static func romaji(_ text: String) -> String {
-        let cf = text as CFString
-        let tokenizer = CFStringTokenizerCreate(nil, cf, CFRangeMake(0, CFStringGetLength(cf)), kCFStringTokenizerUnitWord, Locale(identifier: "ja") as CFLocale)
-        var words: [String] = []
-        while CFStringTokenizerAdvanceToNextToken(tokenizer) != [] {
-            let r = CFStringTokenizerGetCurrentTokenRange(tokenizer)
-            let piece = (text as NSString).substring(with: NSRange(location: r.location, length: r.length))
-            // Only Japanese words are read out; "-" must stay "-", not "mainasu".
-            guard piece.unicodeScalars.contains(where: { (0x3040...0x30FF).contains($0.value) || (0x4E00...0x9FFF).contains($0.value) || (0x3400...0x4DBF).contains($0.value) }) else {
-                words.append(piece)
-                continue
-            }
-            if let latin = CFStringTokenizerCopyCurrentTokenAttribute(tokenizer, kCFStringTokenizerAttributeLatinTranscription) as? String {
-                words.append(latin)
-            } else {
-                words.append(piece.applyingTransform(.toLatin, reverse: false) ?? piece)
-            }
-        }
-        return words.joined(separator: " ")
-            .replacingOccurrences(of: #"([\(（「『\[]) "#, with: "$1", options: .regularExpression)
-            .replacingOccurrences(of: #" ([\)）」』\],.!?、。！？])"#, with: "$1", options: .regularExpression)
-    }
+    static func romaji(_ text: String) -> String { JapaneseReading.romaji(text) }
 
     /// Segments of a line with their furigana (nil for kana, punctuation, Latin).
     static func segments(_ line: LyricsLine) -> [(text: String, ruby: String?)] {

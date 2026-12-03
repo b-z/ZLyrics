@@ -10,6 +10,8 @@ struct SeekBar: View {
     var height: CGFloat = 4
     var showTimes = true
 
+    @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
+    @AppStorage(PrefKey.accentAuto) private var autoAccent = true
     @State private var dragFraction: Double?
     @State private var hovering = false
 
@@ -22,9 +24,16 @@ struct SeekBar: View {
                 GeometryReader { geo in
                     let active = dragFraction != nil || hovering
                     ZStack(alignment: .leading) {
-                        Capsule().fill(tint.opacity(0.22))
-                        Capsule().fill(tint).frame(width: geo.size.width * fraction)
-                        Circle().fill(tint)
+                        // Track and fill cut by one capsule: the fill's right end is straight.
+                        ZStack(alignment: .leading) {
+                            Rectangle().fill(tint.opacity(0.22))
+                            Rectangle().fill(tint).frame(width: geo.size.width * fraction)
+                        }
+                        .clipShape(Capsule())
+                        // The handle in the accent colour, so it stands out from the white fill.
+                        Circle().fill(model.accent(accentHex, auto: autoAccent))
+                            .overlay(Circle().stroke(.black.opacity(0.25), lineWidth: 0.5))
+                            .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
                             .frame(width: height * 3, height: height * 3)
                             .offset(x: geo.size.width * fraction - height * 1.5)
                             .opacity(active && duration > 0 ? 1 : 0)

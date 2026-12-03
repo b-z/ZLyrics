@@ -39,7 +39,11 @@ enum ArtworkLookup {
                 if let image = await download(art, size: 1000) { found = image; break search }
             }
         }
-        lock.withLock { cache[key] = found }
+        lock.withLock {
+            // Covers are big: keep only the last few songs'.
+            if cache.count >= 12, let old = cache.keys.first(where: { $0 != key }) { cache.removeValue(forKey: old) }
+            cache[key] = found
+        }
         return found
     }
 

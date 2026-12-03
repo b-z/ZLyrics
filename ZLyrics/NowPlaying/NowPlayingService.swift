@@ -48,6 +48,10 @@ final class NowPlayingService: ObservableObject {
     @Published private(set) var available: Bool
     /// Bumped on every seek we ask for, so views can follow the jump (the lyrics page scrolls).
     @Published private(set) var seekCount = 0
+    /// The adapter stopped and is being restarted (shown in the menu bar panel).
+    @Published private(set) var reconnecting = false
+    /// Restarts in a row without any data in between; each waits longer (2 s … 60 s).
+    private var restarts = 0
 
     private let script: URL?
     private let framework: URL?
@@ -97,10 +101,16 @@ final class NowPlayingService: ObservableObject {
             Task { @MainActor in self?.consume(data) }
         }
         p.terminationHandler = { [weak self] _ in
-            // The adapter exits if perl or the framework hiccups; restart it.
+            // The adapter exits if perl or the framework hiccups; restart it, waiting longer each
+            // time it fails again right away, so a broken setup does not spin.
             Task { @MainActor in
-                try? await Task.sleep(for: .seconds(2))
                 guard let self, self.process === p else { return }
+                self.restarts += 1
+                self.reconnecting = true
+                let wait = min(60, 2 * pow(2, Double(min(self.restarts - 1, 5))))
+                if self.restarts > 1 { NSLog("ZLyrics: mediaremote-adapter stopped again (\(self.restarts)); retrying in \(Int(wait)) s") }
+                try? await Task.sleep(for: .seconds(wait))
+                guard self.process === p else { return }
                 self.buffer.removeAll()
                 self.startStream()
             }
@@ -114,6 +124,8 @@ final class NowPlayingService: ObservableObject {
     }
 
     private func consume(_ data: Data) {
+        restarts = 0
+        if reconnecting { reconnecting = false }
         buffer.append(data)
         while let nl = buffer.firstIndex(of: UInt8(ascii: "\n")) {
             let line = buffer[buffer.startIndex..<nl]

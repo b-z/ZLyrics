@@ -1,9 +1,11 @@
 # ZLyrics
 
+[![License: MPL-2.0](https://img.shields.io/badge/License-MPL_2.0-brightgreen.svg)](LICENSE) [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/b-z)
+
 Mac 桌面歌词。正在播放什么歌，就在桌面上显示那句歌词；外语歌同时显示中文译文。
 
 - 当前一句可选整句高亮或卡拉 OK（随演唱渐变填色，能停在一个字的中间）
-- 桌面歌词六种文字样式（毛玻璃底、字幕条、描边、柔光等），在白色窗口和照片上都看得清；对比图见 `docs/design/desktop-text-styles.jpg`
+- 桌面歌词六种文字样式（毛玻璃底、字幕条、描边、柔光等），在白色窗口和照片上都看得清；设置里每种都有预览
 - 主题色可以跟随专辑封面
 - 「回到 Chrome」等：一键切回正在放歌的 app，浏览器会切到对应的标签页（第一次会问是否允许控制浏览器）
 - 平时只有字，鼠标移上去才出现控制条（上一首 / 播放 / 下一首、对时、歌词搜索、锁定）
@@ -14,6 +16,9 @@ Mac 桌面歌词。正在播放什么歌，就在桌面上显示那句歌词；�
 - 歌词不对时，「歌词搜索」列出所有候选（可改歌名、歌手重新搜），或按空格跟唱对时
 - 译文优先用歌词来源自带的人工翻译；没有时用 AI（Groq / OpenRouter 上的开源模型），再不行用 macOS 本机翻译
 - 「管理译文」（⇧⌘T）：重新翻译（可指定渠道），每次结果都留成一个版本，随时换回旧版；逐句改译文
+- 没有 API key 也能翻译：「用 ChatGPT 等自己翻译」复制一段 prompt，把回答贴回来就能用
+- 日语、韩语可显示罗马音（各自单独开关）；韩语按实际发音标注（십육 → simnyuk），日语助词读作 wa / e / o
+- 专辑封面：在 iTunes 目录里找和播放器封面一致的那一版，换成 1000 px 高清图
 
 ## 安装
 
@@ -49,7 +54,15 @@ scripts/build.sh Release
 
 - `scripts/build.sh [Debug|Release]`：生成 Xcode 工程（xcodegen）、编译 mediaremote-adapter、编译并签名
 - 工程文件由 `project.yml` 生成，不入库
-- 调试：`ZL_DIAG_DIR=<目录>` 每 3 秒把状态和窗口截图写到该目录；`ZL_DIAG_OPEN=1` 启动时打开所有窗口；`ZL_DIAG_PAGE=翻译` 设置窗口先打开某一页；`ZL_DIAG_PROVIDERS=1` 记录每个歌词来源的结果数；`ZL_DIAG_CANTONESE=1` 把当前中文歌临时当粤语显示；`ZL_DIAG_KARAOKE=1` 渲染卡拉 OK 样例；`ZL_DIAG_ESTIMATE=<lrcx>` 记录付费估价；`ZL_DIAG_STYLES=1` 渲染文字样式对比图；`ZL_DIAG_SEARCH="歌名|歌手"` 用指定歌名搜歌词；`ZL_DIAG_TITLE="歌名|歌手|秒"` 测试原名查找；`ZL_DIAG_VERSIONS=1` 重新翻译后切回最早的版本并改一行再改回（会真的调用翻译）
+- 调试（只编进 Debug 版本，`scripts/build.sh` 不带参数即可）：`ZL_DIAG_MENU=1` 把菜单栏面板放进普通窗口截图；`ZL_DIAG_DIR=<目录>` 每 3 秒把状态和窗口截图写到该目录；`ZL_DIAG_OPEN=1` 启动时打开所有窗口；`ZL_DIAG_PAGE=翻译` 设置窗口先打开某一页；`ZL_DIAG_PROVIDERS=1` 记录每个歌词来源的结果数；`ZL_DIAG_CANTONESE=1` 把当前中文歌临时当粤语显示；`ZL_DIAG_KARAOKE=1` 渲染卡拉 OK 样例；`ZL_DIAG_ESTIMATE=<lrcx>` 记录付费估价；`ZL_DIAG_STYLES=1` 渲染文字样式对比图；`ZL_DIAG_SEARCH="歌名|歌手"` 用指定歌名搜歌词；`ZL_DIAG_TITLE="歌名|歌手|秒"` 测试原名查找；`ZL_DIAG_VERSIONS=1` 重新翻译后切回最早的版本并改一行再改回（会真的调用翻译）
+
+## 测试
+
+`scripts/test.sh`：韩语发音规则、日文罗马字与注音、译文版本对行、ChatGPT 回答解析、封面比对、标题行识别。
+
+## 支持
+
+ZLyrics 是业余时间做的。如果它让你听歌更开心，可以通过 [GitHub Sponsors](https://github.com/sponsors/b-z) 或微信赞赏支持（扫码见 app 设置里的「关于与支持」）。赞助完全自愿，不会解锁或影响任何功能。
 
 ## 致谢与许可
 

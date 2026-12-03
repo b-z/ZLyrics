@@ -7,7 +7,7 @@ import LyricsService
 /// Prototype 07: four pages.
 struct SettingsView: View {
     enum Page: String, CaseIterable, Identifiable {
-        case appearance = "外观", sources = "歌词来源", translation = "翻译", hiding = "何时隐藏"
+        case appearance = "外观", sources = "歌词来源", translation = "翻译", hiding = "何时隐藏", about = "关于与支持"
         var id: String { rawValue }
         var symbol: String {
             switch self {
@@ -15,6 +15,7 @@ struct SettingsView: View {
             case .sources: return "magnifyingglass"
             case .translation: return "character.bubble"
             case .hiding: return "eye.slash"
+            case .about: return "heart"
             }
         }
     }
@@ -36,6 +37,7 @@ struct SettingsView: View {
                 case .sources: SourceSettings()
                 case .translation: TranslationSettings()
                 case .hiding: HidingSettings()
+                case .about: AboutSettings()
                 }
             }
             .formStyle(.grouped)
@@ -379,3 +381,69 @@ private struct TextStylePreview: View {
     }
 }
 
+
+/// Version, where the code lives, the projects it builds on, and how to support it.
+private struct AboutSettings: View {
+    private static let repo = URL(string: "https://github.com/b-z/ZLyrics")!
+    private static let sponsors = URL(string: "https://github.com/sponsors/b-z")!
+
+    private var version: String {
+        let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        let b = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
+        return "版本 \(v)（\(b)）"
+    }
+
+    var body: some View {
+        Section {
+            HStack(spacing: 14) {
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 64, height: 64)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("ZLyrics").font(.system(size: 18, weight: .bold))
+                    Text(version).font(.system(size: 12)).foregroundStyle(.secondary)
+                    Text("免费、开源（MPL-2.0）的桌面歌词").font(.system(size: 12)).foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+            .padding(.vertical, 4)
+            LabeledContent("源代码") { Link("github.com/b-z/ZLyrics", destination: Self.repo).pointerStyle(.link) }
+            LabeledContent("反馈问题") {
+                Link("提交 issue", destination: Self.repo.appendingPathComponent("issues")).pointerStyle(.link)
+            }
+        }
+
+        Section("支持这个项目") {
+            Text("ZLyrics 是我业余时间做的。如果它让你听歌更开心，欢迎请我喝杯咖啡。赞助完全自愿，不会解锁或影响任何功能。")
+                .font(.system(size: 12)).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .center, spacing: 24) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Link(destination: Self.sponsors) {
+                        Label("GitHub Sponsors", systemImage: "heart.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 14).frame(height: 32)
+                            .background(Color(red: 0.86, green: 0.38, blue: 0.64), in: RoundedRectangle(cornerRadius: 8))
+                    }
+                    .buttonStyle(.plain)
+                    .pointerStyle(.link)
+                    Text("每月或一次性，支持信用卡").font(.system(size: 11)).foregroundStyle(.secondary)
+                }
+                Spacer()
+                if let url = Bundle.main.url(forResource: "wechat-reward", withExtension: "jpg"), let qr = NSImage(contentsOf: url) {
+                    VStack(spacing: 6) {
+                        Image(nsImage: qr).resizable().interpolation(.high).frame(width: 132, height: 132)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                        Text("微信赞赏").font(.system(size: 11)).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .padding(.vertical, 4)
+        }
+
+        Section("致谢") {
+            Text("歌词搜索用 LyricsKit，部分代码改编自 LyricsX（ddddxxx，MPL-2.0）；读取「正在播放」用 mediaremote-adapter（ungive，BSD-3）；粤拼数据来自 rime-cantonese（CanCLID，CC BY 4.0）。")
+                .font(.system(size: 12)).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}

@@ -26,6 +26,8 @@ targets:
   ZLyrics:
     type: application
     platform: macOS
+    scheme:
+      testTargets: [ZLyricsTests]
     sources:
       - path: ZLyrics
       - path: Resources
@@ -71,3 +73,16 @@ targets:
           cp -R "$SRC/build/MediaRemoteAdapter.framework" "$DST/"
           cp "$SRC/bin/mediaremote-adapter.pl" "$DST/"
         basedOnDependencyAnalysis: false
+  ZLyricsTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: ZLyrics
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.b-z.ZLyricsTests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/ZLyrics.app/Contents/MacOS/ZLyrics"
+        BUNDLE_LOADER: "$(TEST_HOST)"

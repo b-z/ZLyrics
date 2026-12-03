@@ -59,7 +59,9 @@ final class WindowManager {
     func start() {
         panel = FloatingPanelController(model: AppModel.shared)
         if !UserDefaults.standard.bool(forKey: PrefKey.onboarded) { showOnboarding() }
+        #if DEBUG
         Diagnostics.start()
+        #endif
     }
 
     func showLyrics() {

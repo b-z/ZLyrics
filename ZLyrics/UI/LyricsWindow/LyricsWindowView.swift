@@ -142,7 +142,7 @@ struct LyricsWindowView: View {
         }
         if model.language == "ja" || model.language == "ko" {
             r.append(DisplaySwitch(title: "罗马音", on: romajiOn.wrappedValue,
-                                   help: model.language == "ko" ? "韩语罗马音，按实际发音标注（십육 → simnyuk）；和日语分开设置" : "日语罗马音；和韩语分开设置") {
+                                   help: model.language == "ko" ? "按实际发音标注拉丁字母，如 십육 → simnyuk" : "每句下面显示罗马字") {
                 romajiOn.wrappedValue.toggle()
             })
         }
@@ -303,6 +303,10 @@ private struct WindowLyricRow: View, Equatable {
             .contentShape(Rectangle())
             .onTapGesture(count: 2) { model.player.seek(to: line.position - model.offset) }
             .help("双击跳到这一句")
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
+            .accessibilityHint("跳到这一句")
+            .accessibilityAction { model.player.seek(to: line.position - model.offset) }
     }
 
     private var content: some View {

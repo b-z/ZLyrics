@@ -98,6 +98,7 @@ struct TranslationsView: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .help("指定用哪种方式翻译")
+            .accessibilityLabel("选择翻译方式")
         }
         .disabled(model.lyrics == nil || model.language == "zh" || isRunning)
     }

@@ -2,3 +2,6 @@ build/
 *.xcodeproj/
 .DS_Store
 xcuserdata/
+
+# 设计稿里有 macOS 自带壁纸，只留在本地
+docs/design/desktop-text-styles.jpg

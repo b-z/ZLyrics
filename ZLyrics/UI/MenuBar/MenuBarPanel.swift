@@ -141,6 +141,10 @@ struct MenuBarPanel: View {
             }
             .fixedSize(horizontal: false, vertical: true)
         }
+        if model.player.reconnecting {
+            Label("和播放器的连接断了，正在重连…", systemImage: "bolt.horizontal.circle")
+                .font(.system(size: 11)).foregroundStyle(.orange).padding(.top, 8)
+        }
         if case .running = model.translationState {
             HStack(spacing: 6) {
                 ProgressView().controlSize(.mini)
@@ -195,12 +199,12 @@ struct MenuBarPanel: View {
             Spacer()
             HStack(spacing: 0) {
                 Button { model.setOffset(model.offset - 0.1) } label: { Image(systemName: "minus").frame(width: 24, height: 22).contentShape(Rectangle()) }
-                    .help("歌词延后 0.1 秒")
+                    .help("歌词延后 0.1 秒").accessibilityLabel("歌词延后 0.1 秒")
                 Text(formatOffset(model.offset)).font(.system(size: 12).monospacedDigit()).frame(minWidth: 48)
                     .onTapGesture(count: 2) { model.setOffset(0) }
                     .help("只对这首歌；双击归零")
                 Button { model.setOffset(model.offset + 0.1) } label: { Image(systemName: "plus").frame(width: 24, height: 22).contentShape(Rectangle()) }
-                    .help("歌词提前 0.1 秒")
+                    .help("歌词提前 0.1 秒").accessibilityLabel("歌词提前 0.1 秒")
             }
             .buttonStyle(.plain)
             .background(.quaternary.opacity(0.7), in: RoundedRectangle(cornerRadius: 6))
