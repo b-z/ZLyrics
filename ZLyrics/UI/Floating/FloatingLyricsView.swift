@@ -253,6 +253,9 @@ struct FloatingLyricsView: View {
                 .menuIndicator(.hidden)
                 .fixedSize()
                 .foregroundStyle(.white)
+                // AppKit draws a menu button's label as a template in the label colour, which is
+                // near-black in light mode and vanishes on the dark plate: draw it as in dark mode.
+                .environment(\.colorScheme, .dark)
                 .accessibilityLabel("更多")
             }
         }
