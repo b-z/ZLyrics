@@ -345,3 +345,20 @@
 "只输出译文这 %lld 行，不要原文、注释、标题或代码块。" = "Output only these %lld lines: no original text, notes, headings or code blocks.";
 "简体中文" = "Simplified Chinese";
 "繁体中文（台湾用字）" = "Traditional Chinese (as used in Taiwan)";
+
+/* Updates */
+"更新" = "Updates";
+"检查更新" = "Check for Updates";
+"每天自动检查一次" = "Check automatically once a day";
+"正在检查…" = "Checking…";
+"已是最新版本" = "You're up to date";
+"安装 %@" = "Install %@";
+"正在下载安装…" = "Downloading and installing…";
+"连不上 GitHub，稍后再试。" = "Couldn't reach GitHub. Try again later.";
+"ZLyrics %@ 可以更新了" = "ZLyrics %@ is available";
+"你现在用的是 %@。" = "You have %@.";
+"安装并重新打开" = "Install and Relaunch";
+"以后再说" = "Later";
+"跳过这个版本" = "Skip This Version";
+"没能自动安装" = "Couldn't install automatically";
+"会在浏览器里打开下载页：下载、解压后，把 ZLyrics 拖进「应用程序」替换旧版。" = "The download page will open in your browser: download, unzip, and drag ZLyrics into Applications to replace the old one.";

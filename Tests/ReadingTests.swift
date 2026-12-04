@@ -90,4 +90,18 @@ final class ReadingTests: XCTestCase {
         XCTAssertTrue(Prefs.aiPrompt.contains("Japanese"))
         XCTAssertFalse(TranslationTarget.promptName("fr").isEmpty)
     }
+
+    func testUpdateVersionCompareAndRelease() throws {
+        XCTAssertTrue(Updater.isNewer("1.0.10", than: "1.0.9"))
+        XCTAssertTrue(Updater.isNewer("1.1", than: "1.0.9"))
+        XCTAssertFalse(Updater.isNewer("1.0.8", than: "1.0.8"))
+        XCTAssertFalse(Updater.isNewer("1.0.7", than: "1.0.8"))
+        let json = """
+        {"tag_name": "v1.0.9", "body": "- 新功能", "html_url": "https://github.com/b-z/ZLyrics/releases/tag/v1.0.9",
+         "assets": [{"name": "ZLyrics.zip", "browser_download_url": "https://github.com/b-z/ZLyrics/releases/download/v1.0.9/ZLyrics.zip"}]}
+        """
+        let r = try Updater.parse(Data(json.utf8))
+        XCTAssertEqual(r.version, "1.0.9")
+        XCTAssertEqual(r.zip.lastPathComponent, "ZLyrics.zip")
+    }
 }

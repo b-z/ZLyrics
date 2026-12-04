@@ -78,6 +78,9 @@ enum PrefKey {
     /// Offer the paid model (with a confirmation and price) when every free one fails.
     static let allowPaid = "allowPaid"
     static let aiPrompt = "aiPrompt"
+    static let autoCheckUpdates = "autoCheckUpdates"
+    static let lastUpdateCheck = "lastUpdateCheck"
+    static let skippedVersion = "skippedVersion"
     /// One custom prompt per target language (it names the language). Simplified Chinese keeps the
     /// key from before targets existed.
     static func aiPrompt(for target: String) -> String { target == "zh-Hans" ? aiPrompt : "\(aiPrompt).\(target)" }
@@ -100,6 +103,7 @@ enum Prefs {
             PrefKey.displayMode: DisplayMode.desktop.rawValue,
             PrefKey.style: LyricsStyle.bilingual.rawValue,
             PrefKey.showTranslation: true,
+            PrefKey.autoCheckUpdates: true,
             PrefKey.showFurigana: true,
             PrefKey.showJyutping: true,
             PrefKey.highlight: HighlightMode.karaoke.rawValue,

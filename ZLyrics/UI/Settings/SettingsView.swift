@@ -422,6 +422,8 @@ private struct TextStylePreview: View {
 /// Version, where the code lives, and the projects it builds on.
 private struct AboutSettings: View {
     private static let repo = URL(string: "https://github.com/b-z/ZLyrics")!
+    @ObservedObject private var updater = Updater.shared
+    @AppStorage(PrefKey.autoCheckUpdates) private var autoCheck = true
 
     private var version: String {
         let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
@@ -441,6 +443,14 @@ private struct AboutSettings: View {
                 Spacer()
             }
             .padding(.vertical, 4)
+            LabeledContent("更新") {
+                HStack(spacing: 10) {
+                    updateStatus.font(.system(size: 12)).foregroundStyle(.secondary)
+                    Button("检查更新") { Task { await updater.check(userInitiated: true) } }
+                        .disabled(updater.state == .checking || updater.state == .installing)
+                }
+            }
+            Toggle("每天自动检查一次", isOn: $autoCheck)
             LabeledContent("源代码") { Link("github.com/b-z/ZLyrics", destination: Self.repo).pointerStyle(.link) }
             LabeledContent("反馈问题") {
                 Link("提交 issue", destination: Self.repo.appendingPathComponent("issues")).pointerStyle(.link)
@@ -458,6 +468,18 @@ private struct AboutSettings: View {
                 credit("rime-cantonese", "https://github.com/rime/rime-cantonese", String(localized: "粤拼数据（CanCLID，CC BY 4.0）"))
             }
             .padding(.vertical, 2)
+        }
+    }
+
+    @ViewBuilder private var updateStatus: some View {
+        switch updater.state {
+        case .idle: EmptyView()
+        case .checking: Text("正在检查…")
+        case .upToDate: Text("已是最新版本")
+        case .available(let r):
+            Button("安装 \(r.version)") { Task { await updater.install(r) } }.buttonStyle(.link)
+        case .installing: Text("正在下载安装…")
+        case .failed(let message): Text(message)
         }
     }
 

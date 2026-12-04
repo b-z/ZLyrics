@@ -67,6 +67,10 @@ You can change the model names; separate several with commas to use them as fall
 
 Without an API key, you can copy a prompt into ChatGPT or any chatbot and paste the answer back.
 
+## Updates
+
+ZLyrics checks GitHub for a new version once a day (turn it off in Settings › About). When there is one, it asks first; Install and Relaunch downloads it, checks that it is signed by the same developer, replaces the app and reopens it.
+
 ## Moving to a new Mac
 
 Settings › Backup: export a zip (all lyrics, every translation version, and the "don't show lyrics" and "Cantonese" marks), then import it on the new Mac. Importing merges: lyrics you don't have are added, existing ones stay; translation versions from both sides are kept, duplicates once, and the version in use stays the one this Mac chose. API keys aren't exported.

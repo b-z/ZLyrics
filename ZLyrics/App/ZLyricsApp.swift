@@ -35,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Prefs.register()
             WindowManager.applyDockIcon()
             WindowManager.shared.start()
+            Updater.shared.checkAtLaunch()
         }
     }
 
