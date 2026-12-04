@@ -49,7 +49,14 @@ final class AppModel: ObservableObject {
 
     let player = NowPlayingService()
 
-    @Published private(set) var lyrics: Lyrics?
+    /// Swapping the lyrics (another search result, a fix) moves the current line along at once,
+    /// so no view ever reads an index from the old copy, which may have more lines.
+    @Published private(set) var lyrics: Lyrics? {
+        didSet {
+            let index = lyrics.flatMap { $0.lineIndex(at: position()) }
+            if index != currentIndex { currentIndex = index }
+        }
+    }
     @Published private(set) var lyricsState: LyricsState = .idle
     @Published private(set) var candidates: [Lyrics] = []
     @Published private(set) var searchingCandidates = false
@@ -364,6 +371,6 @@ final class AppModel: ObservableObject {
 
     func previousIndex(before index: Int?) -> Int? {
         guard let lyrics, let index, index > 0 else { return nil }
-        return lyrics.lines[..<index].lastIndex { $0.enabled && !$0.content.trimmingCharacters(in: .whitespaces).isEmpty }
+        return lyrics.lines[..<min(index, lyrics.lines.count)].lastIndex { $0.enabled && !$0.content.trimmingCharacters(in: .whitespaces).isEmpty }
     }
 }

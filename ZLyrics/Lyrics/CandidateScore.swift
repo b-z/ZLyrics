@@ -3,7 +3,8 @@
 import Foundation
 
 /// How well a lyrics candidate fits the playing song, out of 100, and why.
-/// Song title 40, singer 30, length 20, word timing 5, own translation 5.
+/// Song title 40, singer 30, length 20, word timing 5, own translation 5; minus 30 when every line
+/// comes with its romanisation as an extra line.
 struct CandidateScore: Equatable {
     struct Part: Equatable {
         let label: String
@@ -16,7 +17,7 @@ struct CandidateScore: Equatable {
 
     init(title: String?, artist: String?, length: TimeInterval?,
          wantTitle: String, wantArtist: String, wantLength: TimeInterval?,
-         wordTiming: Bool, translation: Bool) {
+         wordTiming: Bool, translation: Bool, interleavedRomanization: Bool = false) {
         let t = LyricsLanguage.normalized(title ?? ""), wt = LyricsLanguage.normalized(wantTitle)
         let a = LyricsLanguage.normalized(artist ?? ""), wa = LyricsLanguage.normalized(wantArtist)
         let titlePoints = t.isEmpty || wt.isEmpty ? 0 : t == wt ? 40 : (t.contains(wt) || wt.contains(t)) ? 28 : 0
@@ -36,7 +37,7 @@ struct CandidateScore: Equatable {
             Part(label: String(localized: "时长"), points: lengthPoints, max: 20),
             Part(label: String(localized: "逐字"), points: wordTiming ? 5 : 0, max: 5),
             Part(label: String(localized: "自带译文"), points: translation ? 5 : 0, max: 5),
-        ]
+        ] + (interleavedRomanization ? [Part(label: String(localized: "夹着罗马音"), points: -30, max: 0)] : [])
     }
 
     var explanation: String {

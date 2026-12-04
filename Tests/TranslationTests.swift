@@ -2,6 +2,7 @@
 
 import XCTest
 @testable import ZLyrics
+import LyricsService
 
 final class TranslationTests: XCTestCase {
     func testRepeatedLinesTakeTheirOwnTranslationInOrder() {
@@ -57,6 +58,20 @@ final class CandidateScoreTests: XCTestCase {
         let other = CandidateScore(title: "Flamingo", artist: "米津玄師", length: 230, wantTitle: "Lemon", wantArtist: "米津玄師",
                                    wantLength: 254.5, wordTiming: false, translation: false)
         XCTAssertLessThan(other.total, 40)
+    }
+
+    func testInterleavedRomanizationIsDetectedAndPenalised() {
+        let ja = ["夢を見ていた", "Yume wo mite ita", "君の声が", "Kimi no koe ga", "遠くで響く", "Tooku de hibiku", "まだ", "Mada"]
+        let interleaved = ja.enumerated().map { (time: TimeInterval($0.offset / 2) * 4, text: $0.element) }
+        XCTAssertTrue(Lyrics.interleavesRomanization(interleaved))
+        // A song that merely has English lines between Japanese ones, at their own times.
+        let mixed = ja.enumerated().map { (time: TimeInterval($0.offset) * 4, text: $0.element) }
+        XCTAssertFalse(Lyrics.interleavesRomanization(mixed))
+        let plain = ["夢を見ていた", "君の声が", "遠くで響く"].enumerated().map { (time: TimeInterval($0.offset) * 4, text: $0.element) }
+        XCTAssertFalse(Lyrics.interleavesRomanization(plain))
+        let score = CandidateScore(title: "Lemon", artist: "米津玄師", length: 255, wantTitle: "Lemon", wantArtist: "米津玄師",
+                                   wantLength: 254.5, wordTiming: false, translation: false, interleavedRomanization: true)
+        XCTAssertEqual(score.total, 60)
     }
 }
 

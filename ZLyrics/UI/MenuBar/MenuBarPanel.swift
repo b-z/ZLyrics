@@ -10,7 +10,7 @@ struct MenuBarLabel: View {
     @AppStorage(PrefKey.showTranslation) private var showTranslation = true
 
     var body: some View {
-        if modeRaw == DisplayMode.menuBar.rawValue, let lyrics = model.lyrics, let i = model.currentIndex,
+        if modeRaw == DisplayMode.menuBar.rawValue, let lyrics = model.lyrics, let i = model.currentIndex, lyrics.lines.indices.contains(i),
            !lyrics.lines[i].content.trimmingCharacters(in: .whitespaces).isEmpty {
             let line = lyrics.lines[i].content
             Text(line.count > 42 ? String(line.prefix(41)) + "…" : line)
@@ -128,7 +128,7 @@ struct MenuBarPanel: View {
 
     @ViewBuilder
     private var currentLine: some View {
-        if let lyrics = model.lyrics, let i = model.currentIndex,
+        if let lyrics = model.lyrics, let i = model.currentIndex, lyrics.lines.indices.contains(i),
            !lyrics.lines[i].content.trimmingCharacters(in: .whitespaces).isEmpty {
             HStack(spacing: 10) {
                 RoundedRectangle(cornerRadius: 1.5).fill(accent).frame(width: 3)

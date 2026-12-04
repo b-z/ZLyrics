@@ -32,6 +32,13 @@ enum Diagnostics {
                     if p.count == 2 { AppModel.shared.searchCandidates(title: p[0], artist: p[1]) } else { AppModel.shared.searchCandidates() }
                 }
             }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 20) {
+                MainActor.assumeIsolated {
+                    for (k, c) in AppModel.shared.candidates.enumerated() {
+                        NSLog("ZLyrics diag candidate \(k): \(c.metadata.service?.rawValue ?? "?") lines=\(c.lines.count) romanization=\(c.interleavesRomanization)")
+                    }
+                }
+            }
         }
         if ProcessInfo.processInfo.environment["ZL_DIAG_MENU"] == "1" {
             // The menu bar panel in an ordinary window, so the snapshots include it (菜单.png).

@@ -42,7 +42,8 @@ struct FixLyricsView: View {
                        wantTitle: model.autoSearchInfo?.title ?? model.displayTitle,
                        wantArtist: model.autoSearchInfo?.artist ?? model.track?.artist ?? "",
                        wantLength: model.track?.duration,
-                       wordTiming: c.hasWordTiming, translation: c.translationTag != nil)
+                       wordTiming: c.hasWordTiming, translation: c.translationTag != nil,
+                       interleavedRomanization: c.interleavesRomanization)
     }
 
     // MARK: Versions
@@ -191,8 +192,9 @@ struct FixLyricsView: View {
                     ForEach(sc.parts, id: \.label) { part in
                         VStack(alignment: .leading, spacing: 3) {
                             Text(part.label).font(.system(size: 10)).foregroundStyle(.secondary)
-                            Text("\(part.points)/\(part.max)").font(.system(size: 12, weight: .semibold).monospacedDigit())
-                                .foregroundStyle(part.points == part.max ? accent : part.points == 0 ? Color.secondary : Color.primary)
+                            // A penalty has no maximum: just the deduction, in orange.
+                            Text(part.max == 0 ? "\(part.points)" : "\(part.points)/\(part.max)").font(.system(size: 12, weight: .semibold).monospacedDigit())
+                                .foregroundStyle(part.max == 0 ? Color.orange : part.points == part.max ? accent : part.points == 0 ? Color.secondary : Color.primary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
