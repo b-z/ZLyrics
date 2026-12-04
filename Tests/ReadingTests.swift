@@ -104,4 +104,18 @@ final class ReadingTests: XCTestCase {
         XCTAssertEqual(r.version, "1.0.9")
         XCTAssertEqual(r.zip.lastPathComponent, "ZLyrics.zip")
     }
+
+    func testSongAboutPromptAndSources() {
+        let web = SongAboutModel.systemPrompt(language: "Japanese", web: true)
+        XCTAssertTrue(web.hasPrefix("First search the web"))
+        XCTAssertTrue(web.contains("in Japanese"))
+        XCTAssertFalse(SongAboutModel.systemPrompt(language: "English", web: false).contains("search the web"))
+        let user = SongAboutModel.userMessage(title: "Lemon", artist: "米津玄師", album: "", duration: 255,
+                                              lyrics: ["夢ならばどれほどよかったでしょう", "夢ならばどれほどよかったでしょう", ""], language: "Japanese")
+        XCTAssertEqual(user, "Title: Lemon\nArtist: 米津玄師\nLength: 4:15\n\nLyrics:\n夢ならばどれほどよかったでしょう\n\nAnswer in Japanese, 3 to 5 sentences.")
+        XCTAssertEqual(SongAboutModel.clean("**Lemon** は…\n"), "Lemon は…")
+        let s = { (u: String) in AITranslator.Source(title: u, url: URL(string: u)!) }
+        XCTAssertEqual(SongAboutModel.distinct([s("https://a.com/1"), s("https://a.com/2"), s("https://b.com/")]).map(\.title),
+                       ["https://a.com/1", "https://b.com/"])
+    }
 }

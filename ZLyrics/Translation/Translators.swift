@@ -137,6 +137,19 @@ struct AITranslator: LyricsTranslator {
 
     /// One chat completion; returns the assistant's text and the model that wrote it.
     func completeWithModel(system: String, user: String) async throws -> (text: String, model: String) {
+        let r = try await completeDetailed(system: system, user: user)
+        return (r.text, r.model)
+    }
+
+    /// A web page the answer drew on (OpenRouter's web search).
+    struct Source: Codable, Equatable {
+        var title: String
+        var url: URL
+    }
+
+    /// `webSearch`: OpenRouter only, lets the model search the web first (paid per search from the
+    /// account's credit, about a cent at most); the pages it used come back as `sources`.
+    func completeDetailed(system: String, user: String, webSearch: Bool = false, maxTokens: Int = 8000) async throws -> (text: String, model: String, sources: [Source]) {
         guard let key = provider.apiKey, !key.isEmpty else {
             throw TranslationFailure(message: String(localized: "还没有填 \(provider.title) 的 API key。到「设置 › 翻译」里填。"))
         }
@@ -144,8 +157,12 @@ struct AITranslator: LyricsTranslator {
             "model": models.first ?? provider.defaultModel,
             "messages": [["role": "system", "content": system], ["role": "user", "content": user]],
             "temperature": 0.3,
-            "max_tokens": 8000,
+            "max_tokens": maxTokens,
         ]
+        if webSearch && provider == .openrouter {
+            body["tools"] = [["type": "openrouter:web_search",
+                              "parameters": ["engine": "parallel", "mode": "fast", "max_results": 5, "max_uses": 2]]]
+        }
         // Translation needs no chain of thought: it only costs time and tokens.
         switch provider {
         case .groq:
@@ -200,7 +217,11 @@ struct AITranslator: LyricsTranslator {
         }
         // Some models still wrap a hidden chain of thought in <think>…</think>.
         let clean = text.replacingOccurrences(of: #"(?s)<think>.*?</think>"#, with: "", options: .regularExpression)
-        return (clean, json?["model"] as? String ?? models.first ?? provider.defaultModel)
+        let sources: [Source] = ((message["annotations"] as? [[String: Any]]) ?? []).compactMap { a in
+            guard let c = a["url_citation"] as? [String: Any], let s = c["url"] as? String, let url = URL(string: s) else { return nil }
+            return Source(title: (c["title"] as? String) ?? url.host() ?? s, url: url)
+        }
+        return (clean, json?["model"] as? String ?? models.first ?? provider.defaultModel, sources)
     }
 
     /// Maps the reply onto the lines (0-based). Rows are "12<TAB>原文<TAB>译文": the echoed original

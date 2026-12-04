@@ -76,6 +76,10 @@ struct LyricsWindowView: View {
                         .padding(.top, 4)
                     .help("切到正在放这首歌的 app；浏览器会切到对应的标签页")
                 }
+                if model.track != nil {
+                    LinkButton(title: String(localized: "关于这首歌"), symbol: "info.circle") { WindowManager.shared.showSongAbout() }
+                        .padding(.top, 2)
+                }
             }
 
             SeekBar()

@@ -30,7 +30,7 @@ Free, open-source desktop lyrics for the Mac. Whatever player you use, ZLyrics f
 
 Also: lyrics search (scored candidates with preview), timing adjustment, several text styles, and backup export and import.
 
-The interface is in English, Simplified Chinese and Japanese. It follows your system language; change it in Settings › Appearance › Language.
+The interface is in English, Simplified Chinese and Japanese. It follows your system language; change it in Settings › Language.
 
 The songs, lyrics and covers in these screenshots were made up for the demo.
 
@@ -52,7 +52,7 @@ Then drag `build/Build/Products/Release/ZLyrics.app` into Applications.
 
 ## AI translation
 
-Go to Settings › Translation, enter your own API key (Groq, OpenRouter, or both) and click Save and Test. Pick the language under Translate into. Songs already in that language aren't translated.
+Go to Settings › Translation, enter your own API key (Groq, OpenRouter, or both) and click Save and Test. Pick the language in Settings › Language › Translate into. Songs already in that language aren't translated.
 
 Free providers are tried first, in this order:
 
@@ -66,6 +66,8 @@ If all the free ones fail, ZLyrics asks whether to use a paid model (by default 
 You can change the model names; separate several with commas to use them as fallbacks. Keys are stored in `~/Library/Application Support/ZLyrics/keys.json`, readable only by you.
 
 Without an API key, you can copy a prompt into ChatGPT or any chatbot and paste the answer back.
+
+**About This Song** (menu bar, the … menu, or the lyrics page): only when you click Write It, the AI writes three to five sentences about the song: the artist, when it came out, who wrote it, its background and what the lyrics are about. With an OpenRouter key it searches the web first (the model is free; the search costs under $0.01, from your OpenRouter credit) and lists the pages it used; otherwise a free model writes from memory. It is written in your translation language by default (Settings › Language).
 
 ## Updates
 
@@ -86,11 +88,11 @@ Settings › Backup: export a zip (all lyrics, every translation version, and th
 - The Xcode project is generated from `project.yml` and isn't checked in
 - Interface text: write it in Chinese in the code (SwiftUI literals or `String(localized:)`); the Chinese text is the key. English and Japanese live in `Localizable.strings` under `Resources/en.lproj` and `Resources/ja.lproj`. After a build, `scripts/l10n-check.py` lists strings still untranslated
 - The website is in `site/` (https://zlyrics.pages.dev). The English and Japanese pages (`site/en/`, `site/ja/`) are generated from the Chinese page by `scripts/site-i18n.py`; after changing the Chinese page, update the matching text in the script and run it. Deploy: `npx wrangler@4 pages deploy site --project-name zlyrics --branch main`
-- Debug hooks (Debug builds only; `scripts/build.sh` with no argument): `ZL_DIAG_DEMO=fr|ja|ko|zh|yue` plays a made-up demo song (used for the README and website screenshots; never reads or writes the real lyrics library), `ZL_DIAG_DEMO_LINE=<n>` stops at line n (from 0); `ZL_DIAG_HOVER=1` shows the hover controls; `ZL_DIAG_MENU=1` puts the menu bar panel in an ordinary window for screenshots; `ZL_DIAG_DIR=<dir>` writes the state and window snapshots there every 3 seconds; `ZL_DIAG_OPEN=1` opens all windows at launch; `ZL_DIAG_PAGE=翻译` opens a given settings page; `ZL_DIAG_PROVIDERS=1` logs the result count of each lyrics source; `ZL_DIAG_CANTONESE=1` treats the current Chinese song as Cantonese; `ZL_DIAG_KARAOKE=1` renders karaoke samples; `ZL_DIAG_ESTIMATE=<lrcx>` logs the paid cost estimate; `ZL_DIAG_STYLES=1` renders a text style sheet; `ZL_DIAG_SEARCH="title|artist"` searches with the given words; `ZL_DIAG_TITLE="title|artist|seconds"` tests original-title lookup; `ZL_DIAG_VERSIONS=1` retranslates, switches back to the oldest version, edits a line and restores it; `ZL_DIAG_PROMPT=1` logs the prompt that "translate it yourself with ChatGPT" copies; `ZL_DIAG_TARGETS=en,ja` switches the translation target to each language in turn, waits for the translation and logs it, then restores your setting (both of these really call the translator)
+- Debug hooks (Debug builds only; `scripts/build.sh` with no argument): `ZL_DIAG_DEMO=fr|ja|ko|zh|yue` plays a made-up demo song (used for the README and website screenshots; never reads or writes the real lyrics library), `ZL_DIAG_DEMO_LINE=<n>` stops at line n (from 0); `ZL_DIAG_HOVER=1` shows the hover controls; `ZL_DIAG_MENU=1` puts the menu bar panel in an ordinary window for screenshots; `ZL_DIAG_DIR=<dir>` writes the state and window snapshots there every 3 seconds; `ZL_DIAG_OPEN=1` opens all windows at launch; `ZL_DIAG_PAGE=翻译` opens a given settings page; `ZL_DIAG_PROVIDERS=1` logs the result count of each lyrics source; `ZL_DIAG_CANTONESE=1` treats the current Chinese song as Cantonese; `ZL_DIAG_KARAOKE=1` renders karaoke samples; `ZL_DIAG_ESTIMATE=<lrcx>` logs the paid cost estimate; `ZL_DIAG_STYLES=1` renders a text style sheet; `ZL_DIAG_SEARCH="title|artist"` searches with the given words; `ZL_DIAG_TITLE="title|artist|seconds"` tests original-title lookup; `ZL_DIAG_VERSIONS=1` retranslates, switches back to the oldest version, edits a line and restores it; `ZL_DIAG_PROMPT=1` logs the prompt that "translate it yourself with ChatGPT" copies; `ZL_DIAG_ABOUT=show|1` opens About This Song (`1` also asks the AI); `ZL_DIAG_TARGETS=en,ja` switches the translation target to each language in turn, waits for the translation and logs it, then restores your setting (both of these really call the translator)
 
 ## Tests
 
-`scripts/test.sh`: Korean pronunciation rules, Japanese romaji and furigana, pinyin, translation version line matching, chatbot answer parsing, translation shifting, backup merging, search scoring, cover matching, title line detection.
+`scripts/test.sh`: the About This Song prompt, Korean pronunciation rules, Japanese romaji and furigana, pinyin, translation version line matching, chatbot answer parsing, translation shifting, backup merging, search scoring, cover matching, title line detection.
 
 ## Sponsor
 

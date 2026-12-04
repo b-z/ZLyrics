@@ -24,6 +24,16 @@ enum Diagnostics {
             WindowManager.shared.showSettings()
             WindowManager.shared.showTranslations()
         }
+        if let about = ProcessInfo.processInfo.environment["ZL_DIAG_ABOUT"] {
+            // "show": opens "About this song"; "1": also asks the AI (really calls it; web search
+            // costs a cent at most).
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+                MainActor.assumeIsolated {
+                    WindowManager.shared.showSongAbout()
+                    if about == "1" { SongAboutModel.shared.generate() }
+                }
+            }
+        }
         if let search = ProcessInfo.processInfo.environment["ZL_DIAG_SEARCH"] {
             // "1": search for the playing track; "歌名|歌手": search those words.
             let p = search.split(separator: "|").map(String.init)

@@ -86,6 +86,8 @@ enum PrefKey {
     /// key from before targets existed.
     static func aiPrompt(for target: String) -> String { target == "zh-Hans" ? aiPrompt : "\(aiPrompt).\(target)" }
     static let translationTarget = "translationTarget"
+    /// Language of "About this song": "" follows the translation target, "ui" the interface, else a code.
+    static let aboutLanguage = "aboutLanguage"
     static let showPinyin = "showPinyin"
     static func aiModel(_ p: AIProvider) -> String { "aiModel." + p.rawValue }
     static let useAppleTranslation = "useAppleTranslation"

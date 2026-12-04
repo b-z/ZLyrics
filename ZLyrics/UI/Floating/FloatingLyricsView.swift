@@ -240,6 +240,7 @@ struct FloatingLyricsView: View {
                     if let track = model.track, SourceLauncher.canOpen(track) {
                         Button("回到 \(track.appName)") { SourceLauncher.open(track) }
                     }
+                    Button("关于这首歌…") { WindowManager.shared.showSongAbout() }
                     Button("重新翻译") { model.translate(force: true) }
                     Button("管理译文…") { WindowManager.shared.showTranslations() }
                     Button("歌词对时…") { WindowManager.shared.showTiming() }

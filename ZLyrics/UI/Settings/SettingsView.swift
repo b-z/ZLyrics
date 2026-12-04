@@ -8,11 +8,12 @@ import LyricsService
 /// The settings window: a sidebar of pages.
 struct SettingsView: View {
     enum Page: String, CaseIterable, Identifiable {
-        case appearance = "外观", sources = "歌词来源", translation = "翻译", backup = "导入导出", about = "关于", sponsor = "赞助作者"
+        case appearance = "外观", language = "语言", sources = "歌词来源", translation = "翻译", backup = "导入导出", about = "关于", sponsor = "赞助作者"
         var id: String { rawValue }
         var title: String {
             switch self {
             case .appearance: return String(localized: "外观")
+            case .language: return String(localized: "语言")
             case .sources: return String(localized: "歌词来源")
             case .translation: return String(localized: "翻译")
             case .backup: return String(localized: "导入导出")
@@ -23,6 +24,7 @@ struct SettingsView: View {
         var symbol: String {
             switch self {
             case .appearance: return "paintpalette"
+            case .language: return "globe"
             case .sources: return "magnifyingglass"
             case .translation: return "character.bubble"
             case .backup: return "arrow.up.arrow.down.square"
@@ -46,6 +48,7 @@ struct SettingsView: View {
             Form {
                 switch router.page {
                 case .appearance: AppearanceSettings()
+                case .language: LanguageSettings()
                 case .sources: SourceSettings()
                 case .translation: TranslationSettings()
                 case .backup: BackupSettings()
@@ -80,7 +83,6 @@ private struct AppearanceSettings: View {
     @AppStorage(PrefKey.lyricFont) private var fontFamily = LyricFontFamily.sans.rawValue
 
     var body: some View {
-        InterfaceLanguageSection()
         Section {
             Toggle("在 Dock 显示图标", isOn: $showDockIcon)
                 .onChange(of: showDockIcon) { _, _ in WindowManager.applyDockIcon() }
@@ -228,12 +230,10 @@ private struct TranslationSettings: View {
     var body: some View {
         Section {
             Toggle("外语歌自动显示译文", isOn: $autoTranslate)
-            Picker("翻译成", selection: $target) {
-                ForEach(TranslationTarget.options, id: \.code) { Text(verbatim: $0.name).tag($0.code) }
-            }
-            .onChange(of: target) { _, new in
-                aiPrompt = UserDefaults.standard.string(forKey: PrefKey.aiPrompt(for: new)) ?? ""
-                model.targetChanged()
+            LabeledContent("翻译成") {
+                Button(TranslationTarget.name(target)) { SettingsRouter.shared.page = .language }
+                    .buttonStyle(.link)
+                    .help("在「语言」页修改")
             }
         }
         Section {
@@ -619,6 +619,36 @@ private struct BackupSettings: View {
         } catch {
             failed = true
             message = error.localizedDescription
+        }
+    }
+}
+
+/// Settings › Language: the interface, what lyrics are translated into, and what "About this
+/// song" is written in.
+private struct LanguageSettings: View {
+    @EnvironmentObject private var model: AppModel
+    @AppStorage(PrefKey.translationTarget) private var target = TranslationTarget.code
+    @AppStorage(PrefKey.aboutLanguage) private var aboutLanguage = ""
+
+    var body: some View {
+        InterfaceLanguageSection()
+        Section {
+            Picker("翻译成", selection: $target) {
+                ForEach(TranslationTarget.options, id: \.code) { Text(verbatim: $0.name).tag($0.code) }
+            }
+            .onChange(of: target) { _, _ in model.targetChanged() }
+        } footer: {
+            Text("外语歌的译文用这个语言。和它相同语言的歌不翻译。").font(.caption).foregroundStyle(.secondary)
+        }
+        Section {
+            Picker("「关于这首歌」", selection: $aboutLanguage) {
+                Text("和翻译语言相同").tag("")
+                Text("和界面语言相同").tag("ui")
+                Divider()
+                ForEach(TranslationTarget.options, id: \.code) { Text(verbatim: $0.name).tag($0.code) }
+            }
+        } footer: {
+            Text("AI 写歌曲简介用的语言。").font(.caption).foregroundStyle(.secondary)
         }
     }
 }

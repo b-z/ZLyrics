@@ -87,6 +87,12 @@ final class WindowManager {
         }
     }
 
+    func showSongAbout() {
+        show("about", title: String(localized: "关于这首歌"), size: NSSize(width: 480, height: 480), resizable: false) {
+            SongAboutView()
+        }
+    }
+
     func showTiming() {
         show("timing", title: String(localized: "歌词对时"), size: NSSize(width: 440, height: 430), resizable: false) {
             TimingView()

@@ -236,6 +236,8 @@ struct MenuBarPanel: View {
                         .disabled({ if case .running = model.translationState { return true }; return false }())
                 }
             }
+            MenuRow(symbol: "info.circle", title: String(localized: "关于这首歌")) { WindowManager.shared.showSongAbout() }
+                .disabled(model.track == nil)
             if let track = model.track, SourceLauncher.canOpen(track) {
                 MenuRow(symbol: "arrow.up.forward.app", title: String(localized: "回到 \(track.appName)")) { SourceLauncher.open(track) }
             }
