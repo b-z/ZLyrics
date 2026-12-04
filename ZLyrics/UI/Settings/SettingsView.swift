@@ -5,17 +5,16 @@ import Translation
 import UniformTypeIdentifiers
 import LyricsService
 
-/// Prototype 07: four pages.
+/// The settings window: a sidebar of pages.
 struct SettingsView: View {
     enum Page: String, CaseIterable, Identifiable {
-        case appearance = "外观", sources = "歌词来源", translation = "翻译", hiding = "何时隐藏", backup = "导入导出", about = "关于", sponsor = "赞助作者"
+        case appearance = "外观", sources = "歌词来源", translation = "翻译", backup = "导入导出", about = "关于", sponsor = "赞助作者"
         var id: String { rawValue }
         var title: String {
             switch self {
             case .appearance: return String(localized: "外观")
             case .sources: return String(localized: "歌词来源")
             case .translation: return String(localized: "翻译")
-            case .hiding: return String(localized: "何时隐藏")
             case .backup: return String(localized: "导入导出")
             case .about: return String(localized: "关于")
             case .sponsor: return String(localized: "赞助作者")
@@ -23,10 +22,9 @@ struct SettingsView: View {
         }
         var symbol: String {
             switch self {
-            case .appearance: return "textformat.size"
+            case .appearance: return "paintpalette"
             case .sources: return "magnifyingglass"
             case .translation: return "character.bubble"
-            case .hiding: return "eye.slash"
             case .backup: return "arrow.up.arrow.down.square"
             case .about: return "info.circle"
             case .sponsor: return "heart"
@@ -50,7 +48,6 @@ struct SettingsView: View {
                 case .appearance: AppearanceSettings()
                 case .sources: SourceSettings()
                 case .translation: TranslationSettings()
-                case .hiding: HidingSettings()
                 case .backup: BackupSettings()
                 case .about: AboutSettings()
                 case .sponsor: SponsorSettings()
@@ -118,6 +115,7 @@ private struct AppearanceSettings: View {
         } footer: {
             Text("让歌词在白色窗口、照片等背景上都看得清。").font(.caption).foregroundStyle(.secondary)
         }
+        HidingSettings()
         Section {
             Toggle("粤语歌显示粤拼", isOn: $showJyutping)
         } footer: {
@@ -366,6 +364,8 @@ private struct HidingSettings: View {
             Toggle("其他 app 全屏时隐藏（看视频、放幻灯片）", isOn: $hideInFullScreen)
             Toggle("暂停时隐藏", isOn: $hideWhenPaused)
             Toggle("锁定：鼠标穿透歌词", isOn: $locked)
+        } header: {
+            Text("何时隐藏")
         } footer: {
             Text("锁定后，鼠标移到歌词上不再出现控件；在菜单栏面板里解锁。").font(.caption).foregroundStyle(.secondary)
         }
