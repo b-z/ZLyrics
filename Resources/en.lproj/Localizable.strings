@@ -362,3 +362,9 @@
 "跳过这个版本" = "Skip This Version";
 "没能自动安装" = "Couldn't install automatically";
 "会在浏览器里打开下载页：下载、解压后，把 ZLyrics 拖进「应用程序」替换旧版。" = "The download page will open in your browser: download, unzip, and drag ZLyrics into Applications to replace the old one.";
+
+/* Lyric font */
+"字体" = "Font";
+"无衬线" = "Sans Serif";
+"衬线" = "Serif";
+"圆体" = "Rounded";

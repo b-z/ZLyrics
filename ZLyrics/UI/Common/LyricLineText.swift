@@ -34,6 +34,13 @@ struct LyricLineText: View {
     /// Overrides the user's highlight setting (diagnostic samples).
     var mode: HighlightMode? = nil
     @AppStorage(PrefKey.highlight) private var highlightRaw = HighlightMode.karaoke.rawValue
+    @AppStorage(PrefKey.lyricFont) private var familyRaw = LyricFontFamily.sans.rawValue
+    @Environment(\.locale) private var locale
+
+    private func spec(_ size: CGFloat, _ weight: Font.Weight) -> LyricFontSpec {
+        LyricFontSpec(size: size, weight: weight, family: LyricFontFamily(rawValue: familyRaw) ?? .sans,
+                      language: locale.identifier.isEmpty ? nil : locale.identifier)
+    }
 
     private var segments: [(text: String, ruby: String?)] {
         switch ruby {
@@ -49,7 +56,7 @@ struct LyricLineText: View {
         let lead = leadingSpaces
         if segments.count == 1 && segments[0].1 == nil {
             colored(String(line.content.dropFirst(lead)), from: lead, wraps: true)
-                .font(.system(size: size, weight: weight))
+                .font(spec(size, weight).font)
         } else if ruby == .jyutping || ruby == .pinyin {
             // Romanisation is wider than its character: give each character the room it needs.
             // Rows wrap when the line is wider than the space offered (the lyrics page).
@@ -57,10 +64,10 @@ struct LyricLineText: View {
                 ForEach(Array(pieces(segments).enumerated()), id: \.offset) { _, item in
                     VStack(spacing: size * 0.04) {
                         Text(item.ruby ?? " ")
-                            .font(.system(size: size * 0.36, weight: .medium))
+                            .font(spec(size * 0.36, .medium).font)
                             .foregroundStyle(base.opacity(item.ruby == nil ? 0 : 0.85))
                         colored(item.text, from: item.start, wraps: false)
-                            .font(.system(size: size, weight: weight))
+                            .font(spec(size, weight).font)
                     }
                     .fixedSize()
                 }
@@ -71,12 +78,12 @@ struct LyricLineText: View {
             FlowLayout(spacing: 0, rowSpacing: size * 0.42) {
                 ForEach(Array(pieces(segments).enumerated()), id: \.offset) { _, item in
                     colored(item.text, from: item.start, wraps: false)
-                        .font(.system(size: size, weight: weight))
+                        .font(spec(size, weight).font)
                         .fixedSize()
                         .overlay(alignment: .top) {
                             if let ruby = item.ruby {
                                 Text(ruby)
-                                    .font(.system(size: size * 0.42, weight: .medium))
+                                    .font(spec(size * 0.42, .medium).font)
                                     .foregroundStyle(base.opacity(0.85))
                                     .fixedSize()
                                     .offset(y: -size * 0.5)
@@ -154,7 +161,7 @@ struct LyricLineText: View {
                         Text(text).foregroundColor(accent)
                             .mask {
                                 GeometryReader { geo in
-                                    KaraokeMask(rows: TextWidths.rowFills(text, characters: local, width: geo.size.width, size: size, weight: weight))
+                                    KaraokeMask(rows: TextWidths.rowFills(text, characters: local, width: geo.size.width, font: spec(size, weight)))
                                 }
                             }
                     }
@@ -163,7 +170,7 @@ struct LyricLineText: View {
                         Text(text).foregroundColor(accent)
                             .fixedSize()
                             .mask(alignment: .leading) {
-                                Rectangle().frame(width: TextWidths.prefix(text, characters: local, size: size, weight: weight))
+                                Rectangle().frame(width: TextWidths.prefix(text, characters: local, font: spec(size, weight)))
                             }
                     }
                 }
@@ -236,15 +243,15 @@ struct FlowLayout: Layout {
     }
 }
 
-/// Measures how wide the first n characters of a string are in the system font, so the karaoke
+/// Measures how wide the first n characters of a string are in the lyric font, so the karaoke
 /// fill can end at a fractional character. Cached per string, size and weight.
 @MainActor
 enum TextWidths {
     private static var cache: [String: [CGFloat]] = [:]
 
     /// Width of the first `characters` characters (fractional: part of the next one).
-    static func prefix(_ text: String, characters: Double, size: CGFloat, weight: Font.Weight) -> CGFloat {
-        let edges = cumulative(text, size: size, weight: weight)
+    static func prefix(_ text: String, characters: Double, font: LyricFontSpec) -> CGFloat {
+        let edges = cumulative(text, font: font)
         let whole = max(0, min(edges.count - 1, Int(characters)))
         guard whole < edges.count - 1 else { return edges.last ?? 0 }
         let fraction = CGFloat(characters - Double(whole))
@@ -252,15 +259,14 @@ enum TextWidths {
     }
 
     /// For text wrapped to `width`: how far the fill reaches in each row after `characters` are sung.
-    static func rowFills(_ text: String, characters: Double, width: CGFloat, size: CGFloat, weight: Font.Weight) -> [CGFloat] {
+    static func rowFills(_ text: String, characters: Double, width: CGFloat, font spec: LyricFontSpec) -> [CGFloat] {
         guard width > 0 else { return [] }
-        let key = "\(size)|\(weight)|\(width)|\(text)"
+        let key = "\(spec.key)|\(width)|\(text)"
         let rows: [(start: Int, edges: [CGFloat])]
         if let hit = rowCache[key] {
             rows = hit
         } else {
-            let font = NSFont.systemFont(ofSize: size, weight: nsWeight(weight))
-            let attributed = NSAttributedString(string: text, attributes: [.font: font])
+            let attributed = NSAttributedString(string: text, attributes: [.font: spec.nsFont])
             let setter = CTFramesetterCreateWithAttributedString(attributed)
             let frame = CTFramesetterCreateFrame(setter, CFRange(location: 0, length: 0),
                                                  CGPath(rect: CGRect(x: 0, y: 0, width: width + 1, height: 100_000), transform: nil), nil)
@@ -298,11 +304,10 @@ enum TextWidths {
     private static var rowCache: [String: [(start: Int, edges: [CGFloat])]] = [:]
 
     /// Edge positions: 0, width of 1 character, of 2 characters, …, of the whole string.
-    private static func cumulative(_ text: String, size: CGFloat, weight: Font.Weight) -> [CGFloat] {
-        let key = "\(size)|\(weight)|\(text)"
+    private static func cumulative(_ text: String, font spec: LyricFontSpec) -> [CGFloat] {
+        let key = "\(spec.key)|\(text)"
         if let hit = cache[key] { return hit }
-        let font = NSFont.systemFont(ofSize: size, weight: nsWeight(weight))
-        let attributed = NSAttributedString(string: text, attributes: [.font: font])
+        let attributed = NSAttributedString(string: text, attributes: [.font: spec.nsFont])
         let line = CTLineCreateWithAttributedString(attributed)
         let ns = text as NSString
         var edges: [CGFloat] = [0]
@@ -314,17 +319,6 @@ enum TextWidths {
         if cache.count > 5000 { cache.removeAll() }
         cache[key] = edges
         return edges
-    }
-
-    private static func nsWeight(_ w: Font.Weight) -> NSFont.Weight {
-        switch w {
-        case .bold: return .bold
-        case .semibold: return .semibold
-        case .medium: return .medium
-        case .heavy: return .heavy
-        case .light: return .light
-        default: return .regular
-        }
     }
 }
 

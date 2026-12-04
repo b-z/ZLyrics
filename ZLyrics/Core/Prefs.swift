@@ -68,6 +68,7 @@ enum PrefKey {
     static let showKoreanRomaji = "showKoreanRomaji"
     static let locked = "locked"
     static let fontSize = "fontSize"
+    static let lyricFont = "lyricFont"
     static let lyricsOnTop = "lyricsOnTop"
     static let textStyle = "textStyle"
     static let accentAuto = "accentAuto"

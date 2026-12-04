@@ -154,7 +154,7 @@ struct FloatingLyricsView: View {
 
     private func sub(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: fontSize * 0.52, weight: .medium))
+            .lyricFont(size: fontSize * 0.52)
             .foregroundStyle(.white.opacity(0.95))
             .textLocale(LyricsLanguage.translationLocale)
             
@@ -162,8 +162,8 @@ struct FloatingLyricsView: View {
 
     private func side(_ text: String) -> some View {
         Text(text)
+            .lyricFont(size: fontSize * 0.6)
             .textLocale(model.textLocale)
-            .font(.system(size: fontSize * 0.6, weight: .medium))
             .foregroundStyle(.white.opacity(0.7))
             
     }

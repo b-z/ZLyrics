@@ -77,6 +77,7 @@ private struct AppearanceSettings: View {
     @AppStorage(PrefKey.highlight) private var highlightRaw = HighlightMode.karaoke.rawValue
     @AppStorage(PrefKey.textStyle) private var textStyleRaw = DesktopTextStyle.accentEdge.rawValue
     @AppStorage(PrefKey.accentAuto) private var autoAccent = true
+    @AppStorage(PrefKey.lyricFont) private var fontFamily = LyricFontFamily.sans.rawValue
 
     var body: some View {
         InterfaceLanguageSection()
@@ -135,6 +136,10 @@ private struct AppearanceSettings: View {
             .pickerStyle(.radioGroup)
         }
         Section("文字") {
+            Picker("字体", selection: $fontFamily) {
+                ForEach(LyricFontFamily.allCases) { Text($0.title).tag($0.rawValue) }
+            }
+            .pickerStyle(.segmented)
             LabeledContent("大小") {
                 HStack {
                     Slider(value: $fontSize, in: 20...64, step: 1)

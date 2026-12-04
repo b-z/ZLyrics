@@ -333,7 +333,7 @@ private struct WindowLyricRow: View, Equatable {
                 Text(romaji).font(.system(size: 15)).foregroundStyle(isCurrent ? accent.opacity(0.85) : .white.opacity(0.7))
             }
             if let translation {
-                Text(translation).font(.system(size: 20, weight: .medium))
+                Text(translation).lyricFont(size: 20)
                     .foregroundStyle(.white.opacity(isCurrent ? 1 : 0.9))
                     .textLocale(LyricsLanguage.translationLocale)
             }
