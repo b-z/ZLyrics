@@ -5,6 +5,7 @@
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {
+    overflow-x: clip;
     margin: 0; background: var(--bg); color: var(--text);
     font: 16px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -133,7 +134,7 @@
 
   html:lang(ja) body { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; }
   html:lang(en) body { font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
-  nav .langs { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--dim); }
+  nav .langs { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--dim); white-space: nowrap; flex: none; }
   nav .langs .ic { width: 15px; height: 15px; margin-right: 2px; }
   nav .langs a { color: var(--dim); text-decoration: none; padding: 2px 6px; border-radius: 6px; }
   nav .langs a:hover { color: var(--text); }
@@ -155,5 +156,9 @@
     nav a.link.opt { display: none; }
   }
   @media (max-width: 540px) {
+    nav { gap: 14px; }
+    .hero h1 { font-size: 30px; }
+    nav a.link.gh, nav .langs .ic { display: none; }
+    .wrap { padding: 0 16px; }
     .grid, .sponsor { grid-template-columns: 1fr; }
   }
