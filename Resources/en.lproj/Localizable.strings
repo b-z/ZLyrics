@@ -224,6 +224,8 @@
 "没找到可靠的歌词" = "No reliable lyrics found";
 "没有可用的翻译方式。到「设置 › 翻译」里填 API key 或打开本机翻译。" = "No way to translate yet. Add an API key or turn on on-device translation in Settings › Translation.";
 "没有在播放" = "Nothing playing";
+"没找到这首歌的歌词。可以换个写法再搜，比如原文歌名，或者只填歌名。" = "No lyrics found for this song. Try other words, such as the title in its original script, or the title alone.";
+"另有 %lld 个结果，歌名和歌手都对不上" = "%lld more results, neither title nor singer matches";
 "没有找到候选。" = "No results.";
 "没有按格式返回译文：%@" = "The translation wasn't in the expected format: %@";
 "没有描边，白色背景上偏弱" = "No outline; faint on white backgrounds";

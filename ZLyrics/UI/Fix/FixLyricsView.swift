@@ -12,6 +12,7 @@ struct FixLyricsView: View {
     @State private var selected: ObjectIdentifier?
     @State private var searchTitle = ""
     @State private var searchArtist = ""
+    @State private var showUnrelated = false
     @FocusState private var typing: Bool
 
     private var accent: Color { model.accent(accentHex, auto: autoAccent) }
@@ -34,7 +35,16 @@ struct FixLyricsView: View {
     private var previewed: Lyrics? {
         model.candidates.first { ObjectIdentifier($0) == selected }
             ?? model.candidates.first { $0 === model.lyrics }
-            ?? model.candidates.first
+            ?? model.candidates.first { !score($0).unrelated }
+    }
+
+    /// Candidates whose title or singer fits, and the rest (folded away below them).
+    private var splitCandidates: (related: [Lyrics], unrelated: [Lyrics]) {
+        var related: [Lyrics] = [], unrelated: [Lyrics] = []
+        for c in model.candidates {
+            if score(c).unrelated && model.lyrics !== c { unrelated.append(c) } else { related.append(c) }
+        }
+        return (related, unrelated)
     }
 
     private func score(_ c: Lyrics) -> CandidateScore {
@@ -83,8 +93,31 @@ struct FixLyricsView: View {
                     } else if model.candidates.isEmpty {
                         Text("没有找到候选。").foregroundStyle(.secondary).padding(.top, 40)
                     }
-                    ForEach(Array(model.candidates.enumerated()), id: \.offset) { _, candidate in
+                    let split = splitCandidates
+                    if split.related.isEmpty && !split.unrelated.isEmpty && !model.searchingCandidates {
+                        Text("没找到这首歌的歌词。可以换个写法再搜，比如原文歌名，或者只填歌名。")
+                            .font(.system(size: 13)).foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+                    }
+                    ForEach(Array(split.related.enumerated()), id: \.offset) { _, candidate in
                         candidateRow(candidate)
+                    }
+                    if !split.unrelated.isEmpty {
+                        Button {
+                            showUnrelated.toggle()
+                        } label: {
+                            Label(String(localized: "另有 \(split.unrelated.count) 个结果，歌名和歌手都对不上"),
+                                  systemImage: showUnrelated ? "chevron.down" : "chevron.right")
+                                .font(.system(size: 12))
+                        }
+                        .buttonStyle(.link)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 4)
+                        if showUnrelated {
+                            ForEach(Array(split.unrelated.enumerated()), id: \.offset) { _, candidate in
+                                candidateRow(candidate).opacity(0.7)
+                            }
+                        }
                     }
                 }
             }

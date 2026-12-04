@@ -60,6 +60,15 @@ final class CandidateScoreTests: XCTestCase {
         XCTAssertLessThan(other.total, 40)
     }
 
+    func testUnrelatedWhenNeitherTitleNorSingerFits() {
+        let moonride = CandidateScore(title: "Moonride", artist: "Hearts2Hearts", length: 176, wantTitle: "Breaking Up", wantArtist: "Ujoo",
+                                      wantLength: 234, wordTiming: false, translation: false)
+        XCTAssertTrue(moonride.unrelated)
+        let cover = CandidateScore(title: "Breaking Up", artist: "Someone", length: 234, wantTitle: "Breaking Up", wantArtist: "Ujoo",
+                                   wantLength: 234, wordTiming: false, translation: false)
+        XCTAssertFalse(cover.unrelated)
+    }
+
     func testInterleavedRomanizationIsDetectedAndPenalised() {
         let ja = ["夢を見ていた", "Yume wo mite ita", "君の声が", "Kimi no koe ga", "遠くで響く", "Tooku de hibiku", "まだ", "Mada"]
         let interleaved = ja.enumerated().map { (time: TimeInterval($0.offset / 2) * 4, text: $0.element) }

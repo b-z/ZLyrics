@@ -40,6 +40,9 @@ struct CandidateScore: Equatable {
         ] + (interleavedRomanization ? [Part(label: String(localized: "夹着罗马音"), points: -30, max: 0)] : [])
     }
 
+    /// Neither the title nor the singer matches: another song the source returned for loose words.
+    var unrelated: Bool { parts[0].points == 0 && parts[1].points == 0 }
+
     var explanation: String {
         parts.map { "\($0.label) \($0.points)/\($0.max)" }.joined(separator: " · ")
     }
