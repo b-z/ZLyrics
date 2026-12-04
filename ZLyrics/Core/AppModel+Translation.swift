@@ -221,29 +221,19 @@ extension AppModel {
         let numbered = indices.enumerated().map { n, i in
             "\(n + 1). \(lyrics.lines[i].content.trimmingCharacters(in: .whitespaces))"
         }
-        if !TranslationTarget.isChinese {
-            return """
-            Translate the lyrics of this song into \(TranslationTarget.englishName), line by line. Title: \(displayTitle). Artist: \(track.artist).
-
-            Rules:
-            - There are \(indices.count) lines. Answer line by line with the same numbers, as "number. translation", one line each; don't merge or split lines.
-            - Make it natural, like lyrics written in that language, keeping the meaning and tone; names can stay as they are.
-            - Output only these \(indices.count) lines: no original text, notes, headings or code blocks.
-
-            \(numbered.joined(separator: "\n"))
-            """
-        }
-        let chinese = TranslationTarget.code == "zh-Hant" ? "繁体中文（台湾用字）" : "简体中文"
-        return """
-        把下面这首歌的歌词逐行翻译成\(chinese)。歌名：\(displayTitle)，歌手：\(track.artist)。
-
-        要求：
-        - 一共 \(indices.count) 行，按原来的编号逐行输出，格式是「编号. 译文」，每行一句，不要合并或拆分。
-        - 译文要自然、像中文歌词，保留原意和语气；人名、专有名词可以保留原文。
-        - 只输出译文这 \(indices.count) 行，不要原文、注释、标题或代码块。
-
-        \(numbered.joined(separator: "\n"))
-        """
+        // Written in the interface language (the person reads it before pasting); the answer is
+        // in the target language, named in the prompt.
+        let language = TranslationTarget.promptName
+        let n = indices.count
+        return [
+            String(localized: "把下面这首歌的歌词逐行翻译成\(language)。歌名：\(displayTitle)，歌手：\(track.artist)。"),
+            "",
+            String(localized: "要求："),
+            "- " + String(localized: "一共 \(n) 行，按原来的编号逐行输出，格式是「编号. 译文」，每行一句，不要合并或拆分。"),
+            "- " + String(localized: "译文要自然，像用\(language)写的歌词，保留原意和语气；人名、专有名词可以保留原文。"),
+            "- " + String(localized: "只输出译文这 \(n) 行，不要原文、注释、标题或代码块。"),
+            "",
+        ].joined(separator: "\n") + "\n" + numbered.joined(separator: "\n")
     }
 
     /// Reads a chatbot's answer to `manualTranslationPrompt()` and keeps it as a new version.

@@ -74,4 +74,20 @@ final class ReadingTests: XCTestCase {
         XCTAssertEqual(TranslationTarget.tagCodes("zh-Hans").last!, nil)
         XCTAssertTrue(AITranslator.systemPrompt(for: "fr").contains("French (Français)"))
     }
+
+    /// A custom AI prompt belongs to one target language; the others keep their built-in prompt.
+    func testCustomPromptIsPerTarget() {
+        let d = UserDefaults.standard
+        let keys = [PrefKey.translationTarget, PrefKey.aiPrompt(for: "fr"), PrefKey.aiPrompt(for: "ja")]
+        let old = keys.map { d.string(forKey: $0) }
+        defer { for (k, v) in zip(keys, old) { d.set(v, forKey: k) } }
+        XCTAssertEqual(PrefKey.aiPrompt(for: "zh-Hans"), PrefKey.aiPrompt)
+        d.set("Mon prompt", forKey: PrefKey.aiPrompt(for: "fr"))
+        d.removeObject(forKey: PrefKey.aiPrompt(for: "ja"))
+        d.set("fr", forKey: PrefKey.translationTarget)
+        XCTAssertEqual(Prefs.aiPrompt, "Mon prompt")
+        d.set("ja", forKey: PrefKey.translationTarget)
+        XCTAssertTrue(Prefs.aiPrompt.contains("Japanese"))
+        XCTAssertFalse(TranslationTarget.promptName("fr").isEmpty)
+    }
 }

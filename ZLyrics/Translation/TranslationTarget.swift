@@ -43,6 +43,19 @@ enum TranslationTarget {
     }
     static var isChinese: Bool { code.hasPrefix("zh") }
 
+    /// The target as named in the interface language, for the prompt people paste into a chatbot:
+    /// "法语", "French", "フランス語".
+    static var promptName: String { promptName(code) }
+    static func promptName(_ c: String) -> String {
+        switch c {
+        case "zh-Hans": return String(localized: "简体中文")
+        case "zh-Hant": return String(localized: "繁体中文（台湾用字）")
+        default:
+            let ui = Bundle.main.preferredLocalizations.first ?? "en"
+            return Locale(identifier: ui).localizedString(forIdentifier: c) ?? englishName(c)
+        }
+    }
+
     /// Base language: "zh" for zh-Hans.
     static func base(_ code: String) -> String { String(code.split(separator: "-").first ?? Substring(code)) }
 

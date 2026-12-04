@@ -49,6 +49,12 @@ enum Diagnostics {
         if ProcessInfo.processInfo.environment["ZL_DIAG_TRANSLATE"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { MainActor.assumeIsolated { AppModel.shared.translate(force: true) } }
         }
+        if ProcessInfo.processInfo.environment["ZL_DIAG_PROMPT"] == "1" {
+            // Logs the prompt that「用 ChatGPT 等自己翻译」copies.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+                MainActor.assumeIsolated { NSLog("ZLyrics prompt:\n\(AppModel.shared.manualTranslationPrompt() ?? "-")") }
+            }
+        }
         if let list = ProcessInfo.processInfo.environment["ZL_DIAG_TARGETS"] {
             // Switch the translation target as the Settings picker does, one code after another,
             // wait for each translation, log two lines, then put the user's own choice back.

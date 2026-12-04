@@ -213,7 +213,8 @@ private struct TranslationSettings: View {
     @AppStorage(PrefKey.useAppleTranslation) private var useApple = true
     @AppStorage(PrefKey.allowPaid) private var allowPaid = true
     @AppStorage(PrefKey.paidModel) private var paidModel = ""
-    @AppStorage(PrefKey.aiPrompt) private var aiPrompt = ""
+    /// The custom prompt of the target shown in the picker (each target keeps its own).
+    @State private var aiPrompt = UserDefaults.standard.string(forKey: PrefKey.aiPrompt(for: TranslationTarget.code)) ?? ""
     @AppStorage(PrefKey.translationTarget) private var target = TranslationTarget.code
     @EnvironmentObject private var model: AppModel
     @State private var downloadLanguage = "en"
@@ -225,7 +226,10 @@ private struct TranslationSettings: View {
             Picker("翻译成", selection: $target) {
                 ForEach(TranslationTarget.options, id: \.code) { Text(verbatim: $0.name).tag($0.code) }
             }
-            .onChange(of: target) { _, _ in model.targetChanged() }
+            .onChange(of: target) { _, new in
+                aiPrompt = UserDefaults.standard.string(forKey: PrefKey.aiPrompt(for: new)) ?? ""
+                model.targetChanged()
+            }
         }
         Section {
             LabeledContent("① 歌词来源自带的") {
@@ -269,6 +273,10 @@ private struct TranslationSettings: View {
                 .font(.system(size: 12))
                 .frame(height: 120)
             Button("恢复默认") { aiPrompt = "" }.disabled(aiPrompt.isEmpty)
+                .onChange(of: aiPrompt) { _, v in
+                    let key = PrefKey.aiPrompt(for: target)
+                    if v.isEmpty { UserDefaults.standard.removeObject(forKey: key) } else { UserDefaults.standard.set(v, forKey: key) }
+                }
         } header: {
             Text("AI 翻译提示词")
         } footer: {

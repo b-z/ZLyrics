@@ -78,6 +78,9 @@ enum PrefKey {
     /// Offer the paid model (with a confirmation and price) when every free one fails.
     static let allowPaid = "allowPaid"
     static let aiPrompt = "aiPrompt"
+    /// One custom prompt per target language (it names the language). Simplified Chinese keeps the
+    /// key from before targets existed.
+    static func aiPrompt(for target: String) -> String { target == "zh-Hans" ? aiPrompt : "\(aiPrompt).\(target)" }
     static let translationTarget = "translationTarget"
     static let showPinyin = "showPinyin"
     static func aiModel(_ p: AIProvider) -> String { "aiModel." + p.rawValue }
@@ -137,9 +140,9 @@ enum Prefs {
         let m = (defaults.string(forKey: PrefKey.aiModel(p)) ?? "").trimmingCharacters(in: .whitespaces)
         return m.isEmpty ? p.defaultModel : m
     }
-    /// The user's own system prompt; empty = built-in.
+    /// The user's own system prompt for the current target; empty = built-in.
     static var aiPrompt: String {
-        let s = (defaults.string(forKey: PrefKey.aiPrompt) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let s = (defaults.string(forKey: PrefKey.aiPrompt(for: TranslationTarget.code)) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         return s.isEmpty ? AITranslator.systemPrompt() : s
     }
     static var useAppleTranslation: Bool { defaults.bool(forKey: PrefKey.useAppleTranslation) }
