@@ -87,10 +87,10 @@ final class WindowManager {
         }
     }
 
+    /// The lyrics page with "About this song" open on the right.
     func showSongAbout() {
-        show("about", title: String(localized: "关于这首歌"), size: NSSize(width: 480, height: 480), resizable: false) {
-            SongAboutView()
-        }
+        UserDefaults.standard.set(true, forKey: PrefKey.lyricsAboutOpen)
+        showLyrics()
     }
 
     func showTiming() {

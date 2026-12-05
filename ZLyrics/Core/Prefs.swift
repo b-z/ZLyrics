@@ -88,6 +88,8 @@ enum PrefKey {
     static let translationTarget = "translationTarget"
     /// Language of "About this song": "" follows the translation target, "ui" the interface, else a code.
     static let aboutLanguage = "aboutLanguage"
+    /// The lyrics page shows "About this song" on the right.
+    static let lyricsAboutOpen = "lyricsAboutOpen"
     static let showPinyin = "showPinyin"
     static func aiModel(_ p: AIProvider) -> String { "aiModel." + p.rawValue }
     static let useAppleTranslation = "useAppleTranslation"

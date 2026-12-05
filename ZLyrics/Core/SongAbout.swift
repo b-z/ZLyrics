@@ -48,6 +48,14 @@ final class SongAboutModel: ObservableObject {
         }
     }
 
+    #if DEBUG
+    /// Screenshots of the made-up demo song: a made-up introduction, no AI.
+    func showDemo(_ about: SongAbout) {
+        trackID = AppModel.shared.track?.id
+        state = .done(about)
+    }
+    #endif
+
     /// Asks the AI (free models, in the order of translation).
     func generate() {
         let model = AppModel.shared

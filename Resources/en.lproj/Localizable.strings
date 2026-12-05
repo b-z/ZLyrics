@@ -398,3 +398,9 @@
 "在「语言」页修改" = "Change it on the Language page";
 "外语歌的译文用这个语言。和它相同语言的歌不翻译。" = "Songs in other languages are translated into this one. Songs already in it aren't translated.";
 "语言" = "Language";
+"关闭" = "Close";
+"在右边展开这首歌的简介" = "Show an introduction to this song on the right";
+"正在生成…" = "Writing…";
+"没有 OpenRouter key，不联网，可能有误。" = "No OpenRouter key: no web search, so it may be wrong.";
+"用几句话介绍歌手、发行、词曲和歌词内容。" = "A few sentences on the artist, release, writers and lyrics.";
+"联网查资料，每次不到 0.01 美元。" = "Searches the web, under $0.01 each time.";

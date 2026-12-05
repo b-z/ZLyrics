@@ -3,106 +3,102 @@
 import SwiftUI
 import AppKit
 
-/// "About this song": a few sentences by the AI, made only when asked.
-struct SongAboutView: View {
+/// "About this song": the collapsible right sidebar of the lyrics page. A few sentences by the AI,
+/// made only when asked.
+struct SongAboutPanel: View {
     @EnvironmentObject var model: AppModel
     @ObservedObject private var about = SongAboutModel.shared
+    let accent: Color
+    let close: () -> Void
     @State private var copied = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(model.track == nil ? String(localized: "没有在播放") : model.displayTitle)
-                    .font(.system(size: 18, weight: .bold)).lineLimit(2)
-                if let t = model.track {
-                    Text([t.artist, t.album].filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+            HStack {
+                Text("关于这首歌").font(.system(size: 13, weight: .semibold))
+                Spacer()
+                Button(action: close) {
+                    Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)).frame(width: 26, height: 26).contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .foregroundStyle(.white.opacity(0.6))
+                .help("关闭")
+                .accessibilityLabel("关闭")
             }
-            Divider()
             content
             Spacer(minLength: 0)
         }
-        .padding(22)
-        .frame(width: 480, height: 480, alignment: .topLeading)
+        .padding(.top, 14)
+        .padding(.horizontal, 22)
+        .padding(.bottom, 20)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .overlay(alignment: .leading) { Rectangle().fill(.white.opacity(0.1)).frame(width: 1).padding(.vertical, 8) }
         .onAppear { about.refresh() }
-        .onChange(of: model.track?.id) { _, _ in about.refresh(); copied = false }
+        .onChange(of: model.track?.id) { _, _ in copied = false }
     }
 
     @ViewBuilder private var content: some View {
         switch about.state {
         case .empty:
-            VStack(alignment: .leading, spacing: 10) {
-                Text("让 AI 用几句话介绍这首歌：歌手、发行时间、词曲作者、背景，以及歌词在讲什么。")
-                    .font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
-                Text(webNote).font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                HStack {
-                    Button("生成简介") { about.generate() }
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(model.track == nil)
-                    copyPromptButton
+            VStack(alignment: .leading, spacing: 12) {
+                Text("用几句话介绍歌手、发行、词曲和歌词内容。")
+                    .font(.system(size: 13)).foregroundStyle(.white.opacity(0.75)).fixedSize(horizontal: false, vertical: true)
+                Button { about.generate() } label: {
+                    Label("生成简介", systemImage: "sparkles").font(.system(size: 13, weight: .semibold))
+                        .padding(.horizontal, 14).frame(height: 32)
+                        .background(accent.opacity(0.2), in: RoundedRectangle(cornerRadius: 8))
+                        .foregroundStyle(accent)
                 }
-                .padding(.top, 4)
+                .buttonStyle(.plain)
+                .disabled(model.track == nil)
+                Text(SongAboutModel.engines.contains(where: \.1)
+                     ? String(localized: "联网查资料，每次不到 0.01 美元。")
+                     : String(localized: "没有 OpenRouter key，不联网，可能有误。"))
+                    .font(.system(size: 11)).foregroundStyle(.white.opacity(0.4)).fixedSize(horizontal: false, vertical: true)
             }
-        case .loading(let engine):
-            HStack(spacing: 10) {
-                ProgressView().controlSize(.small)
-                Text("正在请 \(engine) 写简介…").font(.system(size: 13)).foregroundStyle(.secondary)
+        case .loading:
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small).tint(.white)
+                Text("正在生成…").font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
             }
         case .done(let info):
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(info.text).font(.system(size: 14)).lineSpacing(4).textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(info.text).font(.system(size: 14)).lineSpacing(5).foregroundStyle(.white.opacity(0.9))
+                        .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
                     if !info.sources.isEmpty {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("参考").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-                            ForEach(info.sources, id: \.url) { s in
-                                Link(destination: s.url) {
-                                    Text(s.title).lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                                .font(.system(size: 12))
-                                .help(s.url.absoluteString)
-                            }
+                        Text(sourcesLine(info.sources)).font(.system(size: 11)).foregroundStyle(.white.opacity(0.4))
+                            .tint(.white.opacity(0.45))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    HStack(spacing: 14) {
+                        Button("重新生成") { about.generate() }
+                        Button(copied ? String(localized: "已复制") : String(localized: "复制")) {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(info.text, forType: .string)
+                            copied = true
                         }
                     }
+                    .buttonStyle(.plain).font(.system(size: 12, weight: .medium)).foregroundStyle(accent.opacity(0.9))
                 }
             }
-            Text(info.web ? String(localized: "\(info.model) 联网查资料后写的；AI 也可能弄错。")
-                          : String(localized: "\(info.model) 没有联网，只凭记忆写的，事实部分可能有错。"))
-                .font(.system(size: 11)).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true)
-            HStack {
-                Button("重新生成") { about.generate() }
-                Button(copied ? String(localized: "已复制") : String(localized: "复制")) {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(info.text, forType: .string)
-                    copied = true
-                }
-            }
+            .scrollIndicators(.never)
         case .failed(let message):
-            Text(message).font(.system(size: 12)).foregroundStyle(.secondary).textSelection(.enabled)
+            Text(message).font(.system(size: 12)).foregroundStyle(.white.opacity(0.6)).textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack {
-                Button("再试一次") { about.generate() }
-                copyPromptButton
-            }
+            Button("再试一次") { about.generate() }.buttonStyle(.plain).font(.system(size: 12, weight: .medium)).foregroundStyle(accent)
         }
     }
 
-    private var webNote: String {
-        SongAboutModel.engines.contains(where: \.1)
-            ? String(localized: "会先用 OpenRouter 联网查资料：模型免费，搜索每次不到 0.01 美元，从 OpenRouter 余额扣。查不了时改用免费模型凭记忆写。")
-            : String(localized: "没有 OpenRouter key，不能联网：免费模型只凭记忆写，冷门歌可能说错。")
-    }
-
-    private var copyPromptButton: some View {
-        Button("复制提示词，自己问 ChatGPT") {
-            guard let prompt = about.manualPrompt() else { return }
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(prompt, forType: .string)
+    /// "fr.wikipedia.org · discogs.com", each a link.
+    private func sourcesLine(_ sources: [AITranslator.Source]) -> AttributedString {
+        var line = AttributedString()
+        for (k, s) in sources.enumerated() {
+            if k > 0 { line += AttributedString("  ·  ") }
+            var part = AttributedString(s.url.host()?.replacingOccurrences(of: "www.", with: "") ?? s.title)
+            part.link = s.url
+            line += part
         }
-        .buttonStyle(.link)
-        .font(.system(size: 12))
-        .disabled(model.track == nil)
+        return line
     }
 }

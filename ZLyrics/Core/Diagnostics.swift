@@ -29,8 +29,19 @@ enum Diagnostics {
             // costs a cent at most).
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
                 MainActor.assumeIsolated {
-                    WindowManager.shared.showSongAbout()
-                    if about == "1" { SongAboutModel.shared.generate() }
+                    if about == "demo" {
+                        // The demo song in the lyrics page, its sidebar open with a made-up introduction.
+                        UserDefaults.standard.set(true, forKey: PrefKey.lyricsAboutOpen)
+                        WindowManager.shared.showLyrics()
+                        SongAboutModel.shared.showDemo(SongAbout(
+                            text: String(localized: "「Sous la même lune」は、ZLyrics のデモ用に作られた架空のフレンチ・ポップです。夏の終わりの港町で、同じ月を見上げる離れた二人を描いています。アコースティックギターと小さなストリングスだけの静かな編曲で、サビでは「同じ月の下にいる」という一行が繰り返されます。"),
+                            model: "OpenRouter · nvidia/nemotron-3-ultra-550b-a55b:free", language: "ja", date: Date(), web: true,
+                            sources: [.init(title: "Wikipedia", url: URL(string: "https://fr.wikipedia.org/")!),
+                                      .init(title: "Discogs", url: URL(string: "https://www.discogs.com/")!)]))
+                    } else {
+                        WindowManager.shared.showSongAbout()
+                        if about == "1" { SongAboutModel.shared.generate() }
+                    }
                 }
             }
         }

@@ -17,6 +17,7 @@ struct LyricsWindowView: View {
     @AppStorage(PrefKey.accent) private var accentHex = "#F2B66D"
     @AppStorage(PrefKey.accentAuto) private var autoAccent = true
     @AppStorage(PrefKey.lyricsOnTop) private var onTop = false
+    @AppStorage(PrefKey.lyricsAboutOpen) private var aboutOpen = false
 
     private var accent: Color { model.accent(accentHex, auto: autoAccent) }
 
@@ -28,6 +29,12 @@ struct LyricsWindowView: View {
             songColumn
                 .frame(width: 340)
             lyricsColumn
+            if aboutOpen && model.track != nil {
+                SongAboutPanel(accent: accent) { withAnimation(.easeOut(duration: 0.2)) { aboutOpen = false } }
+                    .frame(width: 320)
+                    .padding(.top, 28)   // below the title bar
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
         }
         .frame(minWidth: 880, minHeight: 560)
         // The pin sits alone in the window's top-right corner, level with the traffic lights.
@@ -50,6 +57,11 @@ struct LyricsWindowView: View {
         }
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
+        // A new song without an introduction closes the sidebar; one already written keeps it open.
+        .onChange(of: model.track?.id) { _, _ in
+            SongAboutModel.shared.refresh()
+            if aboutOpen, SongAboutModel.shared.state == .empty { withAnimation(.easeOut(duration: 0.2)) { aboutOpen = false } }
+        }
         .onChange(of: model.artwork, initial: true) { _, art in tint = art.flatMap(averageColor) ?? Color(red: 0.35, green: 0.24, blue: 0.45) }
     }
 
@@ -75,10 +87,6 @@ struct LyricsWindowView: View {
                     LinkButton(title: String(localized: "回到 \(track.appName)"), symbol: "arrow.up.forward.app") { SourceLauncher.open(track) }
                         .padding(.top, 4)
                     .help("切到正在放这首歌的 app；浏览器会切到对应的标签页")
-                }
-                if model.track != nil {
-                    LinkButton(title: String(localized: "关于这首歌"), symbol: "info.circle") { WindowManager.shared.showSongAbout() }
-                        .padding(.top, 2)
                 }
             }
 
@@ -126,6 +134,12 @@ struct LyricsWindowView: View {
                     if model.canTranslate { translationTool }
                     ToolButton(symbol: "magnifyingglass", title: String(localized: "歌词搜索")) { WindowManager.shared.showFixLyrics() }
                         .help("换一份歌词，或者手动搜")
+                    if !aboutOpen && model.track != nil {
+                        ToolButton(symbol: "info.circle", title: String(localized: "关于这首歌")) {
+                            withAnimation(.easeOut(duration: 0.2)) { aboutOpen = true }
+                        }
+                        .help("在右边展开这首歌的简介")
+                    }
                 }
             }
             .padding(.top, 16)
@@ -246,6 +260,12 @@ struct LyricsWindowView: View {
                 }
                 .onAppear {
                     if let i = model.currentIndex { proxy.scrollTo(i, anchor: UnitPoint(x: 0, y: 0.35)) }
+                }
+                // The sidebar changes the column's width and so every row's height: re-centre.
+                .onChange(of: aboutOpen) { _, _ in
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                        if let i = model.currentIndex { withAnimation(LyricsMotion.change) { proxy.scrollTo(i, anchor: UnitPoint(x: 0, y: 0.35)) } }
+                    }
                 }
             }
             .id(model.revision)
