@@ -67,7 +67,7 @@ You can change the model names; separate several with commas to use them as fall
 
 Without an API key, you can copy a prompt into ChatGPT or any chatbot and paste the answer back.
 
-**About This Song** (menu bar, the … menu, or the lyrics page): only when you click Write It, the AI writes three to five sentences about the song: the artist, when it came out, who wrote it, its background and what the lyrics are about. With an OpenRouter key it searches the web first (the model is free; the search costs under $0.01, from your OpenRouter credit) and lists the pages it used; otherwise a free model writes from memory. It is written in your translation language by default (Settings › Language).
+**About This Song**: on the right of the lyrics page, the AI can write a few sentences about the song (artist, release, writers, what the lyrics are about), only when you click Write It. With an OpenRouter key it searches the web first (under $0.01 a time from your OpenRouter credit) and links the pages it used; otherwise a free model writes from memory. The language is set in Settings › Language.
 
 ## Updates
 
