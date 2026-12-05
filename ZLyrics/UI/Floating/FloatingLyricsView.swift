@@ -195,12 +195,12 @@ struct FloatingLyricsView: View {
             }
             HStack(spacing: 0) {
                 Button { model.setOffset(model.offset - 0.1) } label: { Image(systemName: "minus").frame(width: 30, height: 30).contentShape(Rectangle()) }
-                    .buttonStyle(.plain).help("歌词延后 0.1 秒").accessibilityLabel("歌词延后 0.1 秒")
+                    .buttonStyle(.plain).handCursor().help("歌词延后 0.1 秒").accessibilityLabel("歌词延后 0.1 秒")
                 Text("对时 \(formatOffset(model.offset))")
                     .font(.system(size: 12).monospacedDigit())
                     .frame(minWidth: 76)
                 Button { model.setOffset(model.offset + 0.1) } label: { Image(systemName: "plus").frame(width: 30, height: 30).contentShape(Rectangle()) }
-                    .buttonStyle(.plain).help("歌词提前 0.1 秒").accessibilityLabel("歌词提前 0.1 秒")
+                    .buttonStyle(.plain).handCursor().help("歌词提前 0.1 秒").accessibilityLabel("歌词提前 0.1 秒")
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 4)
@@ -253,6 +253,7 @@ struct FloatingLyricsView: View {
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
                 .fixedSize()
+                .handCursor()
                 .foregroundStyle(.white)
                 // AppKit draws a menu button's label as a template in the label colour, which is
                 // near-black in light mode and vanishes on the dark plate: draw it as in dark mode.

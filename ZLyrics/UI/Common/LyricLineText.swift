@@ -340,6 +340,7 @@ struct IconButton: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(.white)
+        .handCursor()
         .help(label)
         .accessibilityLabel(label)
     }
@@ -362,6 +363,7 @@ struct PillButton: View {
                 .foregroundStyle(active ? accent : .white)
         }
         .buttonStyle(.plain)
+        .handCursor()
     }
 }
 
@@ -384,8 +386,28 @@ struct LinkButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .pointerStyle(.link)
+        .handCursor()
         .onHover { hovering = $0 }
+    }
+}
+
+extension View {
+    /// The pointing-hand cursor over a control. Also in the desktop lyrics panel, which never
+    /// becomes key, so AppKit's cursor rects (and `pointerStyle` alone) don't apply there.
+    func handCursor() -> some View { modifier(HandCursor()) }
+}
+
+private struct HandCursor: ViewModifier {
+    @State private var inside = false
+
+    func body(content: Content) -> some View {
+        content
+            .pointerStyle(.link)
+            .onHover { over in
+                if over, !inside { NSCursor.pointingHand.push(); inside = true }
+                else if !over, inside { NSCursor.pop(); inside = false }
+            }
+            .onDisappear { if inside { NSCursor.pop(); inside = false } }
     }
 }
 

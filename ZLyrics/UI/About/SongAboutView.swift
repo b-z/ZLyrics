@@ -117,7 +117,7 @@ private struct SourceLink: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .pointerStyle(.link)
+        .handCursor()
         .help(source.title)
     }
 }

@@ -103,6 +103,7 @@ struct LyricsWindowView: View {
                         .background(.white, in: Circle())
                 }
                 .buttonStyle(.plain)
+                .handCursor()
                 .accessibilityLabel("播放/暂停")
                 IconButton(symbol: "forward.fill", label: String(localized: "下一首"), size: 18) { model.player.next() }
             }
@@ -410,6 +411,7 @@ private struct SwitchChip: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
+        .handCursor()
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -436,5 +438,6 @@ private struct ToolButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
+        .handCursor()
     }
 }
