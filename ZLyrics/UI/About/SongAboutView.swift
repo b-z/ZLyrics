@@ -67,9 +67,19 @@ struct SongAboutPanel: View {
                     Text(info.text).font(.system(size: 14)).lineSpacing(5).foregroundStyle(.white.opacity(0.9))
                         .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
                     if !info.sources.isEmpty {
-                        Text(sourcesLine(info.sources)).font(.system(size: 11)).foregroundStyle(.white.opacity(0.4))
-                            .tint(.white.opacity(0.45))
-                            .fixedSize(horizontal: false, vertical: true)
+                        // On one line when they fit, else one per line.
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 6) {
+                                ForEach(Array(info.sources.enumerated()), id: \.offset) { k, s in
+                                    if k > 0 { Text("·").foregroundStyle(.white.opacity(0.3)) }
+                                    SourceLink(source: s)
+                                }
+                            }
+                            VStack(alignment: .leading, spacing: 3) {
+                                ForEach(info.sources, id: \.url) { SourceLink(source: $0) }
+                            }
+                        }
+                        .font(.system(size: 11))
                     }
                     HStack(spacing: 14) {
                         Button("重新生成") { about.generate() }
@@ -90,15 +100,24 @@ struct SongAboutPanel: View {
         }
     }
 
-    /// "fr.wikipedia.org · discogs.com", each a link.
-    private func sourcesLine(_ sources: [AITranslator.Source]) -> AttributedString {
-        var line = AttributedString()
-        for (k, s) in sources.enumerated() {
-            if k > 0 { line += AttributedString("  ·  ") }
-            var part = AttributedString(s.url.host()?.replacingOccurrences(of: "www.", with: "") ?? s.title)
-            part.link = s.url
-            line += part
+}
+
+/// A page the introduction drew on: its site in light small text, underlined under the pointer.
+private struct SourceLink: View {
+    let source: AITranslator.Source
+    @State private var hovering = false
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Button { openURL(source.url) } label: {
+            Text(verbatim: source.url.host()?.replacingOccurrences(of: "www.", with: "") ?? source.title)
+                .underline(hovering)
+                .foregroundStyle(.white.opacity(hovering ? 0.7 : 0.42))
+                .lineLimit(1)
         }
-        return line
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .pointerStyle(.link)
+        .help(source.title)
     }
 }

@@ -178,8 +178,8 @@ struct MenuBarPanel: View {
                 if model.language == "ja" { toggle(String(localized: "注音"), "textformat.size.smaller", $showFurigana) }
                 if model.language == "ja" || model.language == "ko" { toggle(model.language == "ko" ? String(localized: "韩语罗马音") : String(localized: "日语罗马音"), "character", romajiOn) }
                 if model.language == "zh" {
-                    toggle(String(localized: "拼音"), "character.phonetic", Binding(get: { !model.isCantonese && showPinyin }, set: { model.setPinyin($0) }))
-                    toggle(String(localized: "粤拼"), "character.phonetic", Binding(get: { model.isCantonese }, set: { model.setCantonese($0) }))
+                    toggle(String(localized: "拼音"), "text:pīn", Binding(get: { !model.isCantonese && showPinyin }, set: { model.setPinyin($0) }))
+                    toggle(String(localized: "粤拼"), "text:jyut6:0.8", Binding(get: { model.isCantonese }, set: { model.setCantonese($0) }))
                 }
                 toggle(String(localized: "锁定桌面歌词（鼠标穿透）"), "lock", $locked)
                 offsetRow
@@ -189,7 +189,18 @@ struct MenuBarPanel: View {
 
     private func toggle(_ title: String, _ symbol: String, _ value: Binding<Bool>) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: symbol).font(.system(size: 12)).foregroundStyle(.secondary).frame(width: 18)
+            Group {
+                // "text:pīn": the reading itself as the icon, where no symbol says it as well;
+                // "text:jyut6:0.8" also narrows the letters to fit the icon column.
+                if symbol.hasPrefix("text:") {
+                    let parts = symbol.split(separator: ":")
+                    Text(verbatim: String(parts[1])).font(.system(size: 9.5, weight: .semibold, design: .rounded)).fixedSize()
+                        .scaleEffect(x: parts.count > 2 ? Double(parts[2]) ?? 1 : 1, y: 1)
+                } else {
+                    Image(systemName: symbol).font(.system(size: 12))
+                }
+            }
+            .foregroundStyle(.secondary).frame(width: 18)
             Text(title).font(.system(size: 13))
             Spacer()
             Toggle(title, isOn: value).labelsHidden().toggleStyle(.switch).controlSize(.mini)
