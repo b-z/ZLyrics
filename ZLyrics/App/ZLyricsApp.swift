@@ -33,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         MainActor.assumeIsolated {
             Prefs.register()
+            enableBackgroundCursor()
             WindowManager.applyDockIcon()
             WindowManager.shared.start()
             Updater.shared.checkAtLaunch()
