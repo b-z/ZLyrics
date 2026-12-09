@@ -1,0 +1,12 @@
+Copyright (c) b-z. All rights reserved.
+
+ZLyrics is free to download and use, but its source code is not licensed for
+copying, modification or redistribution, except as stated below.
+
+- Releases published before December 2026 remain available under the
+  Mozilla Public License 2.0.
+- The files in the mpl/ directory are adapted from LyricsX (ddddxxx) and are
+  licensed under the Mozilla Public License 2.0; see mpl/LICENSE.
+- ZLyrics uses third-party components under their own licenses: LyricsKit
+  (MPL-2.0, https://github.com/b-z/LyricsKit), mediaremote-adapter (BSD-3-Clause)
+  and rime-cantonese data (CC BY 4.0).
