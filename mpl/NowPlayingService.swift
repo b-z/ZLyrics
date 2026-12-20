@@ -33,6 +33,35 @@ struct PlaybackClock: Equatable {
     }
 }
 
+/// macOS's Now Playing names one app at a time: the one that most recently claimed it, even if it
+/// is paused. Opening a video in a player while a song plays in Chrome makes the player that app,
+/// and the adapter stops reporting Chrome at all. So a newcomer that reports itself as paused
+/// does not take over a song that is still playing; it does once it plays, or once the song we
+/// hold must have ended.
+enum SourceHold {
+    /// How long to keep a song whose length we don't know.
+    static let maxWithoutDuration: TimeInterval = 10 * 60
+    /// Grace after the song's end before we stop holding it.
+    static let endGrace: TimeInterval = 2
+
+    /// Keep showing `current` instead of switching to the app in `incomingBundleID`?
+    static func keeps(current: NowPlayingTrack?, clock: PlaybackClock,
+                      incomingBundleID: String, incomingPlaying: Bool,
+                      heldSince: Date?, now: Date = Date()) -> Bool {
+        guard let current, clock.isPlaying, !incomingPlaying,
+              !incomingBundleID.isEmpty, incomingBundleID != current.bundleID else { return false }
+        return remaining(current: current, clock: clock, heldSince: heldSince ?? now, now: now) > 0
+    }
+
+    /// Seconds until we stop holding `current` (≤ 0: stop now).
+    static func remaining(current: NowPlayingTrack, clock: PlaybackClock, heldSince: Date, now: Date = Date()) -> TimeInterval {
+        if let d = current.duration, d > 0 {
+            return d + endGrace - clock.position(at: now)
+        }
+        return maxWithoutDuration - now.timeIntervalSince(heldSince)
+    }
+}
+
 /// System-wide "Now Playing" through mediaremote-adapter
 /// (https://github.com/ungive/mediaremote-adapter, BSD-3-Clause).
 ///
@@ -169,6 +198,9 @@ final class NowPlayingService: ObservableObject {
     private var siteVerdicts: [String: Bool] = [:]
     private var askingSite: String?
     private var lastPayload: [String: Any]?
+    /// While set, Now Playing names another app (paused) and we keep the song we had.
+    private var held: (bundleID: String, since: Date)?
+    private var holdTask: Task<Void, Never>?
 
     private func handle(_ p: [String: Any]) {
         func seconds(_ key: String) -> TimeInterval? {
@@ -186,6 +218,31 @@ final class NowPlayingService: ObservableObject {
             id: [bundleID, title, artist, album].joined(separator: "\u{1F}"),
             title: title, artist: artist, album: album,
             duration: seconds("durationMicros"), bundleID: bundleID)
+        let playing = (p["playing"] as? Bool) ?? false
+
+        // Another app claimed Now Playing while paused (e.g. a video just opened): keep the song.
+        if SourceHold.keeps(current: track, clock: clock, incomingBundleID: bundleID,
+                            incomingPlaying: playing, heldSince: held?.since) {
+            if held?.bundleID != bundleID, let current = track {
+                let since = held?.since ?? Date()
+                held = (bundleID, since)
+                NSLog("ZLyrics source: \(bundleID) (paused, mediaType \(p["mediaType"] ?? "none")) took Now Playing; keeping \(current.title) from \(current.bundleID)")
+                holdTask?.cancel()
+                let wait = SourceHold.remaining(current: current, clock: clock, heldSince: since)
+                holdTask = Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(max(0.5, wait)))
+                    guard !Task.isCancelled, let self, let last = self.lastPayload else { return }
+                    self.handle(last)
+                }
+            }
+            return
+        }
+        if let h = held {
+            NSLog("ZLyrics source: stop keeping the song; now \(bundleID) (\(playing ? "playing" : "paused"))\(h.bundleID == bundleID ? "" : ", was \(h.bundleID)")")
+            held = nil
+            holdTask?.cancel()
+            holdTask = nil
+        }
 
         // A video site in a browser counts as nothing playing.
         if BrowserSource.enabled && BrowserSource.isBrowser(bundleID) {
@@ -211,7 +268,6 @@ final class NowPlayingService: ObservableObject {
             }
         }
 
-        let playing = (p["playing"] as? Bool) ?? false
         let reported = seconds("elapsedTimeMicros") ?? 0
         var elapsed = reported
         if playing, let ts = seconds("timestampEpochMicros") {
@@ -280,7 +336,18 @@ final class NowPlayingService: ObservableObject {
 
     // MARK: Commands
 
+    /// Commands go to the app macOS names as Now Playing; while we hold a song, that is the other
+    /// app (the video), so pressing pause would start the video. Send nothing then.
+    private var commandsReachSong: Bool {
+        if let held {
+            NSLog("ZLyrics source: control not sent, Now Playing is \(held.bundleID), not the song's app")
+            return false
+        }
+        return true
+    }
+
     func seek(to time: TimeInterval) {
+        guard commandsReachSong else { return }
         let target = max(0, time)
         pendingSeek = (target, Date())
         run(["seek", String(Int(target * 1_000_000))])
@@ -288,9 +355,9 @@ final class NowPlayingService: ObservableObject {
         seekCount += 1
     }
 
-    func playPause() { run(["send", "2"]) }
-    func next() { run(["send", "4"]) }
-    func previous() { run(["send", "5"]) }
+    func playPause() { if commandsReachSong { run(["send", "2"]) } }
+    func next() { if commandsReachSong { run(["send", "4"]) } }
+    func previous() { if commandsReachSong { run(["send", "5"]) } }
 
     private func run(_ args: [String]) {
         guard let script, let framework else { return }

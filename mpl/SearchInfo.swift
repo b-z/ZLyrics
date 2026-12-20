@@ -19,11 +19,7 @@ struct SearchInfo: Equatable {
     /// The title without subtitles and bracketed notes — "春夏秋冬～四季のうた～（60億の涙セッション）"
     /// → "春夏秋冬" — tried when the full title finds nothing. Nil if it would be the same.
     var shortTitle: String? {
-        var t = title
-        for pattern in [#"[\(\[（【〔][^\)\]）】〕]*[\)\]）】〕]"#, #"[～〜~][^～〜~]+[～〜~]"#, #"\s+-[^-]+-\s*$"#] {
-            t = t.replacingOccurrences(of: pattern, with: " ", options: .regularExpression)
-        }
-        t = t.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+        let t = withoutTitleNotes(title)
         return t.isEmpty || t == title ? nil : t
     }
 
@@ -34,6 +30,15 @@ struct SearchInfo: Equatable {
         let t = dropLatinEdges(title), a = dropLatinEdges(artist)
         return t == title && a == artist ? nil : (t, a)
     }
+}
+
+/// The title without bracketed notes and subtitles: "Another Day (Another Day)" → "Another Day".
+func withoutTitleNotes(_ title: String) -> String {
+    var t = title
+    for pattern in [#"[\(\[（【〔][^\)\]）】〕]*[\)\]）】〕]"#, #"[～〜~][^～〜~]+[～〜~]"#, #"\s+-[^-]+-\s*$"#] {
+        t = t.replacingOccurrences(of: pattern, with: " ", options: .regularExpression)
+    }
+    return t.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
 }
 
 /// "진짜 거짓말 True Lies" → "진짜 거짓말": Latin-only words at either end of a name that is
