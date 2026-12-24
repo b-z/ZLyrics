@@ -37,18 +37,22 @@ struct PlaybackClock: Equatable {
 /// is paused. Opening a video in a player while a song plays in Chrome makes the player that app,
 /// and the adapter stops reporting Chrome at all. So a newcomer that reports itself as paused
 /// does not take over a song that is still playing; it does once it plays, or once the song we
-/// hold must have ended.
+/// hold must have ended. A local video player (`VideoPlayers`) never takes over, even while
+/// it plays: players like IINA start playing as soon as a file is opened.
 enum SourceHold {
     /// How long to keep a song whose length we don't know.
     static let maxWithoutDuration: TimeInterval = 10 * 60
     /// Grace after the song's end before we stop holding it.
     static let endGrace: TimeInterval = 2
+    /// While Now Playing moves from one app to another the adapter reports "nothing" for a moment;
+    /// only believe it after this long, or the song is gone before we know who took over.
+    static let emptyGrace: TimeInterval = 1.5
 
     /// Keep showing `current` instead of switching to the app in `incomingBundleID`?
     static func keeps(current: NowPlayingTrack?, clock: PlaybackClock,
-                      incomingBundleID: String, incomingPlaying: Bool,
+                      incomingBundleID: String, incomingPlaying: Bool, incomingIsVideoPlayer: Bool = false,
                       heldSince: Date?, now: Date = Date()) -> Bool {
-        guard let current, clock.isPlaying, !incomingPlaying,
+        guard let current, clock.isPlaying, incomingIsVideoPlayer || !incomingPlaying,
               !incomingBundleID.isEmpty, incomingBundleID != current.bundleID else { return false }
         return remaining(current: current, clock: clock, heldSince: heldSince ?? now, now: now) > 0
     }
@@ -198,9 +202,17 @@ final class NowPlayingService: ObservableObject {
     private var siteVerdicts: [String: Bool] = [:]
     private var askingSite: String?
     private var lastPayload: [String: Any]?
-    /// While set, Now Playing names another app (paused) and we keep the song we had.
+    /// While set, Now Playing names another app (paused, or a video player) and we keep the song we had.
     private var held: (bundleID: String, since: Date)?
     private var holdTask: Task<Void, Never>?
+    /// Runs while the adapter reports nothing but we still show the song (`SourceHold.emptyGrace`).
+    private var emptyTask: Task<Void, Never>?
+
+    private func endHold() {
+        held = nil
+        holdTask?.cancel()
+        holdTask = nil
+    }
 
     private func handle(_ p: [String: Any]) {
         func seconds(_ key: String) -> TimeInterval? {
@@ -208,9 +220,24 @@ final class NowPlayingService: ObservableObject {
         }
         lastPayload = p
         guard let title = p["title"] as? String, !title.isEmpty else {
-            clear()
+            guard track != nil, clock.isPlaying else {
+                endHold()
+                clear()
+                return
+            }
+            if emptyTask == nil {
+                emptyTask = Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(SourceHold.emptyGrace))
+                    guard !Task.isCancelled, let self else { return }
+                    self.emptyTask = nil
+                    self.endHold()
+                    self.clear()
+                }
+            }
             return
         }
+        emptyTask?.cancel()
+        emptyTask = nil
         let artist = p["artist"] as? String ?? ""
         let album = p["album"] as? String ?? ""
         let bundleID = p["bundleIdentifier"] as? String ?? ""
@@ -220,13 +247,16 @@ final class NowPlayingService: ObservableObject {
             duration: seconds("durationMicros"), bundleID: bundleID)
         let playing = (p["playing"] as? Bool) ?? false
 
-        // Another app claimed Now Playing while paused (e.g. a video just opened): keep the song.
+        let isVideoPlayer = VideoPlayers.contains(bundleID)
+
+        // Another app claimed Now Playing while paused, or is a video player: keep the song.
         if SourceHold.keeps(current: track, clock: clock, incomingBundleID: bundleID,
-                            incomingPlaying: playing, heldSince: held?.since) {
+                            incomingPlaying: playing, incomingIsVideoPlayer: isVideoPlayer,
+                            heldSince: held?.since) {
             if held?.bundleID != bundleID, let current = track {
                 let since = held?.since ?? Date()
                 held = (bundleID, since)
-                NSLog("ZLyrics source: \(bundleID) (paused, mediaType \(p["mediaType"] ?? "none")) took Now Playing; keeping \(current.title) from \(current.bundleID)")
+                NSLog("ZLyrics source: \(bundleID) (\(isVideoPlayer ? "video player" : "paused"), mediaType \(p["mediaType"] ?? "none")) took Now Playing; keeping \(current.title) from \(current.bundleID)")
                 holdTask?.cancel()
                 let wait = SourceHold.remaining(current: current, clock: clock, heldSince: since)
                 holdTask = Task { [weak self] in
@@ -239,10 +269,11 @@ final class NowPlayingService: ObservableObject {
         }
         if let h = held {
             NSLog("ZLyrics source: stop keeping the song; now \(bundleID) (\(playing ? "playing" : "paused"))\(h.bundleID == bundleID ? "" : ", was \(h.bundleID)")")
-            held = nil
-            holdTask?.cancel()
-            holdTask = nil
+            endHold()
         }
+
+        // A local video player counts as nothing playing, like a video site in a browser.
+        if isVideoPlayer { clear(); return }
 
         // A video site in a browser counts as nothing playing.
         if BrowserSource.enabled && BrowserSource.isBrowser(bundleID) {
